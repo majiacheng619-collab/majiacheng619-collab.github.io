@@ -73,7 +73,7 @@ work_items = (
   event_preview(), ''),
 )
 projects=detail_open('projects')
-projects+='<section class="work-hub-head detail-shell" aria-labelledby="work-hub-title"><h1 id="work-hub-title">作品</h1><p>一个可以玩，一个可以看，还有一个在线下做过。</p></section>'
+projects+='<section class="work-hub-head detail-shell" aria-labelledby="work-hub-title"><h1 id="work-hub-title">作品</h1><p>网页游戏、实时 3D 场景与线下活动策划。</p></section>'
 projects+='<section class="work-gallery work-hub detail-shell" aria-label="作品与项目">'
 for key, name, category, description, href, action, artwork, secondary in work_items:
  variant='work-feature' if key=='selected-work' else 'work-event' if key=='field-work' else ''
