@@ -77,6 +77,18 @@ const server=http.createServer((req,res)=>{
    const bad=await page.locator('main a').evaluateAll(links=>links.filter(a=>!a.getAttribute('href')||a.getAttribute('href')==='#').length);
    assert.equal(bad,0,'Every action has a destination');
    if(route==='projects/'){
+    const cards=page.locator('.work-hub .work-hub-card');
+    assert.deepEqual(await cards.locator('h2').allTextContents(),['萌芽保卫队','冰之圣殿','面包挑战']);
+    assert.equal(await page.locator('.work-hub .work-hub-card img[alt]:not([alt=""])').count(),2);
+    assert.equal(await page.locator('#field-work .event-preview').count(),1);
+    for(const media of await cards.locator('.work-hub-media').all()){
+     const bounds=await media.boundingBox();
+     assert.ok(bounds?.width>100&&bounds?.height>80,'Every works card has a visible media area');
+    }
+    if(width>=1200){
+     const labels=await cards.locator('.work-meta').evaluateAll(items=>items.map(item=>item.getBoundingClientRect().top));
+     assert.ok(Math.max(...labels)-Math.min(...labels)<2,'The desktop works cards share a text baseline');
+    }
     const cathedral=page.locator('#ice-cathedral');
     assert.equal(await cathedral.getByRole('heading',{name:'冰之圣殿'}).count(),1);
     const entry=cathedral.getByRole('link',{name:'进入冰之圣殿'});
