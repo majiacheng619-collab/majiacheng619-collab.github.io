@@ -624,3 +624,35 @@ body:is(.home-page,.inner-page) :is(.button,.practice-link,main summary,.contact
 @keyframes surface-contact-release { from { opacity:.96; } to { opacity:.44; } }
 
 html[data-scene-paused="true"] .ambient-field::before,html[data-scene-paused="true"] .ambient-field::after { animation-play-state:paused!important; }
+
+/* Works uses one card anatomy across games, films, and practice cases. */
+.work-hub-head { padding-block:clamp(36px,7vw,94px) clamp(24px,4vw,48px); }
+.work-hub-head h1 { margin:0; font-size:clamp(40px,7vw,90px); line-height:1.08; letter-spacing:-.04em; }
+.work-hub-head p { margin:16px 0 0; max-width:42ch; font-size:clamp(16px,1.65vw,22px); color:var(--quiet); }
+.work-hub { grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(12px,1.8vw,24px); }
+.work-card.work-hub-card { display:flex; min-width:0; flex-direction:column; padding:0; overflow:hidden; }
+.work-hub-media { margin:0; background:#15253b; aspect-ratio:16/10; overflow:hidden; }
+.work-hub-media > img { display:block; width:100%; height:100%; object-fit:cover; }
+.work-hub-media .device-frame { width:75%; }
+.work-hub-media.work-art { display:grid; place-items:center; background:linear-gradient(135deg,#c7def0,#edf5ff); }
+.work-hub-media .event-preview { height:100%; min-height:0; border:0; border-radius:0; box-shadow:none; }
+.work-hub-card .work-copy { display:flex; flex:1; flex-direction:column; align-items:flex-start; padding:clamp(16px,2.3vw,30px); }
+.work-hub-card .work-meta { margin:0 0 8px; }
+.work-hub-card h2 { font-size:clamp(23px,2.65vw,37px); line-height:1.2; margin:0 0 10px; }
+.work-hub-card h2 + p { margin:0 0 16px; }
+.work-hub-card .actions { margin-top:auto; gap:6px 12px; align-items:center; }
+.work-hub-card .actions a { min-height:44px; }
+@media (max-width:920px) {
+ .work-hub { grid-template-columns:minmax(0,1fr); }
+ .work-card.work-hub-card { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.5fr); }
+ .work-hub-media { aspect-ratio:auto; height:100%; }
+}
+@media (max-width:470px) {
+ .work-card.work-hub-card { grid-template-columns:minmax(0,1fr); }
+ .work-hub-media { aspect-ratio:16/8; height:auto; }
+ .work-hub-head { padding-block:26px 18px; }
+ .work-hub-head p { margin-top:10px; }
+}
+@media (forced-colors:active) {
+ .work-card.work-hub-card { border:1px solid CanvasText; }
+}
