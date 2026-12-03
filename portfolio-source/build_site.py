@@ -63,12 +63,15 @@ def detail_split(anchor,title,text,visual='',theme=''):
  return f'<section class="detail-split {theme}{" detail-copy-only" if not visual else ""}" id="{anchor}"><div class="detail-shell"><div class="detail-split-copy"><h2>{title}</h2>{text}</div>'+ (f'<div class="detail-split-media">{visual}</div>' if visual else '')+'</div></section>'
 def detail_rows(anchor,title,entries):
  return f'<section class="detail-rows" id="{anchor}"><div class="detail-shell"><h2>{title}</h2><div class="detail-row-list">'+''.join(f'<article class="detail-row"><h3>{t}</h3><p>{d}</p></article>' for t,d in entries)+'</div></div></section>'
-projects=detail_open('projects')+detail_hero('作品','在线体验网页游戏，查看线下活动方案与实际物料。')
+projects=detail_open('projects')+detail_hero('作品','体验网页游戏与实时 3D 场景，查看线下活动方案与实际物料。')
 projects+='<section class="work-gallery detail-shell" aria-label="作品与项目">'
 projects+='<article class="work-card work-feature" id="selected-work"><div class="work-copy"><p class="work-meta">交互产品 · 独立策划 · AI 辅助实现</p><h2>萌芽保卫队</h2><p>把植物成长与资源分配做成可玩的网页产品。我负责玩法设计、需求拆解与迭代验收。</p><dl class="work-metrics"><div><dt>世界</dt><dd>4</dd></div><div><dt>关卡</dt><dd>20</dd></div></dl><div class="actions">'+cta('game/index.html','开始游戏')+cta('projects/sprout-patrol/index.html','产品分工',True)+'</div></div><figure class="work-art" data-gallery-reveal>'+device_frame(img('assets/garden-current-play.webp','萌芽保卫队实际游戏画面',eager=True),'ipad')+'</figure></article>'
 projects+='<article class="work-card work-event" id="field-work"><div class="work-copy"><p class="work-meta">线下活动 · 与朋友共同开展</p><h2>面包挑战</h2><p>参与规则设计与组织，在现场用 A3 海报说明挑战要求、价格和奖励。</p><div class="actions">'+cta('poster/index.html','活动方案与原件')+'</div></div>'+event_preview()+'</article>'
+dimensions[media['poster']]=(media['width'],media['height'])
+ice_preview=device_frame(img(media['poster'],'冰之圣殿：极光下航行的科考船'),'ipad')
+projects+='<article class="work-card work-feature" id="ice-cathedral"><div class="work-copy"><p class="work-meta">实时 3D · 网页场景</p><h2>冰之圣殿</h2><p>在浏览器里看科考船穿过冰川峡谷，鲸鱼在极光下跃出海面。</p><div class="actions">'+cta('ice/index.html','进入冰之圣殿')+'</div></div><figure class="work-art" data-gallery-reveal>'+ice_preview+'</figure></article>'
 projects+='</section>'+detail_close()
-render('projects/index.html','作品','马嘉程的网页游戏与线下活动作品。',projects)
+render('projects/index.html','作品','马嘉程的网页游戏、实时三维场景与线下活动作品。',projects)
 
 from case_studies import build_experience
 experience=build_experience(cta,detail_rows)

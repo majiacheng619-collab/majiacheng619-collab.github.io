@@ -76,6 +76,13 @@ const server=http.createServer((req,res)=>{
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No overflow: '+route+' at '+width);
    const bad=await page.locator('main a').evaluateAll(links=>links.filter(a=>!a.getAttribute('href')||a.getAttribute('href')==='#').length);
    assert.equal(bad,0,'Every action has a destination');
+   if(route==='projects/'){
+    const cathedral=page.locator('#ice-cathedral');
+    assert.equal(await cathedral.getByRole('heading',{name:'冰之圣殿'}).count(),1);
+    const entry=cathedral.getByRole('link',{name:'进入冰之圣殿'});
+    assert.ok(await entry.isVisible());
+    assert.equal(new URL(await entry.getAttribute('href'),page.url()).pathname,'/ice/index.html');
+   }
    for(const href of await page.locator('main a[href$=".pdf"]').evaluateAll(nodes=>nodes.map(node=>node.href)))assert.ok(href.endsWith('/'+resume.file),'Every visible resume entry uses the current version');
    if(!route){
     assert.equal(await page.locator('.lens-tabs,.lens-evidence,.hero-command,.studio-contact-band,.orbital-field,.orbital-reticle').count(),0);
