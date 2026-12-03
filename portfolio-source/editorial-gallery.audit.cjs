@@ -7,7 +7,7 @@ module.exports=async function auditGallery(page,origin,output){
  for(const width of [320,390,768,1440]){
   await page.setViewportSize({width,height:900});
   await page.goto(origin+'/projects/');
-  assert.equal(await page.locator('.work-card').count(),2);
+  assert.equal(await page.locator('.work-card').count(),3);
   assert.equal(await page.locator('.theme-art,.detail-number,.project-collection').count(),0);
   assert.equal(await page.locator('main img[src*="poster-preview"]').count(),0,'The original poster stays in the evidence disclosure');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Gallery fits '+width);
@@ -15,7 +15,7 @@ module.exports=async function auditGallery(page,origin,output){
   const material=await page.locator('.work-event .button.primary').evaluate(el=>({color:getComputedStyle(el).backgroundColor,backdrop:getComputedStyle(el).backdropFilter}));
   assert.equal(material.color,'rgba(0, 0, 0, 0)');
   assert.ok(material.backdrop.includes('blur'),'Actions use the clear material');
-  const game=page.locator('.work-feature .work-art').getByRole('img',{name:'萌芽保卫队实际游戏画面'});
+  const game=page.locator('#selected-work .work-art').getByRole('img',{name:'萌芽保卫队实际游戏画面'});
   await game.scrollIntoViewIfNeeded();
   assert.ok(await game.evaluate(async img=>{await img.decode();return img.naturalWidth>=1000;}),'The game preview uses its real screen capture');
   assert.match(await page.locator('.work-event .event-preview').textContent(),/19\.9/);
@@ -51,11 +51,11 @@ module.exports=async function auditGallery(page,origin,output){
  await page.emulateMedia({reducedMotion:'no-preference'});
  await page.setViewportSize({width:1440,height:900});
  await page.goto(origin+'/projects/');
- const art=page.locator('.work-feature .work-art');
+ const art=page.locator('#selected-work .work-art');
  await art.scrollIntoViewIfNeeded();
  const b=await art.boundingBox();
  await page.mouse.move(b.x+b.width*.8,b.y+b.height*.6);
- await page.waitForFunction(()=>parseFloat(document.querySelector('.work-feature .work-art').style.getPropertyValue('--gallery-ry'))>.1);
+ await page.waitForFunction(()=>parseFloat(document.querySelector('#selected-work .work-art').style.getPropertyValue('--gallery-ry'))>.1);
  await page.emulateMedia({reducedMotion:'reduce'});
  assert.equal(await art.evaluate(el=>getComputedStyle(el).transform),'none','Reduced motion clears the artwork tilt');
  console.log(JSON.stringify({editorialGallery:true,viewports:4,originalEvidence:true,artMotion:true}));
