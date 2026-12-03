@@ -79,7 +79,7 @@ for key, name, category, description, href, action, artwork, secondary in work_i
  variant='work-feature' if key=='selected-work' else 'work-event' if key=='field-work' else ''
  media_class=' work-art' if key=='selected-work' else ''
  reveal=' data-gallery-reveal' if media_class else ''
- projects+=(f'<article class="work-card work-hub-card {variant}" id="{key}"><figure class="work-hub-media{media_class}"{reveal}>{artwork}</figure>'
+ projects+=(f'<article class="work-card work-hub-card {variant}" id="{key}" tabindex="-1"><figure class="work-hub-media{media_class}"{reveal}>{artwork}</figure>'
             f'<div class="work-copy"><p class="work-meta">{category}</p><h2>{name}</h2><p>{description}</p>'
             f'<div class="actions">{cta(href,action)}{secondary}</div></div></article>')
 projects+='</section>'+detail_close()

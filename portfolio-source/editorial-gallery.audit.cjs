@@ -21,6 +21,20 @@ module.exports=async function auditGallery(page,origin,output){
   assert.match(await page.locator('.work-event .event-preview').textContent(),/19\.9/);
   if(output&&(width===390||width===1440))await page.screenshot({path:path.join(output,'gallery-'+width+'.png'),fullPage:true});
  }
+ for(const width of [390,1440]){
+  await page.setViewportSize({width,height:844});
+  for(const [route,anchor] of [['projects/sprout-patrol/','selected-work'],['ice/','ice-cathedral'],['poster/','field-work']]){
+   await page.goto(origin+'/'+route);
+   const back=page.getByRole('link',{name:'返回作品台',exact:true});
+   const rect=await back.boundingBox();
+   assert.ok(rect && rect.height>=44 && rect.x>=0 && rect.x+rect.width<=width);
+   await back.focus();
+   await Promise.all([page.waitForURL('**/projects/index.html#'+anchor),page.keyboard.press('Enter')]);
+   const card=page.locator(':target');
+   assert.equal(await card.getAttribute('id'),anchor);
+   assert.equal(await card.evaluate(node=>document.activeElement===node),true);
+  }
+ }
  assert.equal((await page.request.get(origin+'/projects/ai-content/')).status(),404,'The retired works route is out of the release');
  await page.setViewportSize({width:390,height:844});
  await page.goto(origin+'/poster/');

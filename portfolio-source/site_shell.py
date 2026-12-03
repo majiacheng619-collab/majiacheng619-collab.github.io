@@ -3,6 +3,13 @@ from pathlib import Path
 import re
 from sprite_shell import CLOSE_ICON, companion
 
+
+WORK_CARD_BY_DETAIL = {
+ 'projects/sprout-patrol/index.html': 'selected-work',
+ 'ice/index.html': 'ice-cathedral',
+ 'poster/index.html': 'field-work',
+}
+
 def build_renderer(ROOT,CSS,JS,ICON,TOUCH_ICON,MONOGRAM,media):
  def glass_dock(path):
   icons = {
@@ -32,7 +39,10 @@ def build_renderer(ROOT,CSS,JS,ICON,TOUCH_ICON,MONOGRAM,media):
   doc=f'<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/><title>{title if path=="index.html" else title+"｜马嘉程"}</title><meta name="description" content="{desc}"/><meta property="og:title" content="{title if path=="index.html" else title+"｜马嘉程"}"/><meta property="og:description" content="{desc}"/><meta name="theme-color" content="{"#070d19" if path=="index.html" else "#edf5ff"}"/><link rel="canonical" href="https://majiacheng619-collab.github.io/{"" if path=="index.html" else path.replace("index.html","")}"/><link rel="icon" href="{ICON}" type="image/svg+xml"/><link rel="apple-touch-icon" href="{TOUCH_ICON}"/><link rel="stylesheet" href="{CSS}"/><script defer src="{JS}"></script></head><body class="{'home-page' if path=='index.html' else 'inner-page'}" data-portfolio-ui="35" data-atmosphere="{scene}"><a class="skip-link" href="#main">跳转到正文</a><main id="main" tabindex="-1">{body}{footer}</main>{dialogs}{glass_dock(path)}{companion()}</body></html>'
   if path!='index.html':
    brand=f'<div class="studio-site-brand"><a href="index.html"><img src="{ICON}" alt="" width="27" height="27"/>马嘉程</a></div>'
-   doc=doc.replace(f'<main id="main" tabindex="-1">',f'<main id="main" tabindex="-1">{brand}')
+   work_card=WORK_CARD_BY_DETAIL.get(path)
+   return_link=(f'<div class="work-return detail-shell"><a class="work-return-link" '
+                f'href="projects/index.html#{work_card}">返回作品台</a></div>') if work_card else ''
+   doc=doc.replace('<main id="main" tabindex="-1">',f'<main id="main" tabindex="-1">{brand}{return_link}')
   doc=doc.replace('</head>', '<meta name="color-scheme" content="light"/><meta name="format-detection" content="telephone=no"/> <meta property="og:locale" content="zh_CN"/></head>')
   doc=doc.replace(f'{footer}</main>',f'</main>{footer}')
   ambient='<div class="ambient-field" aria-hidden="true"></div>'
