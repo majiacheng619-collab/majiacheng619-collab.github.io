@@ -85,6 +85,10 @@ const server=http.createServer((req,res)=>{
      const bounds=await media.boundingBox();
      assert.ok(bounds?.width>100&&bounds?.height>80,'Every works card has a visible media area');
     }
+    if(width>=1200){
+     const labels=await cards.locator('.work-meta').evaluateAll(items=>items.map(item=>item.getBoundingClientRect().top));
+     assert.ok(Math.max(...labels)-Math.min(...labels)<2,'The desktop works cards share a text baseline');
+    }
     const cathedral=page.locator('#ice-cathedral');
     assert.equal(await cathedral.getByRole('heading',{name:'冰之圣殿'}).count(),1);
     const entry=cathedral.getByRole('link',{name:'进入冰之圣殿'});
