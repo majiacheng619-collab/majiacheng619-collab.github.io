@@ -656,3 +656,22 @@ html[data-scene-paused="true"] .ambient-field::before,html[data-scene-paused="tr
 @media (forced-colors:active) {
  .work-card.work-hub-card { border:1px solid CanvasText; }
 }
+
+/* The same return path works from direct links and with no JavaScript. */
+.work-return { margin-block:0 8px; }
+.work-return-link {
+ display:inline-flex; align-items:center; min-height:44px; max-width:100%;
+ padding-inline:14px; border-radius:999px; border:1px solid var(--line);
+ color:var(--ink); background:#f2f8ff; font-weight:600; text-decoration:none;
+}
+.work-return-link::before {
+ content:""; width:8px; height:8px; margin-inline-end:10px;
+ border:solid currentColor; border-width:0 0 2px 2px; transform:rotate(45deg);
+}
+.work-return-link:hover { text-decoration:underline; }
+.work-hub-card { scroll-margin-block:clamp(16px,7vh,96px) 100px; }
+.work-hub-card:target { outline:2px solid #246fa9; outline-offset:2px; }
+@media (forced-colors:active) {
+ .work-return-link { border-color:LinkText; color:LinkText; }
+ .work-hub-card:target { outline-color:Highlight; }
+}

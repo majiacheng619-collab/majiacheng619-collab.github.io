@@ -58,6 +58,18 @@ class SharedNavigationTests(unittest.TestCase):
                 self.assertEqual(len(current), 1)
                 self.assertEqual(current[0][1]['href'], expected)
 
+    def test_work_detail_links_return_to_their_cards(self):
+        for route, expected in [
+                ('projects/sprout-patrol/index.html', '../../projects/index.html#selected-work'),
+                ('ice/index.html', '../projects/index.html#ice-cathedral'),
+                ('poster/index.html', '../projects/index.html#field-work'),
+                ('projects/index.html', None), ('experience/index.html', None)]:
+            with self.subTest(route=route):
+                links = self.page(route).matching(lambda tag, attrs:
+                    tag == 'a' and attrs.get('class') == 'work-return-link')
+                self.assertEqual([attrs.get('href') for _, attrs in links],
+                                 [] if expected is None else [expected])
+
     def test_contact_is_a_standalone_destination_from_every_page(self):
         for route, expected in [('index.html', 'contact/index.html'),
                                 ('projects/sprout-patrol/index.html', '../../contact/index.html')]:
