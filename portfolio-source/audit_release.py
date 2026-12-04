@@ -25,10 +25,13 @@ class Page(HTMLParser):
         self.videos = []
         self.tracks = []
         self.anchors = []
+        self.responsive_sources = []
         self.feed(text)
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        if tag in ('source', 'img') and attrs.get('srcset'):
+            self.responsive_sources.extend(token.strip().split()[0] for token in attrs['srcset'].split(',') if token.strip())
         if tag == 'span':
             self.device_spans.append(attrs if 'data-device-frame' in attrs else None)
         if tag == 'script' and attrs.get('src'):
@@ -149,6 +152,8 @@ def audit(root):
         if path.is_relative_to(game):
             continue
         counts['portfolio_pages'] += 1
+        for asset in doc.responsive_sources:
+            exists(path,asset,str(path.relative_to(root)))
         relative = path.relative_to(root).as_posix()
         pdfs = [anchor for anchor in doc.anchors if '.pdf' in anchor.get('href', '').lower()]
         expected = 1 if relative in ('index.html', 'contact/index.html') else 0

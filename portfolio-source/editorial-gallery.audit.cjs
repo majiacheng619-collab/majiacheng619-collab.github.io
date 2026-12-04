@@ -63,11 +63,12 @@ module.exports=async function auditGallery(page,origin,output){
  await page.goto(origin+'/');
  await page.locator('[data-studio-tab="field"]').click();
  assert.equal(await page.locator('[data-studio-panel="field"] img').isVisible(),true);
- await Promise.all([page.waitForURL('**/poster/index.html'),page.locator('[data-studio-panel="field"] .button').click()]);
+ assert.equal(await page.getByRole('link',{name:'打开海报原件',exact:true}).getAttribute('href'),'poster/poster.png');
+ await Promise.all([page.waitForURL('**/poster/index.html'),page.getByRole('link',{name:'查看活动案例',exact:true}).click()]);
 
  await page.goto(origin+'/');
  await page.locator('[data-studio-tab="ice"]').click();
- await Promise.all([page.waitForURL('**/ice/index.html'),page.locator('[data-studio-panel="ice"] .button').click()]);
+ await Promise.all([page.waitForURL('**/ice/index.html'),page.getByRole('link',{name:'进入实时场景',exact:true}).click()]);
 
  await page.emulateMedia({reducedMotion:'no-preference'});
  await page.setViewportSize({width:1440,height:900});

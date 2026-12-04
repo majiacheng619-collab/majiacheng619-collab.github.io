@@ -60,10 +60,26 @@ media['storyPoster']=story_poster
 for old in (ROOT/'assets').glob('work-still.*.webp'):
  if old.name!=Path(story_poster).name: old.unlink()
 
+def lightweight_webp(source, stem, target, quality):
+ image=Image.open(ROOT/source)
+ image.thumbnail(target,Image.Resampling.LANCZOS)
+ output=io.BytesIO()
+ image.save(output,format='WEBP',quality=quality,method=6,alpha_quality=96)
+ data=output.getvalue()
+ name=f'assets/{stem}.{hashlib.sha256(data).hexdigest()[:12]}.webp'
+ (ROOT/name).write_bytes(data)
+ for old in (ROOT/'assets').glob(stem+'.*.webp'):
+  if old.name!=Path(name).name: old.unlink()
+ return name
+
+hero_asset=json.loads((Path(__file__).parent/'hero-art.json').read_text())['src']
+compact_hero=lightweight_webp(hero_asset,'ribbon-mobile',(960,960),84)
+compact_hardware=lightweight_webp('assets/ipad-pro-m5.d67558d91a2d.jpg','ipad-light',(1560,1560),88)
+
 from home import build_home
 from work_story import catalogue, detail_guide
 from film_player import build_live
-home=build_home(img, cta, media, transcript, poster_preview)
+home=build_home(img, cta, media, transcript, poster_preview, compact_hero, compact_hardware)
 render('index.html','马嘉程','马嘉程，2027届本科生。独立开展电商教学、校园打印与直播，参与门店经营和线下活动，策划并交付网页产品。',home)
 render('ice/index.html', '冰之圣殿', '25 秒极地实时三维动画。科考船在极光下航行，鲸鱼穿过冰川峡谷的海面。', build_live(media, media['preview']))
 

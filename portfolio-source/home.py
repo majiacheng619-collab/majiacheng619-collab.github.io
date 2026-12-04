@@ -31,11 +31,11 @@ def practice(cta):
     return '<section class="practice-section premium-shell" id="career-lens" aria-labelledby="practice-title"><div class="practice-heading"><h2 id="practice-title">我做过的业务</h2><p class="practice-outcome"><strong>50 万+</strong><span>多项目累计净利润（元）</span></p></div><div class="practice-layout">'+''.join(cards)+'</div><div class="career-path-home">'+cta('experience/index.html#roles','按方向看经历',True)+'</div></section>'
 
 
-def build_home(img, cta, media, transcript, poster_preview):
+def build_home(img, cta, media, transcript, poster_preview, compact_hero, compact_hardware):
     return f'''
 <div class="premium-home studio-home">
 <section class="premium-hero studio-hero era-hero" aria-labelledby="identity-title" data-era-hero data-dock-tone="dark">
- {silk_art()}
+ {silk_art(compact_hero)}
  <div class="era-hero-shade" aria-hidden="true"></div>
  <div class="era-masthead premium-shell"><span class="era-wordmark">{img('assets/portrait-white-960.b8bfe698eef3.webp','马嘉程个人照片',eager=True)}<span>个人作品集</span></span></div>
  <div class="premium-shell era-hero-layout">
@@ -43,13 +43,13 @@ def build_home(img, cta, media, transcript, poster_preview):
    <div class="premium-hero-copy"><p class="hero-intro">2027 届本科 · 智能制造工程</p><h1 id="identity-title">马嘉程</h1></div>
    <p class="hero-positioning">从获客到交付，我都亲自做过。</p>
    <p class="hero-career">用户运营、内容策划和产品执行。</p>
-   <div class="actions hero-actions">{cta('projects/index.html','浏览作品')}{cta('experience/index.html','查看经历',True)}{cta('resume.pdf','下载简历',True)}</div>
+   <div class="actions hero-actions">{cta('#selected-work','看代表作')}{cta('experience/index.html','查看经历',True)}{cta('resume.pdf','下载简历',True)}</div>
   </div>
 
  </div>
  <div class="era-hero-foot premium-shell">南昌理工学院</div>
 </section>
-{workbench(img, cta, media, poster_preview)}
+{workbench(img, cta, media, poster_preview, compact_hardware)}
 {practice(cta)}
 {build_film(media, transcript)}
 </div>'''

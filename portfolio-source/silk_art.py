@@ -2,7 +2,7 @@
 from pathlib import Path
 import json
 
-def silk_art():
+def silk_art(compact=None):
     markup = '''<div class="era-silk" aria-hidden="true"><svg viewBox="0 0 900 900" focusable="false"><defs>
 <linearGradient id="spatial-body" x1=".1" y1="0" x2=".9" y2="1"><stop stop-color="#fff" stop-opacity=".96"/><stop offset=".18" stop-color="#caedff" stop-opacity=".76"/><stop offset=".39" stop-color="#80a9f0" stop-opacity=".57"/><stop offset=".52" stop-color="#fff" stop-opacity=".83"/><stop offset=".72" stop-color="#a3c4f5" stop-opacity=".5"/><stop offset=".88" stop-color="#b9a7df" stop-opacity=".64"/><stop offset="1" stop-color="#f4faff" stop-opacity=".9"/></linearGradient>
 <linearGradient id="spatial-side" x1="0" y1=".3" x2="1" y2=".7"><stop stop-color="#dbeaff" stop-opacity=".4"/><stop offset=".3" stop-color="#83abec" stop-opacity=".55"/><stop offset=".6" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#9f91ce" stop-opacity=".5"/></linearGradient>
@@ -14,5 +14,8 @@ def silk_art():
 </svg></div>'''
 
     meta=json.loads((Path(__file__).parent/'hero-art.json').read_text())
-    art=f'<div class="spatial-art"><img class="spatial-hero-art" src="{meta["src"]}" alt="" width="{meta["width"]}" height="{meta["height"]}" decoding="async" fetchpriority="high"/></div>'
+    image=f'<img class="spatial-hero-art" src="{meta["src"]}" alt="" width="{meta["width"]}" height="{meta["height"]}" decoding="async" fetchpriority="high"/>'
+    if compact:
+        image=f'<picture><source media="(max-width:767px)" srcset="{compact}"/>{image}</picture>'
+    art=f'<div class="spatial-art">{image}</div>'
     return markup.replace('</div>',art+'</div>')

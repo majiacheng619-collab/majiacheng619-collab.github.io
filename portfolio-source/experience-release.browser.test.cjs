@@ -106,10 +106,11 @@ const server=http.createServer((req,res)=>{
     assert.equal(await page.locator('.lens-tabs,.lens-evidence,.hero-command,.studio-contact-band,.orbital-field,.orbital-reticle').count(),0);
     assert.equal(await page.locator('a[href$=".pdf"]').count(),1);
     assert.equal(await page.locator('main h1').innerText(),'马嘉程');
-    for(const [label,target] of [['浏览作品','/projects/index.html'],['查看经历','/experience/index.html'],['下载简历','/'+resume.file]]){
+    for(const [label,target] of [['看代表作','/#selected-work'],['查看经历','/experience/index.html'],['下载简历','/'+resume.file]]){
      const heroAction=page.locator('.hero-actions').getByRole('link',{name:label,exact:true});
      assert.ok(await heroAction.isVisible());
-     assert.equal(new URL(await heroAction.getAttribute('href'),page.url()).pathname,target);
+     const destination=new URL(await heroAction.getAttribute('href'),page.url());
+     assert.equal(destination.pathname+destination.hash,target);
      const bounds=await heroAction.boundingBox();
      assert.ok(bounds.height>=44&&bounds.x>=0&&bounds.x+bounds.width<=width&&bounds.y+bounds.height<=900,'First-screen action '+label+' at '+width);
     }
@@ -148,6 +149,11 @@ const server=http.createServer((req,res)=>{
       await page.keyboard.press('Escape');
     }
     assert.ok(await page.locator('#selected-work').evaluate(n=>Boolean(n.compareDocumentPosition(document.querySelector('#career-lens'))&Node.DOCUMENT_POSITION_FOLLOWING)));
+    const ribbon=page.locator('.spatial-hero-art');
+    const art=await ribbon.evaluate(async image=>{await image.decode();return image.currentSrc;});
+    assert.match(art,width<=767?/ribbon-mobile\./:/liquid-ribbon\./);
+    assert.equal(await page.getByRole('link',{name:'开始游戏',exact:true}).count(),1);
+    assert.equal(await page.locator('[data-studio-panel="product"]').getByRole('link',{name:'看策划与交付'}).count(),1);
     const tabs=page.locator('[data-studio-tab]');
     assert.equal(await tabs.count(),3);
     await tabs.first().focus();await page.keyboard.press('ArrowRight');
@@ -287,6 +293,20 @@ const server=http.createServer((req,res)=>{
    await page.waitForURL('**/poster/index.html#evidence-poster');
    assert.equal(await page.locator(':target').getAttribute('id'),'evidence-poster');
   }
+ }
+ if(scope==='all'||scope==='first-work'){
+  await page.setViewportSize({width:393,height:852});
+  await page.goto(origin);
+  const hero=page.locator('.hero-actions').getByRole('link',{name:'看代表作',exact:true});
+  await hero.press('Enter');
+  await page.waitForURL('**/#selected-work');
+  assert.equal(await page.locator(':target').getAttribute('id'),'selected-work');
+  const artwork=page.locator('.studio-panel-product .ipad-hardware');
+  const photo=await artwork.evaluate(async image=>{await image.decode();return image.currentSrc;});
+  assert.match(photo,/ipad-light\./);
+  await page.locator('[data-studio-panel="product"]').getByRole('link',{name:'开始游戏',exact:true}).click();
+  await page.waitForURL('**/game/index.html');
+  assert.ok((await page.locator('h1').allTextContents()).some(text=>text.includes('萌芽保卫队')));
  }
  if(scope==='all'||scope==='reading')await require('./mobile-reading.audit.cjs')(page,origin);
  if(scope==='all'||scope==='controls')await require('./control-glass.audit.cjs')(page,origin,screenshot);

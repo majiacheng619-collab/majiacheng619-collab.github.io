@@ -782,3 +782,9 @@ html[data-scene-paused="true"] .ambient-field::before,html[data-scene-paused="tr
  .career-path-intro { align-items:flex-start;flex-direction:column; }
 }
 @media(forced-colors:active) { .career-path,.case-study:target .case-overview { border:1px solid CanvasText; } }
+
+/* The responsive picture is just a source switch; its geometry is unchanged. */
+.spatial-art>picture { display:contents; }
+.story-home:target { scroll-margin-block-start:18px; }
+.story-home .studio-panel .actions { gap:8px 12px; }
+.story-home .studio-panel .actions a { min-height:44px; }
