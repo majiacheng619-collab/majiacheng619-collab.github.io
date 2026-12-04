@@ -90,7 +90,7 @@ const server=http.createServer((req,res)=>{
      const bounds=await media.boundingBox();
      assert.ok(bounds?.width>100&&bounds?.height>80,'Every works card has a visible media area');
     }
-    if(width>=1200){
+    if(width>=768){
      const [lead,left,right]=await cards.evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON()));
      assert.ok(lead.bottom<left.top && Math.abs(left.top-right.top)<2 && left.x<right.x && lead.width>left.width*1.9,
         'The featured game leads the desktop gallery, with independent supporting works');
