@@ -9,22 +9,26 @@ module.exports=async function auditGallery(page,origin,output){
   await page.goto(origin+'/projects/');
   assert.equal(await page.locator('.work-card').count(),3);
   assert.equal(await page.locator('.theme-art,.detail-number,.project-collection').count(),0);
-  assert.equal(await page.locator('main img[src*="poster-preview"]').count(),0,'The original poster stays in the evidence disclosure');
+  assert.equal(await page.locator('main img[src*="poster-preview"]').count(),1,'The derived preview is visible without opening the original');
+  assert.ok(await page.getByRole('link',{name:'打开海报原件'}).getAttribute('href').then(h=>h.endsWith('/poster.png')));
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Gallery fits '+width);
 
-  const material=await page.locator('.work-event .button.primary').evaluate(el=>({color:getComputedStyle(el).backgroundColor,backdrop:getComputedStyle(el).backdropFilter}));
+  const material=await page.locator('.story-card-field .button.primary').evaluate(el=>({color:getComputedStyle(el).backgroundColor,backdrop:getComputedStyle(el).backdropFilter}));
   assert.equal(material.color,'rgba(0, 0, 0, 0)');
   assert.ok(material.backdrop.includes('blur'),'Actions use the clear material');
   const game=page.locator('#selected-work .work-art').getByRole('img',{name:'萌芽保卫队实际游戏画面'});
   await game.scrollIntoViewIfNeeded();
   assert.ok(await game.evaluate(async img=>{await img.decode();return img.naturalWidth>=1000;}),'The game preview uses its real screen capture');
-  assert.match(await page.locator('.work-event .event-preview').textContent(),/19\.9/);
+  assert.equal(await page.locator('.story-role').count(),3);
   if(output&&(width===390||width===1440))await page.screenshot({path:path.join(output,'gallery-'+width+'.png'),fullPage:true});
  }
  for(const width of [390,1440]){
   await page.setViewportSize({width,height:844});
   for(const [route,anchor] of [['projects/sprout-patrol/','selected-work'],['ice/','ice-cathedral'],['poster/','field-work']]){
    await page.goto(origin+'/'+route);
+   const guide=page.locator('.story-guide');
+   const jumps=await guide.locator('a').evaluateAll(links=>links.map(a=>[a.textContent,document.getElementById(a.hash.slice(1))!==null]));
+   assert.ok(jumps.length>=2 && jumps.every(([,ok])=>ok),'Detail shortcuts resolve to original proof or controls');
    const back=page.getByRole('link',{name:'返回作品台',exact:true});
    const rect=await back.boundingBox();
    assert.ok(rect && rect.height>=44 && rect.x>=0 && rect.x+rect.width<=width);
@@ -58,9 +62,12 @@ module.exports=async function auditGallery(page,origin,output){
 
  await page.goto(origin+'/');
  await page.locator('[data-studio-tab="field"]').click();
- assert.equal(await page.locator('[data-studio-panel="field"] img').count(),0);
- assert.equal(await page.locator('.event-preview').isVisible(),true);
+ assert.equal(await page.locator('[data-studio-panel="field"] img').isVisible(),true);
  await Promise.all([page.waitForURL('**/poster/index.html'),page.locator('[data-studio-panel="field"] .button').click()]);
+
+ await page.goto(origin+'/');
+ await page.locator('[data-studio-tab="ice"]').click();
+ await Promise.all([page.waitForURL('**/ice/index.html'),page.locator('[data-studio-panel="ice"] .button').click()]);
 
  await page.emulateMedia({reducedMotion:'no-preference'});
  await page.setViewportSize({width:1440,height:900});
