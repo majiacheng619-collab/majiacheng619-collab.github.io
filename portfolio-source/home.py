@@ -37,7 +37,7 @@ def build_home(img, cta, media, transcript):
 <section class="premium-hero studio-hero era-hero" aria-labelledby="identity-title" data-era-hero data-dock-tone="dark">
  {silk_art()}
  <div class="era-hero-shade" aria-hidden="true"></div>
- <div class="era-masthead premium-shell"><span class="era-wordmark">{img('assets/portrait-white-960.b8bfe698eef3.webp','马嘉程个人照片',eager=True)}<span>马嘉程</span></span></div>
+ <div class="era-masthead premium-shell"><span class="era-wordmark">{img('assets/portrait-white-960.b8bfe698eef3.webp','马嘉程个人照片',eager=True)}<span>个人作品集</span></span></div>
  <div class="premium-shell era-hero-layout">
   <div class="era-hero-content">
    <div class="premium-hero-copy"><p class="hero-intro">2027 届本科 · 智能制造工程</p><h1 id="identity-title">马嘉程</h1></div>

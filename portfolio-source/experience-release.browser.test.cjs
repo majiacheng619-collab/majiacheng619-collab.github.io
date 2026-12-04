@@ -153,6 +153,10 @@ const server=http.createServer((req,res)=>{
     await page.keyboard.press('End');assert.equal(await tabs.last().getAttribute('aria-selected'),'true');
     await page.keyboard.press('Home');
     assert.equal(await tabs.first().getAttribute('aria-selected'),'true');
+    if(width<768){
+     const top=await page.locator('.hero-actions a').evaluateAll(actions=>actions.map(a=>a.getBoundingClientRect().top));
+     assert.ok(Math.max(...top)-Math.min(...top)<1,'Mobile first-screen actions share one row');
+    }
     const film=page.locator('[data-intro-player]');
     const filmSettings=await film.locator('video').evaluate(video=>({
      paused:video.paused,preload:video.preload,inline:video.playsInline,nativeControls:video.controls
