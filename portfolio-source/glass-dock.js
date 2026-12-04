@@ -256,11 +256,19 @@
       event.preventDefault();
       if (navigationTimer) clearTimeout(navigationTimer);
       pendingHref = url.href;
-      if (reduce.matches) { clearHandoff(); location.assign(url.href); }
+      const navigate = () => {
+        if (typeof CustomEvent === 'function') {
+          dock.dispatchEvent(new CustomEvent('portfolio-dock-navigate', {
+            detail: { href:url.href, keyboard:event.isTrusted && event.detail === 0 },
+          }));
+        }
+        location.assign(url.href);
+      };
+      if (reduce.matches) { clearHandoff(); navigate(); }
       else navigationTimer = setTimeout(() => {
         navigationTimer = 0;
         saveHandoff();
-        location.assign(url.href);
+        navigate();
       }, 110);
     }
   }, {signal, capture: true});
