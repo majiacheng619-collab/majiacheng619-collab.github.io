@@ -32,6 +32,91 @@
     });
   }
 
+  // Reading positions exist only for deliberate dock switches inside this tab.
+  // Direct visits, explicit fragments and back/forward are owned by the browser.
+  const mobileReading = matchMedia('(max-width:1099px)');
+  const readingRoutes = new Set(['/projects/','/experience/']);
+  const pathKey = path => path.replace(/\/index\.html$/, '/');
+  const readingPrefix = 'portfolio-reading-v1:';
+  const handoff = readingPrefix+'destination';
+  const readStore = key => {
+    try { return JSON.parse(sessionStorage.getItem(key)); } catch { return null; }
+  };
+  const writeStore = (key, value) => {
+    try { sessionStorage.setItem(key,JSON.stringify(value)); } catch { /* Native links still work. */ }
+  };
+  const removeStore = key => {
+    try { sessionStorage.removeItem(key); } catch { /* Storage is optional. */ }
+  };
+  const recent = (state,age) => Number.isFinite(state?.at) && Date.now() >= state.at && Date.now()-state.at <= age;
+  const anchors = '#roles,.work-hub-card[id],.case-study[id]';
+  const pageKey = pathKey(location.pathname);
+  dock?.addEventListener('portfolio-dock-navigate', event => {
+    if (!mobileReading.matches) return;
+    const next = new URL(event.detail.href,location.href);
+    if (next.origin !== location.origin) return;
+    if (readingRoutes.has(pageKey) && !location.search) {
+      const y = Math.max(0,window.scrollY);
+      const line = Math.min(120,innerHeight*.2);
+      const onScreen = Array.from(document.querySelectorAll(anchors))
+        .map(node => ({node, rect:node.getBoundingClientRect()}))
+        .find(({rect}) => rect.top <= line && rect.bottom > line);
+      writeStore(readingPrefix+pageKey,{
+        at:Date.now(), y, id:onScreen?.node.id || '',
+        offset:onScreen ? -onScreen.rect.top : 0,
+      });
+    }
+    const destination = pathKey(next.pathname);
+    if (!next.search && !next.hash && readingRoutes.has(destination)) {
+      writeStore(handoff,{at:Date.now(), path:destination, keyboard:!!event.detail.keyboard});
+    } else removeStore(handoff);
+  });
+  const arrival = readStore(handoff);
+  if (arrival) removeStore(handoff);
+  if (mobileReading.matches && arrival?.path === pageKey && recent(arrival,20000) &&
+      !location.hash && !location.search &&
+      (performance.getEntriesByType('navigation')[0]?.type ?? 'navigate') === 'navigate') {
+    const position = readStore(readingPrefix+pageKey);
+    if (recent(position,30*60*1000) && Number.isFinite(position.y) && position.y > 48) {
+      let userMoved = false;
+      const cancelRestore = () => { userMoved = true; };
+      const humanInput = ['wheel','touchstart','pointerdown','keydown'];
+      humanInput.forEach(type => addEventListener(type,cancelRestore,{once:true,passive:true}));
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        humanInput.forEach(type => removeEventListener(type,cancelRestore));
+        if (userMoved || location.hash) return;
+        const mark = typeof position.id === 'string' && document.getElementById(position.id);
+        const rect = mark?.matches?.(anchors) ? mark.getBoundingClientRect() : null;
+        const offset = Number.isFinite(position.offset) ? position.offset : 0;
+        const y = rect ? rect.top + scrollY + Math.max(-140,Math.min(offset,rect.height-56)) : position.y;
+        if (arrival.keyboard) (rect ? mark : document.querySelector('main'))?.focus({preventScroll:true});
+        window.scrollTo({top:Math.max(0,y),behavior:'instant'});
+      }));
+    }
+  }
+
+  // Browser Tab can land under a fixed control despite scroll-padding.
+  // Correct only a keyboard focus actually intersecting a low overlay.
+  let focusFrame = 0;
+  document.addEventListener('focusin', event => {
+    const target = event.target;
+    if (!mobileReading.matches || !target.closest('main') ||
+        !target.matches(':focus-visible:is(a[href],button,input,select,textarea,summary,[tabindex="0"])')) return;
+    cancelAnimationFrame(focusFrame);
+    focusFrame = requestAnimationFrame(() => {
+      if (document.activeElement !== target || document.querySelector('dialog[open]')) return;
+      const rect = target.getBoundingClientRect();
+      let limit = rect.bottom;
+      for (const overlay of [dock,document.querySelector('.sprite-launcher')]) {
+        if (!overlay?.getClientRects().length) continue;
+        const cover = overlay.getBoundingClientRect();
+        if (cover.top > innerHeight/2 && rect.left < cover.right && rect.right > cover.left &&
+            rect.top < cover.bottom && rect.bottom > cover.top-8) limit = Math.min(limit,cover.top-8);
+      }
+      if (limit < rect.bottom) window.scrollBy({top:rect.bottom-limit,behavior:'instant'});
+    });
+  });
+
   const focusDeepLink = () => {
     if (!location.hash || document.querySelector('dialog[open]')) return;
     let id;

@@ -105,9 +105,9 @@ def career_paths():
         columns.append(f'<article class="career-path career-path-{key}"><h3>{escape(title)}</h3>'
                        f'<p>{escape(summary)}</p><ul>{items}</ul></article>')
     return ('<section class="career-section career-paths detail-shell" id="roles" aria-labelledby="career-path-title" tabindex="-1">'
-            '<div class="career-path-intro"><div><h2 id="career-path-title">按方向看经历</h2>'
-            '<p class="career-intro">从你关心的方向进入，看我负责什么、做成了什么。</p></div>'
-            '<p class="career-status">2027 届本科校招</p></div>'
+            '<div class="career-path-intro"><div><h2 id="career-path-title">按求职方向看经历</h2>'
+            '<p class="career-intro" id="career-directions">求职方向包括产品、用户与内容运营、电商、新媒体、活动策划、市场、销售商务与管培生。</p></div>'
+            '<p class="career-status">2027 届本科校招<br/>意向一线及新一线城市</p></div>'
             f'<div class="career-path-grid">{"".join(columns)}</div></section>')
 
 
@@ -121,8 +121,6 @@ def build_experience(cta, detail_rows):
     result += career_paths()
     result += '<div class="case-index detail-shell"><div class="case-jump" aria-label="经历目录">'+links+'</div></div>'
     result += ''.join(case_section(case,cta) for case in CASES)
-    result += ('<section class="career-section detail-shell" id="career-directions"><h2>求职信息</h2>'
-               '<p class="career-intro">2027 届本科校招，意向一线及新一线城市。求职方向包括产品、用户与内容运营、电商、新媒体、活动策划、市场、销售商务与管培生。</p></section>')
     result += detail_rows('skills','工具与工作方法',[
         ('业务与用户','咨询承接、用户沟通、服务交付、渠道合作、经营问题梳理。'),
         ('产品与 AI 应用','LLM 应用（ChatGPT、Claude）、提示词设计、Codex 与 Claude Code 辅助开发；通过需求拆解和迭代反馈推进产品交付。'),

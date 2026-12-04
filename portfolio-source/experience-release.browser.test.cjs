@@ -288,6 +288,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator(':target').getAttribute('id'),'evidence-poster');
   }
  }
+ if(scope==='all'||scope==='reading')await require('./mobile-reading.audit.cjs')(page,origin);
  if(scope==='all'||scope==='controls')await require('./control-glass.audit.cjs')(page,origin,screenshot);
  if(scope==='all'||scope==='drag')await require('./drag-glass.audit.cjs')(page,origin,screenshot);
  if(scope==='all'||scope==='gallery')await require('./editorial-gallery.audit.cjs')(page,origin,screenshot);
