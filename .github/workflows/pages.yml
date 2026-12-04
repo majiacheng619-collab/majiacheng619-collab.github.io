@@ -30,7 +30,7 @@ jobs:
         with:
           node-version: '24'
       - name: Verify garden combat and save compatibility
-        run: node --test portfolio-source/game-journey.test.cjs portfolio-source/game-engine.test.cjs portfolio-source/game-save-recovery.test.cjs game-audio.test.cjs portfolio-source/glass-dock.test.cjs portfolio-source/sprite.test.cjs portfolio-source/sprite-brain.test.cjs
+        run: node --test portfolio-source/game-journey.test.cjs portfolio-source/game-engine.test.cjs portfolio-source/game-save-recovery.test.cjs game-audio.test.cjs portfolio-source/glass-dock.test.cjs
       - name: Verify cleanup safeguards
         run: python3 -m unittest discover -s portfolio-source -p release_cleanup_test.py
       - name: Verify unified navigation shell
@@ -69,6 +69,8 @@ jobs:
             film_args=(--film-output "$RUNNER_TEMP/cathedral-export")
           fi
           python3 portfolio-source/prepare_release.py --preserve-game "${film_args[@]}"
+      - name: Verify local search against the newly built release
+        run: node --test portfolio-source/sprite.test.cjs portfolio-source/sprite-brain.test.cjs
       - name: Verify my repository cleanup and current-file integrity
         run: python3 portfolio-source/audit_repository.py
       - name: Verify portfolio experience once
@@ -119,7 +121,7 @@ jobs:
         with:
           node-version: '24'
       - name: Verify garden combat and save compatibility
-        run: node --test portfolio-source/game-journey.test.cjs portfolio-source/game-engine.test.cjs portfolio-source/game-save-recovery.test.cjs game-audio.test.cjs portfolio-source/glass-dock.test.cjs portfolio-source/sprite.test.cjs portfolio-source/sprite-brain.test.cjs
+        run: node --test portfolio-source/game-journey.test.cjs portfolio-source/game-engine.test.cjs portfolio-source/game-save-recovery.test.cjs game-audio.test.cjs portfolio-source/glass-dock.test.cjs
       - name: Verify cleanup safeguards
         run: python3 -m unittest discover -s portfolio-source -p release_cleanup_test.py
       - name: Verify unified navigation shell
@@ -161,6 +163,8 @@ jobs:
             film_args=(--film-output "$RUNNER_TEMP/cathedral-export")
           fi
           python3 portfolio-source/prepare_release.py --preserve-game "${film_args[@]}"
+      - name: Verify local search against the newly built release
+        run: node --test portfolio-source/sprite.test.cjs portfolio-source/sprite-brain.test.cjs
       - name: Verify my repository cleanup and current-file integrity
         run: python3 portfolio-source/audit_repository.py
       - name: Verify portfolio experience once
