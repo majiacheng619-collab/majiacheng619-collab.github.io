@@ -84,15 +84,16 @@ const server=http.createServer((req,res)=>{
    if(route==='projects/'){
     const cards=page.locator('.work-hub .work-hub-card');
     assert.deepEqual(await cards.locator('h2').allTextContents(),['萌芽保卫队','冰之圣殿','面包挑战']);
-    assert.equal(await page.locator('.work-hub .work-hub-card img[alt]:not([alt=""])').count(),2);
-    assert.equal(await page.locator('#field-work .event-preview').count(),1);
+    assert.equal(await page.locator('.work-hub .work-hub-card img[alt]:not([alt=""])').count(),3);
+    assert.equal(await page.locator('#field-work .story-art-field img[src*="poster-preview"]').count(),1);
     for(const media of await cards.locator('.work-hub-media').all()){
      const bounds=await media.boundingBox();
      assert.ok(bounds?.width>100&&bounds?.height>80,'Every works card has a visible media area');
     }
     if(width>=1200){
-     const labels=await cards.locator('.work-meta').evaluateAll(items=>items.map(item=>item.getBoundingClientRect().top));
-     assert.ok(Math.max(...labels)-Math.min(...labels)<2,'The desktop works cards share a text baseline');
+     const [lead,left,right]=await cards.evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON()));
+     assert.ok(lead.bottom<left.top && Math.abs(left.top-right.top)<2 && left.x<right.x && lead.width>left.width*1.9,
+        'The featured game leads the desktop gallery, with independent supporting works');
     }
     const cathedral=page.locator('#ice-cathedral');
     assert.equal(await cathedral.getByRole('heading',{name:'冰之圣殿'}).count(),1);
@@ -146,7 +147,9 @@ const server=http.createServer((req,res)=>{
       assert.ok(panel.width>width*.6||panel.width>=600,'Floating window stays independent of the navigation');
       await page.keyboard.press('Escape');
     }
+    assert.ok(await page.locator('#selected-work').evaluate(n=>Boolean(n.compareDocumentPosition(document.querySelector('#career-lens'))&Node.DOCUMENT_POSITION_FOLLOWING)));
     const tabs=page.locator('[data-studio-tab]');
+    assert.equal(await tabs.count(),3);
     await tabs.first().focus();await page.keyboard.press('ArrowRight');
     assert.equal(await tabs.nth(1).getAttribute('aria-selected'),'true');
     assert.equal(await page.locator('[data-studio-panel]:visible').count(),1);
@@ -280,7 +283,7 @@ const server=http.createServer((req,res)=>{
  assert.deepEqual(missing,[]);assert.deepEqual(errors,[]);
  const noJS=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});
  const fallback=await noJS.newPage();await fallback.goto(origin);
- assert.equal(await fallback.locator('[data-studio-panel]:visible').count(),2,'Works remain readable without scripts');
+ assert.equal(await fallback.locator('[data-studio-panel]:visible').count(),3,'Works remain readable without scripts');
  assert.equal(await fallback.locator('.sprite-launcher').isVisible(),false);
  assert.equal(await fallback.locator('#career-lens a').count(),4,'Every practice stays reachable without scripts');
  assert.equal(await fallback.locator('#intro-video').evaluate(video=>video.controls),true,'Browser video controls work without scripts');
@@ -290,7 +293,7 @@ const server=http.createServer((req,res)=>{
  await page.emulateMedia({media:'print'});
  assert.equal(await page.locator('[data-sprite]').isVisible(),false,'Search stays out of print and PDF output');
  assert.equal(await page.locator('main').isVisible(),true);
- assert.equal(await page.locator('[data-studio-panel]:visible').count(),2,'Printed work previews remain readable');
+ assert.equal(await page.locator('[data-studio-panel]:visible').count(),3,'Printed work previews remain readable');
  await page.emulateMedia({media:'screen'});
  assert.equal(await page.locator('#sprite-panel').isVisible(),true,'Returning from print preserves the open search');
  assert.equal(await input.inputValue(),'学历');

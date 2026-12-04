@@ -48,9 +48,22 @@ for old in (ROOT/'assets').glob('poster-preview.*.webp'):
 
 
 
-from home import build_home, event_preview
+# The catalogue uses a light film still while the cinema keeps its original.
+still=Image.open(ROOT/media['poster']).convert('RGB')
+still.thumbnail((1280,720))
+still_buffer=io.BytesIO()
+still.save(still_buffer,format='WEBP',quality=85,method=6)
+story_poster='assets/work-still.'+hashlib.sha256(still_buffer.getvalue()).hexdigest()[:12]+'.webp'
+(ROOT/story_poster).write_bytes(still_buffer.getvalue())
+dimensions[story_poster]=still.size
+media['storyPoster']=story_poster
+for old in (ROOT/'assets').glob('work-still.*.webp'):
+ if old.name!=Path(story_poster).name: old.unlink()
+
+from home import build_home
+from work_story import catalogue, detail_guide
 from film_player import build_live
-home=build_home(img, cta, media, transcript)
+home=build_home(img, cta, media, transcript, poster_preview)
 render('index.html','马嘉程','马嘉程，2027届本科生。独立开展电商教学、校园打印与直播，参与门店经营和线下活动，策划并交付网页产品。',home)
 render('ice/index.html', '冰之圣殿', '25 秒极地实时三维动画。科考船在极光下航行，鲸鱼穿过冰川峡谷的海面。', build_live(media, media['preview']))
 
@@ -64,25 +77,9 @@ def detail_split(anchor,title,text,visual='',theme=''):
 def detail_rows(anchor,title,entries):
  return f'<section class="detail-rows" id="{anchor}"><div class="detail-shell"><h2>{title}</h2><div class="detail-row-list">'+''.join(f'<article class="detail-row"><h3>{t}</h3><p>{d}</p></article>' for t,d in entries)+'</div></div></section>'
 dimensions[media['poster']]=(media['width'],media['height'])
-work_items = (
- ('selected-work', '萌芽保卫队', '网页游戏', '用阳光培育植物，守住四个世界。', 'game/index.html', '开始游戏',
-  device_frame(img('assets/garden-current-play.webp','萌芽保卫队实际游戏画面',eager=True),'ipad'), cta('projects/sprout-patrol/index.html','查看产品分工',True)),
- ('ice-cathedral', '冰之圣殿', '实时 3D', '科考船在极光下穿过冰川峡谷，鲸鱼跃出海面。', 'ice/index.html', '进入冰之圣殿',
-  img(media['poster'],'冰之圣殿：极光下航行的科考船'), ''),
- ('field-work', '面包挑战', '活动策划', '和朋友设计街头挑战，用一张海报讲清玩法与奖励。', 'poster/index.html', '活动方案与原件',
-  event_preview(), ''),
-)
 projects=detail_open('projects')
-projects+=page_heading("作品","网页游戏、实时 3D 场景与线下活动策划。")
-projects+='<section class="work-gallery work-hub detail-shell" aria-label="作品与项目">'
-for key, name, category, description, href, action, artwork, secondary in work_items:
- variant='work-feature' if key=='selected-work' else 'work-event' if key=='field-work' else ''
- media_class=' work-art' if key=='selected-work' else ''
- reveal=' data-gallery-reveal' if media_class else ''
- projects+=(f'<article class="work-card work-hub-card {variant}" id="{key}" tabindex="-1"><figure class="work-hub-media{media_class}"{reveal}>{artwork}</figure>'
-            f'<div class="work-copy"><p class="work-meta">{category}</p><h2>{name}</h2><p>{description}</p>'
-            f'<div class="actions">{cta(href,action)}{secondary}</div></div></article>')
-projects+='</section>'+detail_close()
+projects+=page_heading("作品","从网页游戏到线下活动。先看我负责什么，再看可以直接打开的作品。")
+projects+=catalogue(img,cta,media,poster_preview)+detail_close()
 render('projects/index.html','作品','马嘉程的网页游戏、实时三维场景与线下活动作品。',projects)
 
 from case_studies import build_experience
@@ -90,8 +87,9 @@ experience=build_experience(cta,detail_rows)
 render('experience/index.html','实践经历','马嘉程的电商教学、直播运营、线下经营与教育经历。',experience)
 
 game=detail_open('game')+detail_hero('萌芽保卫队','种下、守护、成长。',cta('game/index.html','开始游戏'))
+game+=detail_guide('product',[('mechanism','成长机制'),('journey','关卡与进度'),('decisions','引导与存档')])
 game+='<section class="detail-game-visual"><div class="detail-shell"><a class="product-visual device-preview" href="game/index.html">'+device_frame(img('assets/garden-current-play.webp','萌芽保卫队7.0黄昏实战截图',eager=True),'ipad')+'</a></div></section>'
-game+=detail_split('overview','我的分工','<p id="product-process">独立负责玩法策划、需求拆解、交互与迭代验收，通过 Codex 辅助实现代码。</p>','<div class="detail-game-facts"><div><strong>4</strong><span>个世界</span></div><div><strong>20</strong><span>个关卡</span></div></div>')
+game+=detail_split('overview','我的分工','<p id="product-process">确定玩法和交互后，我把需求拆成可测试的功能，再按新手引导、关卡推进和存档恢复逐项检查。</p>','<div class="detail-game-facts"><div><strong>4</strong><span>个世界</span></div><div><strong>20</strong><span>个关卡</span></div></div>')
 game+='<section class="detail-growth" id="mechanism"><div class="detail-shell"><h2>成长机制</h2><p class="detail-intro">用阳光补充防线，或等待现有植物成长。</p><div class="growth-demo"><div class="growth-steps">'
 for i,t in enumerate(['萌芽','成株','开花']):
  game+=f'<button type="button" data-growth-step="{i}" aria-controls="growth-panel-{i}" aria-pressed="{str(i==0).lower()}"><strong>{t}</strong></button>'
@@ -107,8 +105,9 @@ game+=detail_close()
 render('projects/sprout-patrol/index.html','萌芽保卫队','网页塔防游戏：体验植物成长与资源分配，了解马嘉程的项目分工。',game)
 
 poster=detail_open('poster')+detail_hero('面包挑战','2025.07—2025.08、2026.10 起，与朋友共同开展。')
+poster+=detail_guide('field',[('evidence-poster','现场海报'),('thinking','规则与执行')])
 poster+=detail_split('visual','现场参与方式','<p>收费、挑战要求与分档奖励均在现场宣传海报中说明。</p><dl class="event-facts"><div><dt>参与价格</dt><dd>19.9 元 / 次</dd></div></dl>')
-poster+='<section class="detail-shell evidence-section"><details class="proof-disclosure"><summary>查看现场使用的海报</summary><div class="proof-content"><a class="detail-poster-original" data-image-open data-image-target="image-dialog" href="poster/poster.png">'+img(poster_preview,'面包挑战实际使用的活动宣传海报，原始物料')+'</a></div></details></section>'
+poster+='<section class="detail-shell evidence-section" id="evidence-poster"><details class="proof-disclosure"><summary>查看现场使用的海报</summary><div class="proof-content"><a class="detail-poster-original" data-image-open data-image-target="image-dialog" href="poster/poster.png">'+img(poster_preview,'面包挑战实际使用的活动宣传海报，原始物料')+'</a></div></details></section>'
 poster+=detail_rows('thinking','策划与执行',[('场景与目标','基于南昌当地市场观察，与朋友将互动挑战整理为可以在现场开展的低投入活动。'),('规则与物料','参与规则设计，准备 A3 海报，让参与者能在现场了解挑战要求。'),('组织与调整','统筹物料与现场安排，向参与者说明规则，根据人流调整场地与经营方式。'),('实际交付','完成策划与现场执行，吸引参与及围观，通常在 2–3 小时完成当场挑战安排。')])
 poster+=detail_close()
 render('poster/index.html','面包挑战','面包挑战的实际宣传物料与马嘉程参与的规则设计、筹备和现场执行。',poster)

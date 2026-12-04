@@ -701,3 +701,47 @@ html[data-scene-paused="true"] .ambient-field::before,html[data-scene-paused="tr
 @media print {
  .era-hero .hero-positioning,.era-hero .hero-intro,.era-hero .hero-career { color:#111; }
 }
+
+/* The work journey puts project evidence above decorative framing. */
+.story-home { margin-top:clamp(42px,7vw,98px); }
+.story-home .studio-tabs { width:min(535px,100%);grid-template-columns:repeat(3,minmax(0,1fr)); }
+.story-home .studio-tabs button { min-height:44px;white-space:nowrap;font-size:clamp(13px,2.5vw,16px); }
+.story-home .studio-panel { grid-template-columns:minmax(0,.74fr) minmax(0,1.26fr);padding:clamp(18px,3vw,40px);min-height:0; }
+.story-home .studio-panel-copy h3 { margin:0 0 16px;font-size:clamp(30px,4.4vw,60px);line-height:1.1;letter-spacing:-.055em; }
+.story-art { position:relative; min-width:0; margin:0; overflow:hidden; background:#10243d; }
+.story-art img { display:block;width:100%;height:100%;object-fit:cover; }
+.story-home .story-art { aspect-ratio:16/10; border-radius:clamp(14px,2.4vw,26px); }
+.story-art-product { background:#122135; }
+.story-art-ice { background:#10243d; }
+.story-art-field { background:radial-gradient(ellipse at 50% 12%,#e7af77,#a84d30); }
+.story-art-field img { object-fit:contain; padding:clamp(6px,1.7vw,22px);filter:drop-shadow(0 9px 10px #4b150a55); }
+.story-grid { grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch; }
+.story-card .work-copy { padding:clamp(18px,3vw,35px); }
+.story-card .story-role { font-size:15px;line-height:1.65; }
+.story-grid .story-card-product .work-hub-media { aspect-ratio:16/11; }
+.story-grid .work-hub-media { aspect-ratio:2.35/1; }
+.story-grid .story-card-product .work-copy { justify-content:center; }
+.story-grid .story-card-product .actions { margin-top:18px; }
+.story-grid .story-art-field { background:radial-gradient(ellipse at 50% 10%,#6e3526,#211d30); }
+@media(min-width:1001px) {
+ .story-grid .story-card-product.work-hub-card { grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.27fr) minmax(0,1fr); }
+ .story-grid .story-card-product h2 { font-size:clamp(36px,4.3vw,65px); }
+ .story-grid .story-card-product .work-copy { padding-inline:clamp(28px,4vw,60px); }
+}
+.story-card .button { min-height:44px; }
+.story-guide { display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin:0 auto 24px;padding-block:16px;border-block:1px solid #40709a40; }
+.story-guide p { margin:0;max-width:47ch;font-size:16px;color:var(--ink); }
+.story-jumps { display:flex;gap:8px;flex-wrap:wrap; }
+.story-jumps a { display:inline-flex;align-items:center;min-height:44px;padding:0 13px;border:1px solid currentColor;border-radius:99px;text-underline-offset:3px;font-weight:650; }
+.ice-theater .story-guide { width:100%; }
+:is(#mechanism,#journey,#decisions,#evidence-poster,#thinking,#ice-stage,#ice-controls) { scroll-margin-block-start:100px; }
+@media(max-width:767px) {
+ .story-home .studio-panel { grid-template-columns:1fr;gap:18px; }
+ .story-home .studio-tabs { width:100%; }
+ .story-grid { grid-template-columns:1fr; }
+ .story-grid :is(.work-hub-media,.story-card-product .work-hub-media) { aspect-ratio:16/10; }
+ .story-guide { gap:10px; }
+}
+@media print { .story-grid { display:block; }.story-card { break-inside:avoid; }.story-jumps { display:none; } }
+.story-art-product { display:grid; place-items:center; background:radial-gradient(ellipse at 25% 15%,#dcecff,#aacbe4 78%); }
+.story-art-product .device-frame { width:88%; }

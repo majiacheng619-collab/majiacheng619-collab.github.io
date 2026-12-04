@@ -1,5 +1,6 @@
 """The overview pairs the local film with a progressively enhanced player."""
 from html import escape
+from work_story import detail_guide
 
 
 ICONS = {
@@ -82,11 +83,12 @@ def build_live(media, preview):
   <div><p class="film-kicker">实时 3D 场景</p><h1 id="ice-title">冰之圣殿 <span lang="en">Cathedral of Ice</span></h1></div>
   <a class="film-live-link" href="index.html#introduction">返回作品影片</a>
  </div>
- <div class="ice-screen" data-dock-tone="dark">
+ {detail_guide("ice", [("ice-stage","实时场景"),("ice-controls","播放与下载")])}
+ <div class="ice-screen" id="ice-stage" data-dock-tone="dark">
   <img src="{media['poster']}" width="{media['width']}" height="{media['height']}" alt="极光下，科考船驶入蓝色冰川峡谷">
   <canvas aria-label="实时三维动画，包含极光、冰川、科考船与鲸跃" role="img" hidden></canvas>
  </div>
- <div class="ice-transport" role="group" aria-label="实时场景控制">
+ <div class="ice-transport" id="ice-controls" role="group" aria-label="实时场景控制">
   <button type="button" class="film-live-link" data-ice-play hidden>播放实时场景</button>
   <input type="range" class="film-scrub" min="0" max="{media['duration']}" step="0.1" value="0" aria-label="实时场景进度" disabled hidden>
   <span class="ice-clock" aria-hidden="true"><span data-ice-clock>0:00</span> / 0:{media['duration']:02}</span>
