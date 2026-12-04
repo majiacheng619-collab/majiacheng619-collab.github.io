@@ -4,7 +4,7 @@ from silk_art import silk_art
 from work_story import workbench
 
 
-def practice():
+def practice(cta):
     """I render every business with the same frame, rhythm and action position."""
     businesses = [
         ('commerce','2022.06—2024.12 · 独立操盘','电商教学与用户增长',
@@ -28,7 +28,7 @@ def practice():
     for key,period,title,description,stats,anchor,label in businesses:
         facts=''.join(f'<div><dt>{name}</dt><dd>{value}</dd></div>' for value,name in stats)
         cards.append(f'<article class="practice-card practice-{key} practice-glass" aria-labelledby="{key}-title"><p class="practice-period">{period}</p><h3 id="{key}-title">{title}</h3><p class="practice-summary">{description}</p><dl class="practice-stats">{facts}</dl><a class="practice-link" href="experience/index.html#{anchor}">{label}</a></article>')
-    return '<section class="practice-section premium-shell" id="career-lens" aria-labelledby="practice-title"><div class="practice-heading"><h2 id="practice-title">我做过的业务</h2><p class="practice-outcome"><strong>50 万+</strong><span>多项目累计净利润（元）</span></p></div><div class="practice-layout">'+''.join(cards)+'</div></section>'
+    return '<section class="practice-section premium-shell" id="career-lens" aria-labelledby="practice-title"><div class="practice-heading"><h2 id="practice-title">我做过的业务</h2><p class="practice-outcome"><strong>50 万+</strong><span>多项目累计净利润（元）</span></p></div><div class="practice-layout">'+''.join(cards)+'</div><div class="career-path-home">'+cta('experience/index.html#roles','按方向看经历',True)+'</div></section>'
 
 
 def build_home(img, cta, media, transcript, poster_preview):
@@ -50,6 +50,6 @@ def build_home(img, cta, media, transcript, poster_preview):
  <div class="era-hero-foot premium-shell">南昌理工学院</div>
 </section>
 {workbench(img, cta, media, poster_preview)}
-{practice()}
+{practice(cta)}
 {build_film(media, transcript)}
 </div>'''

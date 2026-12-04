@@ -87,7 +87,7 @@ experience=build_experience(cta,detail_rows)
 render('experience/index.html','实践经历','马嘉程的电商教学、直播运营、线下经营与教育经历。',experience)
 
 game=detail_open('game')+detail_hero('萌芽保卫队','种下、守护、成长。',cta('game/index.html','开始游戏'))
-game+=detail_guide('product',[('mechanism','成长机制'),('journey','关卡与进度'),('decisions','引导与存档')])
+game+=detail_guide('product',[('mechanism','成长机制'),('journey','关卡与进度'),('decisions','引导与存档')], 'experience/index.html#digital-work')
 game+='<section class="detail-game-visual"><div class="detail-shell"><a class="product-visual device-preview" href="game/index.html">'+device_frame(img('assets/garden-current-play.webp','萌芽保卫队7.0黄昏实战截图',eager=True),'ipad')+'</a></div></section>'
 game+=detail_split('overview','我的分工','<p id="product-process">确定玩法和交互后，我把需求拆成可测试的功能，再按新手引导、关卡推进和存档恢复逐项检查。</p>','<div class="detail-game-facts"><div><strong>4</strong><span>个世界</span></div><div><strong>20</strong><span>个关卡</span></div></div>')
 game+='<section class="detail-growth" id="mechanism"><div class="detail-shell"><h2>成长机制</h2><p class="detail-intro">用阳光补充防线，或等待现有植物成长。</p><div class="growth-demo"><div class="growth-steps">'
@@ -105,7 +105,7 @@ game+=detail_close()
 render('projects/sprout-patrol/index.html','萌芽保卫队','网页塔防游戏：体验植物成长与资源分配，了解马嘉程的项目分工。',game)
 
 poster=detail_open('poster')+detail_hero('面包挑战','2025.07—2025.08、2026.10 起，与朋友共同开展。')
-poster+=detail_guide('field',[('evidence-poster','现场海报'),('thinking','规则与执行')])
+poster+=detail_guide('field',[('evidence-poster','现场海报'),('thinking','规则与执行')], 'experience/index.html#field')
 poster+=detail_split('visual','现场参与方式','<p>收费、挑战要求与分档奖励均在现场宣传海报中说明。</p><dl class="event-facts"><div><dt>参与价格</dt><dd>19.9 元 / 次</dd></div></dl>')
 poster+='<section class="detail-shell evidence-section" id="evidence-poster"><details class="proof-disclosure"><summary>查看现场使用的海报</summary><div class="proof-content"><a class="detail-poster-original" data-image-open data-image-target="image-dialog" href="poster/poster.png">'+img(poster_preview,'面包挑战实际使用的活动宣传海报，原始物料')+'</a></div></details></section>'
 poster+=detail_rows('thinking','策划与执行',[('场景与目标','基于南昌当地市场观察，与朋友将互动挑战整理为可以在现场开展的低投入活动。'),('规则与物料','参与规则设计，准备 A3 海报，让参与者能在现场了解挑战要求。'),('组织与调整','统筹物料与现场安排，向参与者说明规则，根据人流调整场地与经营方式。'),('实际交付','完成策划与现场执行，吸引参与及围观，通常在 2–3 小时完成当场挑战安排。')])
@@ -113,7 +113,7 @@ poster+=detail_close()
 render('poster/index.html','面包挑战','面包挑战的实际宣传物料与马嘉程参与的规则设计、筹备和现场执行。',poster)
 
 honor=detail_open('honor')+page_heading('荣誉','直播与校园服务的荣誉凭证。')
-honor+=detail_split('livestream-honor','青山湖区区县 100 强','<p>2026 年抖音家乡荣耀季</p><div class="actions">'+cta('experience/index.html#livestream','相关经历',True)+'</div>',f'<a class="detail-certificate" data-image-open data-image-target="image-dialog" href="honor/live-honor-2026.jpeg">{img("honor/live-honor-2026.jpeg","2026抖音家乡荣耀季青山湖区区县100强荣誉凭证",eager=True)}</a>')
+honor+=detail_split('livestream-honor','青山湖区区县 100 强','<p>2026 年抖音家乡荣耀季</p><div class="actions">'+cta('experience/index.html#livestream','回到直播运营经历',True)+'</div>',f'<a class="detail-certificate" data-image-open data-image-target="image-dialog" href="honor/live-honor-2026.jpeg">{img("honor/live-honor-2026.jpeg","2026抖音家乡荣耀季青山湖区区县100强荣誉凭证",eager=True)}</a>')
 honor+=detail_split('campus-honor','校优秀学生干部','<p>2023 年 · 华东交通大学</p><div class="actions">'+cta('experience/index.html#education','教育经历')+'</div>')+detail_close()
 render('honor/index.html','荣誉','马嘉程的抖音家乡荣耀季荣誉凭证与校园服务荣誉。',honor)
 
