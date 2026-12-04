@@ -30,7 +30,7 @@ def img(src,alt,classes='',eager=False):
  return f'<img class="{classes}" src="{src}" alt="{alt}" width="{width}" height="{height}" decoding="async" '+('fetchpriority="high"' if eager else 'loading="lazy"')+'/>'
 def cta(url,label,secondary=False): return f'<a class="button {"secondary" if secondary else "primary"}" href="{url}"'+(' download="马嘉程_个人简历.pdf"' if url.endswith('.pdf') else '')+f'>{label}</a>'
 from device_frames import device_frame
-from site_shell import build_renderer
+from site_shell import build_renderer, page_heading
 render=build_renderer(ROOT,CSS,JS,ICON,TOUCH_ICON,MONOGRAM,media)
 dimensions=json.loads((Path(__file__).parent/'image-dimensions.json').read_text())
 from PIL import Image
@@ -73,7 +73,7 @@ work_items = (
   event_preview(), ''),
 )
 projects=detail_open('projects')
-projects+='<section class="work-hub-head detail-shell" aria-labelledby="work-hub-title"><h1 id="work-hub-title">作品</h1><p>网页游戏、实时 3D 场景与线下活动策划。</p></section>'
+projects+=page_heading("作品","网页游戏、实时 3D 场景与线下活动策划。")
 projects+='<section class="work-gallery work-hub detail-shell" aria-label="作品与项目">'
 for key, name, category, description, href, action, artwork, secondary in work_items:
  variant='work-feature' if key=='selected-work' else 'work-event' if key=='field-work' else ''
@@ -113,7 +113,7 @@ poster+=detail_rows('thinking','策划与执行',[('场景与目标','基于南�
 poster+=detail_close()
 render('poster/index.html','面包挑战','面包挑战的实际宣传物料与马嘉程参与的规则设计、筹备和现场执行。',poster)
 
-honor=detail_open('honor')+detail_hero('荣誉','')
+honor=detail_open('honor')+page_heading('荣誉','直播与校园服务的荣誉凭证。')
 honor+=detail_split('livestream-honor','青山湖区区县 100 强','<p>2026 年抖音家乡荣耀季</p><div class="actions">'+cta('experience/index.html#livestream','相关经历',True)+'</div>',f'<a class="detail-certificate" data-image-open data-image-target="image-dialog" href="honor/live-honor-2026.jpeg">{img("honor/live-honor-2026.jpeg","2026抖音家乡荣耀季青山湖区区县100强荣誉凭证",eager=True)}</a>')
 honor+=detail_split('campus-honor','校优秀学生干部','<p>2023 年 · 华东交通大学</p><div class="actions">'+cta('experience/index.html#education','教育经历')+'</div>')+detail_close()
 render('honor/index.html','荣誉','马嘉程的抖音家乡荣耀季荣誉凭证与校园服务荣誉。',honor)

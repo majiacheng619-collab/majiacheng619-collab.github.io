@@ -1,9 +1,12 @@
 """我保留原生联系入口，并提供清楚的复制反馈。"""
 
+from site_shell import page_heading
+
+
 def build_contact(img, cta):
     return (
         '<div class="detail-page contact-page">'
-        '<section class="detail-hero"><div class="detail-shell"><h1>联系</h1></div></section>'
+        + page_heading('联系','可以邮件或电话联系我，也可直接下载简历。') +
         '<section class="contact-layout detail-shell" aria-label="联系方式">'
         '<div class="contact-identity"><div class="contact-profile">'+img('assets/portrait-white-960.b8bfe698eef3.webp','马嘉程个人照片',eager=True)+'<div><p class="contact-eyebrow">2027 届本科 · 南昌理工学院</p><h2>马嘉程</h2></div></div><p>运营与增长 · 产品与项目 · 内容与市场</p>'
         '<div class="actions">' + cta('resume.pdf', '下载简历') + '</div></div>'

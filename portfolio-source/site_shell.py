@@ -1,5 +1,6 @@
 """Shared page shell and the single cross-device navigation."""
 from pathlib import Path
+from html import escape
 import re
 from sprite_shell import CLOSE_ICON, companion
 
@@ -9,6 +10,11 @@ WORK_CARD_BY_DETAIL = {
  'ice/index.html': 'ice-cathedral',
  'poster/index.html': 'field-work',
 }
+
+def page_heading(title, description):
+ return (f'<div class="page-heading detail-shell"><h1>{escape(title)}</h1>'
+         f'<p>{escape(description)}</p></div>')
+
 
 def build_renderer(ROOT,CSS,JS,ICON,TOUCH_ICON,MONOGRAM,media):
  def glass_dock(path):
@@ -27,7 +33,7 @@ def build_renderer(ROOT,CSS,JS,ICON,TOUCH_ICON,MONOGRAM,media):
    current=' aria-current="page"' if active else ''
    links.append(f'<a class="glass-dock__link" data-dock-item data-dock-link href="{href}"{current}><svg viewBox="0 0 24 24" aria-hidden="true">{icons[icon]}</svg><span>{label}</span></a>')
   initial_tone = ' data-over-media' if path == 'index.html' else ''
-  return f'<nav class="glass-dock" data-glass-dock{initial_tone} aria-label="快捷导航"><span class="glass-dock__lens" data-dock-lens aria-hidden="true"></span>'+''.join(links)+'</nav>'
+  return f'<nav class="glass-dock" data-glass-dock{initial_tone} aria-label="站点导航"><span class="glass-dock__lens" data-dock-lens aria-hidden="true"></span>'+''.join(links)+'</nav>'
 
 
  def render(path,title,desc,body):
