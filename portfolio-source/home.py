@@ -40,17 +40,18 @@ def build_home(img, cta, media, transcript):
  <div class="era-masthead premium-shell"><span class="era-wordmark">{img('assets/portrait-white-960.b8bfe698eef3.webp','马嘉程个人照片',eager=True)}<span>马嘉程</span></span></div>
  <div class="premium-shell era-hero-layout">
   <div class="era-hero-content">
-   <div class="premium-hero-copy"><p class="hero-intro">2027 届本科</p><h1 id="identity-title">从获客到交付，<br/><span>我都亲自做过。</span></h1></div>
-   <div class="hero-career"><span>电商与用户运营</span><span>内容策划</span><span>产品执行</span></div>
-   <div class="actions hero-actions">{cta('#selected-work','查看作品')}{cta('resume.pdf','下载简历',True)}</div>
+   <div class="premium-hero-copy"><p class="hero-intro">2027 届本科 · 智能制造工程</p><h1 id="identity-title">马嘉程</h1></div>
+   <p class="hero-positioning">从获客到交付，我都亲自做过。</p>
+   <p class="hero-career">用户运营、内容策划和产品执行。</p>
+   <div class="actions hero-actions">{cta('projects/index.html','浏览作品')}{cta('experience/index.html','查看经历',True)}{cta('resume.pdf','下载简历',True)}</div>
   </div>
 
  </div>
- <div class="era-hero-foot premium-shell">南昌理工学院 · 智能制造工程</div>
+ <div class="era-hero-foot premium-shell">南昌理工学院</div>
 </section>
 {practice()}
 <section class="studio-preview premium-shell" id="selected-work" aria-labelledby="preview-title">
- <div class="studio-preview-heading"><h2 id="preview-title">精选作品</h2></div>
+ <div class="studio-preview-heading"><h2 id="preview-title">精选作品</h2><a class="section-link" href="projects/index.html">全部作品</a></div>
  <div class="studio-workbench" data-studio-preview>
   <div class="studio-workbench-top"><div class="studio-tabs" role="tablist" aria-label="选择作品预览" hidden><button type="button" role="tab" id="preview-tab-product" aria-controls="preview-panel-product" aria-selected="true" tabindex="0" data-studio-tab="product">萌芽保卫队</button><button type="button" role="tab" id="preview-tab-field" aria-controls="preview-panel-field" aria-selected="false" tabindex="-1" data-studio-tab="field">面包挑战</button></div></div>
   <article class="studio-panel studio-panel-product" id="preview-panel-product" role="tabpanel" aria-labelledby="preview-tab-product" data-studio-panel="product">

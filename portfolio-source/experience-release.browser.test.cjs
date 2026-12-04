@@ -71,7 +71,12 @@ const server=http.createServer((req,res)=>{
    await page.goto(origin+'/'+route);await page.waitForSelector('.sprite-launcher:not([hidden])');
    assert.equal(await page.locator('main').count(),1);
    assert.equal(await page.locator('h1').count(),1);
-   assert.equal(await page.locator('[data-glass-dock]').count(),1);
+   assert.equal(await page.getByRole('navigation',{name:'站点导航'}).count(),1);
+   if(['projects/','experience/','honor/','contact/'].includes(route)){
+    const heading=page.locator('.page-heading');
+    assert.equal(await heading.locator('h1').count(),1);
+    assert.ok((await heading.locator('p').innerText()).length>6,'Every primary screen describes its purpose');
+   }
    assert.equal(await page.locator('.sprite-launcher').count(),1);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No overflow: '+route+' at '+width);
    const bad=await page.locator('main a').evaluateAll(links=>links.filter(a=>!a.getAttribute('href')||a.getAttribute('href')==='#').length);
@@ -99,6 +104,14 @@ const server=http.createServer((req,res)=>{
    if(!route){
     assert.equal(await page.locator('.lens-tabs,.lens-evidence,.hero-command,.studio-contact-band,.orbital-field,.orbital-reticle').count(),0);
     assert.equal(await page.locator('a[href$=".pdf"]').count(),1);
+    assert.equal(await page.locator('main h1').innerText(),'马嘉程');
+    for(const [label,target] of [['浏览作品','/projects/index.html'],['查看经历','/experience/index.html'],['下载简历','/'+resume.file]]){
+     const heroAction=page.locator('.hero-actions').getByRole('link',{name:label,exact:true});
+     assert.ok(await heroAction.isVisible());
+     assert.equal(new URL(await heroAction.getAttribute('href'),page.url()).pathname,target);
+     const bounds=await heroAction.boundingBox();
+     assert.ok(bounds.height>=44&&bounds.x>=0&&bounds.x+bounds.width<=width&&bounds.y+bounds.height<=900,'First-screen action '+label+' at '+width);
+    }
     if(width<=768){
      assert.equal(await page.evaluate(()=>{
       const search=document.querySelector('.sprite-launcher').getBoundingClientRect(),dock=document.querySelector('.glass-dock').getBoundingClientRect();
