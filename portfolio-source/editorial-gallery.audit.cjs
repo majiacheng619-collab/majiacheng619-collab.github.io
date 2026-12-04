@@ -27,7 +27,7 @@ module.exports=async function auditGallery(page,origin,output){
   for(const [route,anchor] of [['projects/sprout-patrol/','selected-work'],['ice/','ice-cathedral'],['poster/','field-work']]){
    await page.goto(origin+'/'+route);
    const guide=page.locator('.story-guide');
-   const jumps=await guide.locator('a').evaluateAll(links=>links.map(a=>[a.textContent,document.getElementById(a.hash.slice(1))!==null]));
+   const jumps=await guide.locator('a').evaluateAll(links=>links.filter(a=>a.getAttribute('href').startsWith('#')).map(a=>[a.textContent,document.getElementById(a.hash.slice(1))!==null]));
    assert.ok(jumps.length>=2 && jumps.every(([,ok])=>ok),'Detail shortcuts resolve to original proof or controls');
    const back=page.getByRole('link',{name:'返回作品台',exact:true});
    const rect=await back.boundingBox();

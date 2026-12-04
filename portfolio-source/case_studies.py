@@ -69,15 +69,46 @@ def case_section(case, cta):
     facts = ''.join(f'<div><strong>{e(value)}</strong><span>{e(label)}</span></div>' for value, label in case['facts'])
     actions = ''.join(f'<li><h4>{e(title)}</h4><p>{e(copy)}</p></li>' for title, copy in case['actions'])
     links = ''
-    if case['id'] == 'livestream': links = cta('honor/index.html', '查看荣誉凭证', True)
-    if case['id'] == 'field': links = cta('poster/index.html', '查看现场宣传物料', True)
-    if case['id'] == 'digital-work': links = cta('projects/sprout-patrol/index.html', '体验与产品案例', True)
-    return f'''<section class="case-study detail-shell" id="{e(case['id'])}" aria-labelledby="case-{e(case['id'])}">
+    if case['id'] == 'livestream': links = cta('honor/index.html#livestream-honor', '查看直播荣誉凭证', True)
+    if case['id'] == 'field': links = cta('poster/index.html#evidence-poster', '查看现场海报原件', True)
+    if case['id'] == 'digital-work': links = cta('projects/sprout-patrol/index.html#mechanism', '查看成长机制', True) + cta('game/index.html', '打开已发布的游戏', True)
+    return f'''<section class="case-study detail-shell" id="{e(case['id'])}" tabindex="-1" aria-labelledby="case-{e(case['id'])}">
 <div class="case-overview"><div class="case-heading"><p class="case-meta">{e(case['time'])}<span>{e(case['role'])}</span></p><h2 id="case-{e(case['id'])}">{e(case['title'])}</h2></div>
 <div class="case-facts case-facts-{len(case["facts"])}">{facts}</div></div>
 <div class="case-reading"><div class="star-grid"><article class="star-result"><h3>实际结果</h3><p>{e(case['result'])}</p></article><article class="star-actions"><h3>我做了什么</h3><ol>{actions}</ol></article></div>
 <details class="case-context"><summary>项目背景</summary><p>{e(case['context'])}</p></details>
-{f'<div class="case-evidence">{links}</div>' if links else ''}</div></section>'''
+{f'<div class="case-evidence career-evidence"><span>相关作品或凭证</span>{links}</div>' if links else ''}</div></section>'''
+
+
+PATHS = (
+    ('product', '产品与交付', '看我怎么拆需求、做取舍、验收交付。', (
+        ('digital-work', '网页游戏策划', '从植物成长机制到可以玩的版本'),
+        ('printing', '校园服务设计', '把打印排队问题拆成定价与配送'),
+        ('field', '活动规则设计', '从现场玩法到实际使用的海报'),
+    )),
+    ('operations', '运营与增长', '看我怎么获取用户、维护关系、经营业务。', (
+        ('ecommerce', '电商用户增长', '引荐渠道、教学交付与经营结果'),
+        ('livestream', '直播内容运营', '独立开播、社群维护与荣誉凭证'),
+        ('store', '门店经营', '开业统筹、采购与实际运营'),
+    )),
+)
+
+
+def career_paths():
+    columns = []
+    for key, title, summary, entries in PATHS:
+        items = ''.join(
+            f'<li><a href="#{escape(anchor)}"><span><strong>{escape(name)}</strong>'
+            f'<small>{escape(subtitle)}</small></span></a></li>'
+            for anchor, name, subtitle in entries
+        )
+        columns.append(f'<article class="career-path career-path-{key}"><h3>{escape(title)}</h3>'
+                       f'<p>{escape(summary)}</p><ul>{items}</ul></article>')
+    return ('<section class="career-section career-paths detail-shell" id="roles" aria-labelledby="career-path-title" tabindex="-1">'
+            '<div class="career-path-intro"><div><h2 id="career-path-title">按方向看经历</h2>'
+            '<p class="career-intro">从你关心的方向进入，看我负责什么、做成了什么。</p></div>'
+            '<p class="career-status">2027 届本科校招</p></div>'
+            f'<div class="career-path-grid">{"".join(columns)}</div></section>')
 
 
 from site_shell import page_heading
@@ -87,9 +118,11 @@ def build_experience(cta, detail_rows):
     index=[('ecommerce','电商业务'),('printing','校园打印'),('livestream','直播'),('store','门店'),('field','活动'),('digital-work','数字产品')]
     links = ''.join(f'<a href="#{anchor}">{label}</a>' for anchor,label in index)
     result = '<div class="detail-page detail-experience">' + page_heading('实践经历','做过的业务、承担的职责与实际结果。')
+    result += career_paths()
     result += '<div class="case-index detail-shell"><div class="case-jump" aria-label="经历目录">'+links+'</div></div>'
-    result += '<section class="career-section detail-shell" id="roles"><h2>求职方向</h2><p class="career-intro">2027 届本科校招，意向一线及新一线城市。求职方向包括产品、用户与内容运营、电商、新媒体、活动策划、市场、销售商务与管培生。</p></section>'
     result += ''.join(case_section(case,cta) for case in CASES)
+    result += ('<section class="career-section detail-shell" id="career-directions"><h2>求职信息</h2>'
+               '<p class="career-intro">2027 届本科校招，意向一线及新一线城市。求职方向包括产品、用户与内容运营、电商、新媒体、活动策划、市场、销售商务与管培生。</p></section>')
     result += detail_rows('skills','工具与工作方法',[
         ('业务与用户','咨询承接、用户沟通、服务交付、渠道合作、经营问题梳理。'),
         ('产品与 AI 应用','LLM 应用（ChatGPT、Claude）、提示词设计、Codex 与 Claude Code 辅助开发；通过需求拆解和迭代反馈推进产品交付。'),

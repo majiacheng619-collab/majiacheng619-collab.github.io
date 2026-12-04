@@ -12,7 +12,7 @@ import zipfile
 REPO=Path(__file__).resolve().parent.parent
 SOURCE=REPO/'portfolio-source'
 SITE=SOURCE/'site'
-REVISION='portfolio-work-stories'
+REVISION='portfolio-career-paths'
 
 def run(*args):
     subprocess.run(args,cwd=REPO,check=True)

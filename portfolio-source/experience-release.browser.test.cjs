@@ -253,6 +253,41 @@ const server=http.createServer((req,res)=>{
   }
   await context.clearPermissions();
  }
+ if(scope==='all'||scope==='career'){
+  for(const [width,height] of [[360,800],[768,1024],[1440,900]]){
+   await page.setViewportSize({width,height});await page.goto(origin);
+   const heroPoster=await page.locator('#intro-video').getAttribute('poster');
+   assert.match(heroPoster,/work-still\..+\.webp$/);
+   const homeEntry=page.getByRole('link',{name:'按方向看经历',exact:true});
+   await homeEntry.focus();await homeEntry.press('Enter');
+   await page.waitForURL('**/experience/index.html#roles');
+   const paths=page.locator('.career-path');
+   assert.equal(await paths.count(),2);
+   assert.equal(await paths.locator('a').count(),6);
+   assert.ok(await paths.locator('a').evaluateAll(links=>links.every(a=>a.offsetHeight>=44&&document.getElementById(a.hash.slice(1)))));
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   if(screenshot&&width!==768)await page.locator('#roles').screenshot({path:path.join(screenshot,'career-'+width+'.png')});
+   const openProduct=paths.getByRole('link',{name:/网页游戏策划/});
+   await openProduct.focus();await openProduct.press('Enter');await page.waitForURL('**/experience/index.html#digital-work');
+   assert.equal(await page.locator(':target').getAttribute('id'),'digital-work');
+   assert.equal(await page.locator(':target').evaluate(n=>n===document.activeElement),true);
+   await page.getByRole('link',{name:'查看成长机制',exact:true}).click();
+   await page.waitForURL('**/projects/sprout-patrol/index.html#mechanism');
+   assert.equal(await page.locator(':target').getAttribute('id'),'mechanism');
+   await page.getByRole('link',{name:'对应实践经历',exact:true}).click();
+   await page.waitForURL('**/experience/index.html#digital-work');
+   await paths.getByRole('link',{name:/直播内容运营/}).click();
+   await page.getByRole('link',{name:'查看直播荣誉凭证',exact:true}).click();
+   await page.waitForURL('**/honor/index.html#livestream-honor');
+   assert.equal(await page.locator(':target').getAttribute('id'),'livestream-honor');
+   await page.getByRole('link',{name:'回到直播运营经历',exact:true}).click();
+   await page.waitForURL('**/experience/index.html#livestream');
+   await paths.getByRole('link',{name:/活动规则设计/}).click();
+   await page.getByRole('link',{name:'查看现场海报原件',exact:true}).click();
+   await page.waitForURL('**/poster/index.html#evidence-poster');
+   assert.equal(await page.locator(':target').getAttribute('id'),'evidence-poster');
+  }
+ }
  if(scope==='all'||scope==='controls')await require('./control-glass.audit.cjs')(page,origin,screenshot);
  if(scope==='all'||scope==='drag')await require('./drag-glass.audit.cjs')(page,origin,screenshot);
  if(scope==='all'||scope==='gallery')await require('./editorial-gallery.audit.cjs')(page,origin,screenshot);
@@ -285,7 +320,8 @@ const server=http.createServer((req,res)=>{
  const fallback=await noJS.newPage();await fallback.goto(origin);
  assert.equal(await fallback.locator('[data-studio-panel]:visible').count(),3,'Works remain readable without scripts');
  assert.equal(await fallback.locator('.sprite-launcher').isVisible(),false);
- assert.equal(await fallback.locator('#career-lens a').count(),4,'Every practice stays reachable without scripts');
+ assert.equal(await fallback.locator('#career-lens .practice-link').count(),4,'Every practice stays reachable without scripts');
+ assert.equal(await fallback.getByRole('link',{name:'按方向看经历',exact:true}).count(),1);
  assert.equal(await fallback.locator('#intro-video').evaluate(video=>video.controls),true,'Browser video controls work without scripts');
  // Printing excludes the floating search without clearing an in-progress query.
  await page.goto(origin);await launcher.click();await input.fill('学历');await input.press('Enter');

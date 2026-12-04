@@ -73,9 +73,11 @@ def catalogue(img, cta, media, poster_preview):
     return '<section class="work-gallery work-hub story-grid detail-shell" aria-label="作品与项目">' + ''.join(items) + '</section>'
 
 
-def detail_guide(key, links):
+def detail_guide(key, links, career=None):
     entry = WORKS[key]
     actions = ''.join(f'<a href="#{escape(anchor)}">{escape(label)}</a>' for anchor, label in links)
+    if career:
+        actions += f'<a href="{escape(career, quote=True)}">对应实践经历</a>'
     return f'''<div class="story-guide detail-shell" aria-label="本作品导览">
  <p>{entry['role']}</p><div class="story-jumps">{actions}</div>
  </div>'''

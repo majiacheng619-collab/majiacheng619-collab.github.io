@@ -750,3 +750,35 @@ html[data-scene-paused="true"] .ambient-field::before,html[data-scene-paused="tr
 @media print { .story-grid { display:block; }.story-card { break-inside:avoid; }.story-jumps { display:none; } }
 .story-art-product { display:grid; place-items:center; background:radial-gradient(ellipse at 25% 15%,#dcecff,#aacbe4 78%); }
 .story-art-product .device-frame { width:88%; }
+
+/* Recruiters can move from a question to an actual case without a filter hiding content. */
+.career-paths { scroll-margin-block-start:100px; margin-block-end:clamp(26px,4vw,52px); }
+.career-path-intro { display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:18px; }
+.career-path-intro h2 { margin:0 0 6px; }
+.career-path-intro .career-intro { margin:0; }
+.career-path-intro .career-status { color:var(--quiet);flex:none;font-size:14px;margin:0; }
+.career-path-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,2vw,24px); }
+.career-path { --case-ground:#eaf5ff; --case-accent:#285888; min-width:0;
+ padding:clamp(16px,2.8vw,34px);border:1px solid #4878a438;border-radius:clamp(16px,2.3vw,30px);
+ background:linear-gradient(135deg,var(--case-ground),#f8fbff 94%); }
+.career-path-operations { --case-ground:#dff4f0;--case-accent:#23635c; }
+.career-path h3 { color:var(--ink);margin:0 0 4px;font-size:clamp(24px,3vw,37px);letter-spacing:-.045em; }
+.career-path>p { margin:0 0 16px;color:var(--quiet); }
+.career-path ul { margin:0;list-style:none;padding:0; }
+.career-path li { border-top:1px solid #4e7b9b3b; }
+.career-path a { min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:15px;padding:8px 4px;
+ color:var(--case-accent);text-decoration:none;border-radius:6px; }
+.career-path a:is(:hover,:focus-visible) strong { text-decoration:underline;text-underline-offset:3px; }
+.career-path a span:first-child { min-width:0; }
+.career-path a strong,.career-path a small { display:block; }
+.career-path a small { color:var(--quiet);font-size:13px;line-height:1.5; }
+.career-path-home { display:flex;justify-content:flex-end;margin-top:14px; }
+.career-path-home .button,.career-evidence .button { min-height:44px; }
+.career-evidence { display:flex;flex-wrap:wrap;gap:10px;align-items:center; }
+.career-evidence>span { color:var(--quiet);font-size:14px;flex-basis:100%; }
+.case-study:target .case-overview { outline:2px solid #28669a;outline-offset:4px; }
+@media(max-width:620px) {
+ .career-path-grid { grid-template-columns:1fr; }
+ .career-path-intro { align-items:flex-start;flex-direction:column; }
+}
+@media(forced-colors:active) { .career-path,.case-study:target .case-overview { border:1px solid CanvasText; } }
