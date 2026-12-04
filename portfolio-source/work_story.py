@@ -18,7 +18,7 @@ WORKS = {
 }
 
 
-def work_image(key, img, media, poster_preview, game_evidence):
+def work_image(key, img, media, poster_preview, game_evidence, compact_hardware=None):
     specs = {
         'product': (game_evidence, '萌芽保卫队实际游戏画面'),
         'ice': (media['storyPoster'], '冰之圣殿：极光下航行的科考船'),
@@ -26,27 +26,32 @@ def work_image(key, img, media, poster_preview, game_evidence):
     }
     path, alt = specs[key]
     image = img(path, alt)
-    return device_frame(image, "ipad") if key == "product" else image
+    return device_frame(image, "ipad", compact=compact_hardware) if key == "product" else image
 
 
-def workbench(img, cta, media, poster_preview):
+def workbench(img, cta, media, poster_preview, compact_hardware=None):
     order = ('product', 'field', 'ice')
     items = []
     for key in order:
         entry = WORKS[key]
-        artwork = work_image(key, img, media, poster_preview, 'assets/garden-current-home.webp')
+        artwork = work_image(key, img, media, poster_preview, 'assets/garden-current-home.webp', compact_hardware)
+        if key == 'ice':
+            actions = cta(entry['detail'], '进入实时场景') + cta(entry['proof'], entry['proof_label'], True)
+        else:
+            context_label = '看策划与交付' if key == 'product' else '查看活动案例'
+            actions = cta(entry['proof'], entry['proof_label']) + cta(entry['detail'], context_label, True)
         items.append(f'''<article class="studio-panel studio-panel-{key}" id="preview-panel-{key}" role="tabpanel"
  aria-labelledby="preview-tab-{key}" data-studio-panel="{key}">
  <div class="studio-panel-copy"><p class="project-kicker">{entry['kind']}</p>
   <h3>{entry['title']}</h3><p>{entry['summary']}</p>
-  <div class="actions">{cta(entry['detail'], '查看这个作品')}</div>
+  <div class="actions">{actions}</div>
  </div>
  <figure class="story-art story-art-{key} studio-panel-media">{artwork}</figure>
  </article>''')
     tabs = ''.join(f'<button type="button" role="tab" id="preview-tab-{key}" aria-controls="preview-panel-{key}" '
                    f'aria-selected="{str(i == 0).lower()}" tabindex="{0 if i == 0 else -1}" data-studio-tab="{key}">'
                    f'{WORKS[key]["title"]}</button>' for i, key in enumerate(order))
-    return f'''<section class="studio-preview story-home premium-shell" id="selected-work" aria-labelledby="preview-title">
+    return f'''<section class="studio-preview story-home premium-shell" id="selected-work" tabindex="-1" aria-labelledby="preview-title">
  <div class="studio-preview-heading"><h2 id="preview-title">代表作品</h2><a class="section-link" href="projects/index.html">浏览全部作品</a></div>
  <div class="studio-workbench" data-studio-preview>
   <div class="studio-workbench-top"><div class="studio-tabs" role="tablist" aria-label="切换代表作品" hidden>{tabs}</div></div>
