@@ -19,6 +19,8 @@ SECTIONS = {
 ROUTES = {
     'projects/index.html': ('作品与项目', '作品 项目 作品集 做过什么 项目经历 portfolio projects'),
     'projects/sprout-patrol/index.html': ('萌芽保卫队', SECTIONS['digital-work'][1]),
+    'poster/view.html': ('现场海报', '海报 原图 原件 面包挑战 现场物料'),
+    'ice/index.html': ('冰之圣殿', '冰之圣殿 cathedral of ice 3d 实时场景'),
     'poster/index.html': ('面包挑战', SECTIONS['field'][1]),
     'honor/index.html': ('荣誉与证书', '荣誉 证书 获奖 奖项 奖励 凭证 学生干部 家乡荣耀季 区县100强 award certificate'),
     'contact/index.html': ('联系与合作', '联系 联系方式 怎么联系 联络 邮箱 邮件 电话 手机号码 微信 合作 简历 履历 下载简历 contact email resume cv'),
@@ -132,7 +134,8 @@ def build(root):
     records = []
     for route in ('index.html', 'experience/index.html', 'projects/index.html',
                   'projects/sprout-patrol/index.html',
-                  'poster/index.html', 'honor/index.html', 'updates/index.html', 'contact/index.html'):
+                  'poster/index.html', 'poster/view.html', 'ice/index.html',
+                  'honor/index.html', 'updates/index.html', 'contact/index.html'):
         parser = Passages(route)
         parser.feed((Path(root)/route).read_text())
         records.extend(parser.records)
