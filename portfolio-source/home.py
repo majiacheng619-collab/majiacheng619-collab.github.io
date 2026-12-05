@@ -51,7 +51,7 @@ def build_home(img, cta, media, transcript, poster_preview, compact_hero, compac
    <p class="hero-positioning">{POSITION}</p>
    <p class="hero-career">{CAREER}</p>
    <div class="actions hero-actions">{cta('#selected-work','看代表作')}{cta('experience/index.html','查看经历',True)}{cta('resume.pdf','下载简历',True)}</div>
-   <a class="hero-reader" href="text/index.html">文字版 · 适合慢网</a>
+   <div class="hero-editions"><a class="hero-reader" href="text/index.html">文字版 · 适合慢网</a><a class="hero-reader" href="en/" lang="en" hreflang="en">English</a></div>
   </div>
 
  </div>

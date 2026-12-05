@@ -80,7 +80,9 @@ from home import build_home
 from work_story import catalogue, detail_guide
 from film_player import build_live
 from reading import render_reading
+from english import render_english
 render_reading(ROOT, 'resume.pdf', story_poster, poster_preview)
+render_english(ROOT, 'resume.pdf', story_poster, poster_preview)
 home=build_home(img, cta, media, transcript, poster_preview, compact_hero, compact_hardware)
 render('index.html','马嘉程','马嘉程，2027届本科生。独立开展电商教学、校园打印与直播，参与门店经营和线下活动，策划并交付网页产品。',home)
 render('ice/index.html', '冰之圣殿', '25 秒极地实时三维动画。科考船在极光下航行，鲸鱼穿过冰川峡谷的海面。', build_live(media, media['preview']))
