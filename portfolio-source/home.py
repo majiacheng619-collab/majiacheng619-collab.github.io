@@ -4,6 +4,13 @@ from silk_art import silk_art
 from work_story import workbench
 
 
+NAME = "马嘉程"
+SCHOOL = "南昌理工学院"
+COHORT = "2027 届本科 · 智能制造工程"
+POSITION = "从获客到交付，我都亲自做过。"
+CAREER = "用户运营、内容策划和产品执行。"
+
+
 def practice(cta):
     """I render every business with the same frame, rhythm and action position."""
     businesses = [
@@ -40,14 +47,15 @@ def build_home(img, cta, media, transcript, poster_preview, compact_hero, compac
  <div class="era-masthead premium-shell"><span class="era-wordmark">{img('assets/portrait-white-960.b8bfe698eef3.webp','马嘉程个人照片',eager=True)}<span>个人作品集</span></span></div>
  <div class="premium-shell era-hero-layout">
   <div class="era-hero-content">
-   <div class="premium-hero-copy"><p class="hero-intro">2027 届本科 · 智能制造工程</p><h1 id="identity-title">马嘉程</h1></div>
-   <p class="hero-positioning">从获客到交付，我都亲自做过。</p>
-   <p class="hero-career">用户运营、内容策划和产品执行。</p>
+   <div class="premium-hero-copy"><p class="hero-intro">{COHORT}</p><h1 id="identity-title">{NAME}</h1></div>
+   <p class="hero-positioning">{POSITION}</p>
+   <p class="hero-career">{CAREER}</p>
    <div class="actions hero-actions">{cta('#selected-work','看代表作')}{cta('experience/index.html','查看经历',True)}{cta('resume.pdf','下载简历',True)}</div>
+   <a class="hero-reader" href="text/index.html">文字版 · 适合慢网</a>
   </div>
 
  </div>
- <div class="era-hero-foot premium-shell">南昌理工学院</div>
+ <div class="era-hero-foot premium-shell">{SCHOOL}</div>
 </section>
 {workbench(img, cta, media, poster_preview, compact_hardware)}
 {practice(cta)}

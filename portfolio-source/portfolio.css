@@ -686,6 +686,7 @@ html[data-scene-paused="true"] .ambient-field::before,html[data-scene-paused="tr
 .era-hero .hero-career { display:block; margin:12px 0 26px; color:#c7d9ef; }
 .era-hero .hero-actions { gap:9px; }
 .era-hero .hero-actions a { min-height:44px; }
+.era-hero .hero-reader { display:inline-flex;align-items:center;min-height:44px;color:#c7d9ef;font-size:14px;text-decoration:underline;text-underline-offset:4px; }
 .studio-preview-heading { display:flex; align-items:center; justify-content:space-between; gap:14px; }
 .section-link { display:inline-flex; align-items:center; min-height:44px; text-underline-offset:4px; font-weight:600; }
 .page-heading { padding-block:clamp(28px,5vw,72px) clamp(24px,3vw,42px); }
@@ -699,7 +700,7 @@ html[data-scene-paused="true"] .ambient-field::before,html[data-scene-paused="tr
  .era-hero .hero-actions a { width:100%; min-width:0; padding-inline:6px; font-size:14px; white-space:nowrap; }
 }
 @media print {
- .era-hero .hero-positioning,.era-hero .hero-intro,.era-hero .hero-career { color:#111; }
+ .era-hero .hero-positioning,.era-hero .hero-intro,.era-hero .hero-career,.era-hero .hero-reader { color:#111; }
 }
 
 /* The work journey puts project evidence above decorative framing. */
