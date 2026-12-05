@@ -309,10 +309,17 @@ const server=http.createServer((req,res)=>{
   assert.ok((await page.locator('h1').allTextContents()).some(text=>text.includes('萌芽保卫队')));
  }
  if(scope==='all'||scope==='reading')await require('./mobile-reading.audit.cjs')(page,origin);
+ if(scope==='all'||scope==='text'){
+  if(Axe){
+   await page.goto(origin+'/text/');
+   const audit=await new Axe({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
+   assert.deepEqual(audit.violations.map(v=>v.id),[],'Text edition accessibility');
+  }
+ }
  if(scope==='all'||scope==='controls')await require('./control-glass.audit.cjs')(page,origin,screenshot);
  if(scope==='all'||scope==='drag')await require('./drag-glass.audit.cjs')(page,origin,screenshot);
  if(scope==='all'||scope==='gallery')await require('./editorial-gallery.audit.cjs')(page,origin,screenshot);
- if(scope!=='controls'&&scope!=='drag'&&scope!=='gallery'){
+ if(scope!=='controls'&&scope!=='drag'&&scope!=='gallery'&&scope!=='text'){
  await page.setViewportSize({width:390,height:844});await page.goto(origin);
  const launcher=page.locator('.sprite-launcher'),input=page.locator('.sprite-form input');
  await page.keyboard.press('Control+k');await input.waitFor({state:'visible'});
@@ -357,6 +364,11 @@ const server=http.createServer((req,res)=>{
  await page.keyboard.press('Escape');
  }
  assert.deepEqual(external,[]);assert.deepEqual(missing,[]);assert.deepEqual(errors,[]);
+ if(scope==='all'||scope==='text'){
+  const textContext=await browser.newContext({javaScriptEnabled:false,serviceWorkers:'block'});
+  const textPage=await textContext.newPage();
+  await require('./text-edition.audit.cjs')(textPage,origin,resume);
+ }
  console.log(JSON.stringify({ok:true,scope,routes:scope==='all'?routes.length:undefined,glassControls:scope!=='search',localSearch:scope!=='controls'&&scope!=='drag'}));
  }finally{await browser?.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});
