@@ -46,4 +46,18 @@ module.exports = async function auditTextEdition(page, origin, resume) {
   }
   await page.getByRole('link',{name:'返回完整版'}).press('Enter');
   await page.waitForURL(origin+'/');
+  const media=[];
+  page.on('request',req=>{media.push(new URL(req.url()).pathname);});
+  await page.getByRole('link',{name:'查看现场海报',exact:true}).press('Enter');
+  await page.waitForURL('**/poster/view.html');
+  await page.locator('figure img').evaluate(img=>img.decode());
+  assert.ok(media.some(path=>path.includes('poster-preview.')));
+  assert.ok(!media.includes('/poster/poster.png'),'Original stays unloaded until explicitly requested');
+  const proofImage=page.waitForResponse(r=>r.url().endsWith('/poster/poster.png'));
+  await page.getByRole('link',{name:'打开海报原件（PNG）',exact:true}).press('Enter');
+  assert.equal((await proofImage).headers()['content-type'],'image/png');
+  await page.waitForURL('**/poster/poster.png');
+  await page.goBack();
+  await page.getByRole('link',{name:'返回面包挑战作品卡',exact:true}).press('Enter');
+  await page.waitForURL('**/projects/index.html#field-work');
 };

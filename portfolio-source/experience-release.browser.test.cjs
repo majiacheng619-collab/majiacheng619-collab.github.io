@@ -310,8 +310,8 @@ const server=http.createServer((req,res)=>{
  }
  if(scope==='all'||scope==='reading')await require('./mobile-reading.audit.cjs')(page,origin);
  if(scope==='all'||scope==='text'){
-  if(Axe)for(const edition of ['text','en']){
-   await page.goto(origin+'/'+edition+'/');
+  if(Axe)for(const edition of ['text/','en/','poster/view.html']){
+   await page.goto(origin+'/'+edition);
    const audit=await new Axe({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
    assert.deepEqual(audit.violations.map(v=>v.id),[],edition+' edition accessibility');
   }

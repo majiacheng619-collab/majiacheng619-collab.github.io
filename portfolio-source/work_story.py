@@ -37,9 +37,10 @@ def workbench(img, cta, media, poster_preview, compact_hardware=None):
         artwork = work_image(key, img, media, poster_preview, 'assets/garden-current-home.webp', compact_hardware)
         if key == 'ice':
             actions = cta(entry['detail'], '进入实时场景') + cta(entry['proof'], entry['proof_label'], True)
+        elif key == 'field':
+            actions = cta('poster/view.html', '查看现场海报') + cta(entry['detail'], '查看活动案例', True)
         else:
-            context_label = '看策划与交付' if key == 'product' else '查看活动案例'
-            actions = cta(entry['proof'], entry['proof_label']) + cta(entry['detail'], context_label, True)
+            actions = cta(entry['proof'], entry['proof_label']) + cta(entry['detail'], '看策划与交付', True)
         items.append(f'''<article class="studio-panel studio-panel-{key}" id="preview-panel-{key}" role="tabpanel"
  aria-labelledby="preview-tab-{key}" data-studio-panel="{key}">
  <div class="studio-panel-copy"><p class="project-kicker">{entry['kind']}</p>
