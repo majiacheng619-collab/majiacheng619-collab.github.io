@@ -310,11 +310,19 @@ const server=http.createServer((req,res)=>{
  }
  if(scope==='all'||scope==='reading')await require('./mobile-reading.audit.cjs')(page,origin);
  if(scope==='all'||scope==='text'){
-  if(Axe){
-   await page.goto(origin+'/text/');
+  if(Axe)for(const edition of ['text','en']){
+   await page.goto(origin+'/'+edition+'/');
    const audit=await new Axe({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
-   assert.deepEqual(audit.violations.map(v=>v.id),[],'Text edition accessibility');
+   assert.deepEqual(audit.violations.map(v=>v.id),[],edition+' edition accessibility');
   }
+  await page.goto(origin+'/en/');
+  await page.getByRole('link',{name:'Play in English',exact:true}).press('Enter');
+  await page.waitForURL('**/game/index.en.html');
+  await page.locator('[data-level="0"]').waitFor();
+  assert.equal(await page.locator('html').getAttribute('lang'),'en');
+  await page.locator('[data-level="0"]').click();
+  await page.locator('[data-action="start"]').click();
+  assert.equal(await page.locator('#mission-console').isVisible(),true,'English visitor reaches active gameplay');
  }
  if(scope==='all'||scope==='controls')await require('./control-glass.audit.cjs')(page,origin,screenshot);
  if(scope==='all'||scope==='drag')await require('./drag-glass.audit.cjs')(page,origin,screenshot);
@@ -368,6 +376,7 @@ const server=http.createServer((req,res)=>{
   const textContext=await browser.newContext({javaScriptEnabled:false,serviceWorkers:'block'});
   const textPage=await textContext.newPage();
   await require('./text-edition.audit.cjs')(textPage,origin,resume);
+  await require('./english-edition.audit.cjs')(await textContext.newPage(),origin,resume);
  }
  console.log(JSON.stringify({ok:true,scope,routes:scope==='all'?routes.length:undefined,glassControls:scope!=='search',localSearch:scope!=='controls'&&scope!=='drag'}));
  }finally{await browser?.close();server.close();}

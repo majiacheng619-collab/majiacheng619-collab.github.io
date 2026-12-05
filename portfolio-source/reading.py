@@ -6,6 +6,22 @@ from home import NAME, SCHOOL, COHORT, POSITION, CAREER
 from work_story import WORKS
 
 
+READING_STYLE = '''<style>
+:root{color-scheme:light dark;background:#f6f9fe;color:#12263e}
+*{box-sizing:border-box}
+body{max-width:46rem;margin:auto;padding:1rem clamp(1rem,4vw,2rem) 3rem;font:1rem/1.65 system-ui,sans-serif}
+h1,h2,h3{line-height:1.25}h1{font-size:clamp(2.2rem,7vw,3.5rem);margin:.2em 0}
+h2{font-size:1.45rem;margin:2.1rem 0 .75rem}h3{font-size:1.1rem;margin:1.2rem 0 .45rem}
+p{margin:.45rem 0 .65rem}a{color:#07538c;text-underline-offset:.19em;overflow-wrap:anywhere}
+a:focus-visible,summary:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.links{display:flex;flex-wrap:wrap;gap:0 1.25rem;align-items:stretch}
+.links a,summary{display:inline-flex;align-items:center;min-height:44px}
+summary{display:list-item;padding:.5rem 0;cursor:pointer;color:#07538c}
+article,details,footer{border-top:1px solid #a8b8ca}footer{margin-top:2rem}
+@media(prefers-color-scheme:dark){:root{background:#0c1624;color:#e5eefb}a,summary{color:#a3d3ff}article,details,footer{border-color:#52657b}}
+@media print{:root{background:white;color:black}a,summary{color:black}}
+</style>'''
+
 def link(path, label):
     return f'<a href="../{e(path, quote=True)}">{e(label)}</a>'
 
@@ -52,24 +68,10 @@ def render_reading(root, resume, still, poster):
 <meta name="robots" content="noindex,follow">
 <title>{e(NAME)} · 文字版作品集</title>
 <link rel="icon" href="data:,">
-<style>
-:root{{color-scheme:light dark;background:#f6f9fe;color:#12263e}}
-*{{box-sizing:border-box}}
-body{{max-width:46rem;margin:auto;padding:1rem clamp(1rem,4vw,2rem) 3rem;font:1rem/1.65 system-ui,sans-serif}}
-h1,h2,h3{{line-height:1.25}}h1{{font-size:clamp(2.2rem,7vw,3.5rem);margin:.2em 0}}
-h2{{font-size:1.45rem;margin:2.1rem 0 .75rem}}h3{{font-size:1.1rem;margin:1.2rem 0 .45rem}}
-p{{margin:.45rem 0 .65rem}}a{{color:#07538c;text-underline-offset:.19em;overflow-wrap:anywhere}}
-a:focus-visible,summary:focus-visible{{outline:2px solid currentColor;outline-offset:3px}}
-.links{{display:flex;flex-wrap:wrap;gap:0 1.25rem;align-items:stretch}}
-.links a,summary{{display:inline-flex;align-items:center;min-height:44px}}
-summary{{display:list-item;padding:.5rem 0;cursor:pointer;color:#07538c}}
-article,details,footer{{border-top:1px solid #a8b8ca}}footer{{margin-top:2rem}}
-@media(prefers-color-scheme:dark){{:root{{background:#0c1624;color:#e5eefb}}a,summary{{color:#a3d3ff}}article,details,footer{{border-color:#52657b}}}}
-@media print{{:root{{background:white;color:black}}a,summary{{color:black}}}}
-</style>
+{READING_STYLE}
 </head>
 <body>
-<header><nav class="links" aria-label="版本切换"><a href="../">返回完整版</a></nav></header>
+<header><nav class="links" aria-label="版本切换"><a href="../">返回完整版</a><a href="../en/" lang="en" hreflang="en">English</a></nav></header>
 <main id="main">
 <p>{e(COHORT)} · {e(SCHOOL)}</p>
 <h1>{e(NAME)}</h1>

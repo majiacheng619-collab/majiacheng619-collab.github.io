@@ -168,14 +168,15 @@ def validate(root, archive=None, pdf=None, published=False, allow_unfingerprinte
             contact_target = local(page, controls[-1][1].get('href', ''))
             if not contact_target or contact_target != (root / 'contact/index.html', ''):
                 err(f'{relative}: contact navigation must open the standalone page')
-    text_page = root / 'text/index.html'
-    if text_doc := docs.get(text_page):
-        if text_doc.h1 != 1 or text_doc.main != 1 or text_doc.duplicates:
-            err('text/index.html: expected one heading, one main and unique IDs')
-        if len(text_doc.pdf_links) != 1:
-            err('text/index.html: expected one resume entry')
+    standalone_editions = {'text/index.html': 'zh-CN', 'en/index.html': 'en'}
+    for route, language in standalone_editions.items():
+        if edition := docs.get(root / route):
+            if edition.h1 != 1 or edition.main != 1 or edition.duplicates:
+                err(f'{route}: expected one heading, one main and unique IDs')
+            if edition.lang != language or len(edition.pdf_links) != 1:
+                err(f'{route}: expected {language} language and one resume entry')
     for page, doc in docs.items():
-        if page.relative_to(root).as_posix() not in (*PAGES, 'text/index.html'):
+        if page.relative_to(root).as_posix() not in (*PAGES, *standalone_editions):
             continue
         relative = page.relative_to(root).as_posix()
         for anchor in doc.pdf_links:
@@ -186,7 +187,7 @@ def validate(root, archive=None, pdf=None, published=False, allow_unfingerprinte
             if not re.fullmatch(expected, name): err(f'{relative}: PDF link is not the single resume source: {anchor["href"]}')
             if 'download' not in anchor: err(f'{relative}: PDF link lacks download attribute')
     for page, doc in docs.items():
-        main_page = page.relative_to(root).as_posix() in (*PAGES, 'text/index.html')
+        main_page = page.relative_to(root).as_posix() in (*PAGES, *standalone_editions)
         for tag, attr, value in doc.refs:
             result = local(page, value)
             if not result: continue
