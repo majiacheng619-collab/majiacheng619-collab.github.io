@@ -63,7 +63,17 @@ module.exports=async function auditGallery(page,origin,output){
  await page.goto(origin+'/');
  await page.locator('[data-studio-tab="field"]').click();
  assert.equal(await page.locator('[data-studio-panel="field"] img').isVisible(),true);
- assert.equal(await page.getByRole('link',{name:'打开海报原件',exact:true}).getAttribute('href'),'poster/poster.png');
+ await page.getByRole('link',{name:'查看现场海报',exact:true}).press('Enter');
+ await page.waitForURL('**/poster/view.html');
+ const preview=page.locator('figure img');
+ await preview.evaluate(i=>i.decode());
+ assert.ok((await preview.getAttribute('src')).includes('poster-preview.'));
+ const original=page.getByRole('link',{name:'打开海报原件（PNG）',exact:true});
+ assert.equal(new URL(await original.getAttribute('href'),page.url()).pathname,'/poster/poster.png');
+ await page.getByRole('link',{name:'返回面包挑战作品卡',exact:true}).press('Enter');
+ await page.waitForURL('**/projects/index.html#field-work');
+ assert.equal(await page.locator(':target').getAttribute('id'),'field-work');
+ await page.goto(origin+'/');await page.locator('[data-studio-tab="field"]').click();
  await Promise.all([page.waitForURL('**/poster/index.html'),page.getByRole('link',{name:'查看活动案例',exact:true}).click()]);
 
  await page.goto(origin+'/');
