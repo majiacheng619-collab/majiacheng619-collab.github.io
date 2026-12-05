@@ -309,3 +309,21 @@ test('campus printing queries and follow-ups cite the printing project',()=>{
  const followup=grounded(brain.answer('具体做了哪些行动',updated,first),updated);
  assert.equal(followup.topic,'printing');
 });
+
+test('explicit requests prioritize actual evidence over general case descriptions',()=>{
+ for(const [query,target] of [
+  ['我想看海报原图','poster/view.html'],
+  ['面包挑战海报原件在哪？','poster/view.html'],
+  ['冰之圣殿在哪看？','ice/index.html'],
+  ['Cathedral of Ice','ice/index.html'],
+  ['直播荣誉凭证在哪？','honor/index.html#livestream-honor'],
+  ['萌芽保卫队你具体负责什么？','projects/sprout-patrol/index.html#overview'],
+ ]){
+  const answer=grounded(brain.answer(query,records));
+  assert.equal(answer.sources[0].url,target,query);
+  assert.equal(brain.search(query,records)[0].url,target,query);
+ }
+ const multi=grounded(brain.answer('想看现场海报和下载简历',records));
+ assert.ok(multi.sources.some(r=>r.url==='poster/view.html'));
+ assert.ok(multi.sources.some(r=>r.url==='contact/index.html'));
+});

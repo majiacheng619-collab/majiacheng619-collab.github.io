@@ -12,6 +12,9 @@
     {id:'ecommerce', title:'电商教学与用户增长', section:'电商教学', test:/电商|网店|开店|教学|课程|288|学员|学费|收费|盈利|利润|收入|推广伙伴|获客|分红|\b(?:commerce|tuition|profit)\b/, path:/#ecommerce$/, followups:['具体做了哪些行动？','有哪些实际成果？','适合什么岗位？']},
     {id:'printing', title:'宿舍打印店创业', section:'校园打印创业', test:/打印|彩印|宿舍|寝室|送货上门|一份起送|\bprinting\b/, path:/#printing$/, followups:[]},
     {id:'business', title:'多项目经营成果', section:'经营成果', test:/多项目|所有项目|全部项目|一共赚|总共赚|创业总/, path:/^index\.html#career-lens$/, followups:[]},
+    {id:'poster-proof', title:'面包挑战现场海报', section:'现场海报', test:/海报|(?:面包挑战|活动).*(?:原件|原图|物料)/, path:/^poster\/view\.html$/, followups:[]},
+    {id:'ice', title:'冰之圣殿 · 实时场景', section:'冰之圣殿', test:/冰之圣殿|cathedral of ice|实时(?:三维|3d)(?:场景|动画)?/, path:/^ice\//, followups:[]},
+    {id:'live-proof', title:'直播荣誉凭证', section:'直播荣誉凭证', test:/直播.{0,8}(?:荣誉|获奖|奖项|凭证|证书)|家乡荣耀季|青山湖区.{0,6}(?:百强|100强)/, path:/^honor\/index\.html#livestream-honor$/, followups:[]},
     {id:'contact', title:'联系与个人简历', section:'联系与合作', test:/联系|邮箱|电话|手机|微信|合作|简历|履历|\b(?:contact|email|resume|cv)\b|reach you|get in touch/, path:/^contact\//, followups:['适合什么岗位？','30秒了解嘉程','有哪些项目成果？']},
     {id:'game', title:'萌芽保卫队与数字产品', section:'萌芽保卫队', test:/萌芽|游戏|塔防|codex|\bgame\b/, path:/projects\/sprout-patrol\/|#digital-work$/, followups:['项目是如何交付的？','会用哪些工具？']},
     {id:'livestream', title:'直播运营实践', section:'直播运营', test:/直播|主播|直播间|抖音/, path:/#livestream$/, followups:['有哪些实际成果？','电商教学','适合什么岗位？']},
@@ -83,14 +86,20 @@
       if(refusal){rejected.push(topic.id);return false;}
       return true;
     });
-    return {selected,rejected};
+    // A direct evidence request should not be buried under its parent case
+    // or general awards. Other independent intents (e.g. résumé) remain.
+    const superseded = new Set();
+    if(selected.some(t=>t.id==='poster-proof'))superseded.add('events');
+    if(selected.some(t=>t.id==='live-proof')){superseded.add('livestream');superseded.add('honors');}
+    if(selected.some(t=>['poster-proof','ice','live-proof'].includes(t.id)))superseded.add('projects');
+    return {selected:selected.filter(topic=>!superseded.has(topic.id)),rejected};
   }
   const overviewTest = /(?:30|三十)\s*秒|认识嘉程|了解嘉程|介绍(?:一下)?(?:马)?嘉程|自我介绍|你是谁|嘉程是谁|关于(?:你|嘉程)|\b(?:overview|introduce yourself|about you)\b/;
   const contextualTest = /^(?:那|那么|这个|这段|它|他|还有|再|具体|详细|能否|可以)|(?:呢|怎么样|多少|成果|结果|行动|流程|费用|成本|时间|多久|什么时候|怎么做|如何做|收获|职责|分工|交付)[？?！!。\s]*$/;
   const excludedTest = /身份证|家庭住址|家庭地址|银行卡|密码|薪资|薪酬|工资|期望薪|天气|量子|火星|明天.*(?:下雨|温度)|\b(?:weather|password|salary)\b/;
   const creationTest = /(?:请|帮我|为我)(?:写|生成|编写|创作|制定|翻译|计算|算一下)|^(?:写一|写个|写份|生成一|编写一|创作一|制定一|翻译成|计算|算一下)|(?:数学题|方程|微积分|编程题)/;
   const safeRecord = r => r && typeof r.title === 'string' && typeof r.text === 'string' && typeof r.url === 'string'
-    && r.text.trim() && /^(?:index\.html|experience\/|projects\/|contact\/|honor\/|poster\/|updates\/)/.test(r.url)
+    && r.text.trim() && /^(?:index\.html|experience\/|projects\/|contact\/|honor\/|poster\/|ice\/|updates\/)/.test(r.url)
     && !/[<>\\]|\.\./.test(r.url);
   const unique = list => list.filter((item, i, all) => all.findIndex(other => other.text === item.text && other.url === item.url) === i);
   function excerpt(text, limit = 330) {
@@ -102,7 +111,7 @@
   }
   function select(topic, records, query) {
     const key = normalize(query);
-    const focusActions = /行动|怎么做|如何做|流程|职责|分工/.test(key);
+    const focusActions = /行动|怎么做|如何做|流程|职责|分工|负责/.test(key);
     const focusResults = /成果|结果|成效|收获/.test(key);
     return records.filter(r => topic.path.test(r.url) || r.section === topic.section).map(r => {
       let score = 0;
@@ -114,6 +123,7 @@
       if (topic.id === 'tools') score += /Excel|Word|PowerPoint|ChatGPT|Codex|Canva|Seedance|Seedream/.test(r.text) ? 40 : 0;
       if (topic.id === 'ecommerce') score += /288.*1,?000|累计去重学员/.test(r.text) ? 65 : 0;
       if (focusActions && /我的行动|我做了什么|目标与职责|如何|分工/.test(r.title)) score += /我的行动|我做了什么/.test(r.title)?140:110;
+      if (focusActions && topic.id === 'game' && /#overview$/.test(r.url))score+=75;
       if (focusResults && /交付与结果|成果|结果/.test(r.title)) score += 140;
       if (topic.id === 'projects') score += /交付与结果|成果|交付|项目/.test(r.title) ? 35 : 0;
       if (topic.id === 'contact') score += /邮箱|手机|@|198700/.test(r.text) ? 50 : 0;

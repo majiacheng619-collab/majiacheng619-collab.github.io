@@ -338,6 +338,26 @@ const server=http.createServer((req,res)=>{
   assert.equal(new Set(links).size,links.length,'No repeated destination in a search answer');
   assert.equal(await page.locator('.sprite-sources details').count(),0);
  }
+ if(scope==='all'||scope==='search'){
+  for(const [query,dest] of [
+   ['我想看海报原图','/poster/view.html'],
+   ['冰之圣殿在哪看？','/ice/index.html'],
+   ['直播荣誉凭证在哪？','/honor/index.html#livestream-honor'],
+   ['萌芽保卫队你具体负责什么？','/projects/sprout-patrol/index.html#overview'],
+  ]){
+   await input.fill(query);await input.press('Enter');
+   const proof=page.locator('.sprite-answer-source').first();
+   await proof.waitFor({state:'visible'});
+   const href=new URL(await proof.getAttribute('href'),page.url());
+   assert.equal(href.pathname+href.hash,dest);
+  }
+  await input.fill('面包挑战海报原件在哪？');await input.press('Enter');
+  await page.locator('.sprite-answer-source').first().press('Enter');
+  await page.waitForURL('**/poster/view.html');
+  assert.equal(await page.getByRole('link',{name:'打开海报原件（PNG）',exact:true}).count(),1);
+  assert.equal(await launcher.isHidden(),true,'The lightweight evidence page has no search widget');
+  await page.goto(origin);await launcher.click();
+ }
  await input.fill('不存在zzzzzz');await input.press('Enter');await page.locator('.sprite-empty').waitFor();
  await page.locator('[data-sprite-clear-input]').click();assert.equal(await input.inputValue(),'');
  await page.keyboard.press('Escape');await page.waitForFunction(()=>document.querySelector('#sprite-panel').hidden);
