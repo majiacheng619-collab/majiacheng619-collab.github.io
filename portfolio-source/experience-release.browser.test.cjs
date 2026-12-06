@@ -308,6 +308,29 @@ const server=http.createServer((req,res)=>{
   await page.waitForURL('**/game/index.html');
   assert.ok((await page.locator('h1').allTextContents()).some(text=>text.includes('萌芽保卫队')));
  }
+ if(scope==='all'||scope==='large-text'){
+  // Double actual label sizes at a narrow CSS viewport, irrespective of the
+  // host test browser's text-only zoom settings.
+  await page.setViewportSize({width:320,height:800});
+  for(const [route,selector] of [['','.hero-actions a'],['en/','main h1']]){
+   await page.goto(origin+'/'+route);
+   const fit=await page.locator(selector).evaluateAll(elements=>{
+    const sizes=elements.map(el=>parseFloat(getComputedStyle(el).fontSize));
+    elements.forEach((el,i)=>{el.style.fontSize=2*sizes[i]+'px';});
+    const labels=elements.map(el=>{
+     const box=el.getBoundingClientRect(),range=document.createRange();
+     range.selectNodeContents(el);
+     return [...range.getClientRects()].every(r=>r.left>=box.left-1&&r.right<=box.right+1&&(el.tagName!=='A'||r.top>=box.top-1&&r.bottom<=box.bottom+1));
+    });
+    return {labels,overflow:document.documentElement.scrollWidth>innerWidth+1};
+   });
+   assert.ok(fit.labels.length>0&&fit.labels.every(Boolean)&&!fit.overflow,'Large text stays inside '+(route||'homepage actions')+JSON.stringify(fit));
+  }
+  await page.goto(origin+'/');
+  await page.locator('.hero-actions a').evaluateAll(nodes=>nodes.forEach(n=>n.style.fontSize='28px'));
+  await page.getByRole('link',{name:'看代表作',exact:true}).press('Enter');
+  await page.waitForURL('**/#selected-work');
+ }
  if(scope==='all'||scope==='reading')await require('./mobile-reading.audit.cjs')(page,origin);
  if(scope==='all'||scope==='text'){
   if(Axe)for(const edition of ['text/','en/','poster/view.html']){
@@ -327,7 +350,7 @@ const server=http.createServer((req,res)=>{
  if(scope==='all'||scope==='controls')await require('./control-glass.audit.cjs')(page,origin,screenshot);
  if(scope==='all'||scope==='drag')await require('./drag-glass.audit.cjs')(page,origin,screenshot);
  if(scope==='all'||scope==='gallery')await require('./editorial-gallery.audit.cjs')(page,origin,screenshot);
- if(scope!=='controls'&&scope!=='drag'&&scope!=='gallery'&&scope!=='text'){
+ if(scope!=='controls'&&scope!=='drag'&&scope!=='gallery'&&scope!=='text'&&scope!=='large-text'){
  await page.setViewportSize({width:390,height:844});await page.goto(origin);
  const launcher=page.locator('.sprite-launcher'),input=page.locator('.sprite-form input');
  await page.keyboard.press('Control+k');await input.waitFor({state:'visible'});
