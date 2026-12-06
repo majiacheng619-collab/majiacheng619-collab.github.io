@@ -1,0 +1,58 @@
+{
+  "title": "Cathedral of Ice",
+  "title_zh": "冰之圣殿",
+  "duration": 25,
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "frames": 750,
+  "chapters": [
+    {
+      "start": 0,
+      "label": "电商增长"
+    },
+    {
+      "start": 6.25,
+      "label": "产品交付"
+    },
+    {
+      "start": 12.5,
+      "label": "峡谷鲸跃"
+    },
+    {
+      "start": 17,
+      "label": "驶向冰拱"
+    }
+  ],
+  "cards": [
+    {
+      "start": 0,
+      "end": 6.25,
+      "byline": "马嘉程",
+      "heading": "电商与用户增长",
+      "lines": [
+        "设计教学服务，搭建推广渠道",
+        "服务近 1,000 名去重学员",
+        "电商项目净利润超 40 万元"
+      ]
+    },
+    {
+      "start": 6.25,
+      "end": 12.5,
+      "heading": "产品策划与交付",
+      "lines": [
+        "用 Codex 开发并上线网站",
+        "独立策划《萌芽保卫队》",
+        "4 个世界 · 20 个关卡"
+      ]
+    },
+    {
+      "start": 19.2,
+      "end": 23.4,
+      "heading": "冰之圣殿",
+      "lines": [
+        "CATHEDRAL OF ICE"
+      ]
+    }
+  ]
+}
