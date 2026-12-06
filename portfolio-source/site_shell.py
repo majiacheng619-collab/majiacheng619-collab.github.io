@@ -49,7 +49,7 @@ def build_renderer(ROOT,CSS,JS,ICON,TOUCH_ICON,MONOGRAM,media):
    return_link=(f'<div class="work-return detail-shell"><a class="work-return-link" '
                 f'href="projects/index.html#{work_card}">返回作品台</a></div>') if work_card else ''
    doc=doc.replace('<main id="main" tabindex="-1">',f'<main id="main" tabindex="-1">{brand}{return_link}')
-  doc=doc.replace('</head>', '<meta name="color-scheme" content="light"/><meta name="format-detection" content="telephone=no"/> <meta property="og:locale" content="zh_CN"/></head>')
+  doc=doc.replace('</head>', '<meta name="robots" content="noindex,follow"/><meta name="color-scheme" content="light"/><meta name="format-detection" content="telephone=no"/> <meta property="og:locale" content="zh_CN"/></head>')
   doc=doc.replace(f'{footer}</main>',f'</main>{footer}')
   ambient='<div class="ambient-field" aria-hidden="true"></div>'
   doc=doc.replace('<a class="skip-link"',ambient+'<a class="skip-link"')

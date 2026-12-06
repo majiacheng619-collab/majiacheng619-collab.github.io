@@ -22,6 +22,8 @@ class Page(HTMLParser):
         self.device_spans = []
         self.capture_devices = []
         self.scripts = []
+        self.robots = []
+        self.in_head = False
         self.videos = []
         self.tracks = []
         self.anchors = []
@@ -30,6 +32,10 @@ class Page(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        if tag == 'head':
+            self.in_head = True
+        if self.in_head and tag == 'meta' and (attrs.get('name') or '').lower() == 'robots':
+            self.robots.append({value.strip().lower() for value in (attrs.get('content') or '').split(',')})
         if tag in ('source', 'img') and attrs.get('srcset'):
             self.responsive_sources.extend(token.strip().split()[0] for token in attrs['srcset'].split(',') if token.strip())
         if tag == 'span':
@@ -49,6 +55,8 @@ class Page(HTMLParser):
             self.tracks.append(attrs)
 
     def handle_endtag(self, tag):
+        if tag == 'head':
+            self.in_head = False
         if tag == 'span' and self.device_spans:
             self.device_spans.pop()
 
@@ -155,6 +163,8 @@ def audit(root):
         for asset in doc.responsive_sources:
             exists(path,asset,str(path.relative_to(root)))
         relative = path.relative_to(root).as_posix()
+        if len(doc.robots) != 1 or 'noindex' not in doc.robots[0] or 'index' in doc.robots[0]:
+            errors.append(f'{relative}: expected one non-conflicting noindex directive in the head')
         pdfs = [anchor for anchor in doc.anchors if '.pdf' in anchor.get('href', '').lower()]
         expected = 1 if relative in ('index.html', 'contact/index.html', 'text/index.html', 'en/index.html') else 0
         if len(pdfs) != expected:

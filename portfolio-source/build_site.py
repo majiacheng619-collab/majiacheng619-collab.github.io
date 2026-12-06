@@ -159,9 +159,10 @@ page = ROOT/'404.html'
 # Absolute site-root URLs remain valid for any missing multi-level route.
 text = page.read_text()
 text = re.sub(r'(href|src|poster)="(?!https?:|mailto:|tel:|#|data:|/)([^"]+)"', r'\1="/\2"', text)
-page.write_text(text.replace('</head>', '<meta name="robots" content="noindex"/></head>'))
+page.write_text(text)
 origin='https://majiacheng619-collab.github.io/'
-urls=['','projects/','experience/','projects/sprout-patrol/','poster/','honor/','updates/','contact/','ice/','game/','game/guide.html','game/codex.html','game/about.html']
+# List only indexable routes; keep crawling allowed so personal pages can expose noindex.
+urls=['game/','game/guide.html','game/codex.html','game/about.html']
 (ROOT/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join('<url><loc>'+origin+u+'</loc></url>' for u in urls)+'</urlset>\n')
 (ROOT/'robots.txt').write_text('User-agent: *\nAllow: /\nSitemap: '+origin+'sitemap.xml\n')
 # Metadata does not require JavaScript or remote fonts to be useful.
