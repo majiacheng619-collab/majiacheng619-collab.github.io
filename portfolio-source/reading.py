@@ -10,7 +10,7 @@ READING_STYLE = '''<style>
 :root{color-scheme:light dark;background:#f6f9fe;color:#12263e}
 *{box-sizing:border-box}
 body{max-width:46rem;margin:auto;padding:1rem clamp(1rem,4vw,2rem) 3rem;font:1rem/1.65 system-ui,sans-serif}
-h1,h2,h3{line-height:1.25}h1{font-size:clamp(2.2rem,7vw,3.5rem);margin:.2em 0}
+h1,h2,h3{line-height:1.25;overflow-wrap:anywhere}h1{font-size:clamp(2.2rem,7vw,3.5rem);margin:.2em 0}
 h2{font-size:1.45rem;margin:2.1rem 0 .75rem}h3{font-size:1.1rem;margin:1.2rem 0 .45rem}
 p{margin:.45rem 0 .65rem}a{color:#07538c;text-underline-offset:.19em;overflow-wrap:anywhere}
 a:focus-visible,summary:focus-visible{outline:2px solid currentColor;outline-offset:3px}
