@@ -1,0 +1,7 @@
+portfolio-source/site/
+__pycache__/
+*.pyc
+_site/
+deploy.next.zip
+portfolio-source/optics/sample_tile_*.py
+

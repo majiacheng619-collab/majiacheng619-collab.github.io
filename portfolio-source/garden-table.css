@@ -1,0 +1,93 @@
+/* Botanical field book. The cover and battle share the same model renderer. */
+body[data-page=index]{background:#152e2b;color:#eef5de}
+body[data-page=index] #overlay.at-gate:not([hidden]){
+ display:flex;justify-content:center;align-items:safe center;overflow:auto;
+ background:radial-gradient(ellipse at 32% 42%,#365744,#122e29 74%);
+ padding:clamp(12px,3vw,46px);backdrop-filter:none;
+}
+body[data-page=index] #overlay.at-gate .overlay-card{
+ width:min(1240px,100%);max-width:none;max-height:none;flex-shrink:0;
+ border:0;padding:0;background:#f6efdc;color:#193c32;box-shadow:0 26px 70px #001e1a66;
+ border-radius:9px;overflow:hidden;backdrop-filter:none;animation:none;
+}
+#overlay.at-gate .overlay-card:before,#overlay.at-gate .overlay-card:after{display:none}
+.gate{display:grid;grid-template-columns:1.65fr 1fr;min-height:550px;text-align:left}
+.garden-cover{position:relative;background:#73bdc2;overflow:hidden;isolation:isolate}
+.garden-cover canvas{position:absolute;top:50%;left:50%;width:100%;height:100%;object-fit:cover;transform:translate(-50%,-50%)}
+.garden-cover header{position:absolute;inset:0 0 auto;padding:28px 30px 60px;
+ background:linear-gradient(#0a322eab,transparent);color:white;pointer-events:none}
+body[data-page=index] #overlay .gate h1{font:900 clamp(36px,4.2vw,62px)/1.15 "STKaiti","KaiTi","Noto Serif CJK SC",serif;
+ letter-spacing:.04em;margin:0 0 8px;color:#fff8d3;text-shadow:0 3px #163c31,0 5px 0 #153b3155}
+.garden-cover header span{font-size:13px;letter-spacing:.16em;color:white;text-shadow:0 1px 4px #102724}
+.gate-content{padding:clamp(20px,3.2vw,52px);align-self:center;min-width:0}
+body #overlay .gate-content .chapter-label{font:650 14px/1.5 system-ui;color:#81522e;letter-spacing:.08em;margin:0}
+body #overlay .gate-content h2{font-size:clamp(26px,2.45vw,40px);line-height:1.3;margin:7px 0;color:#123d32;letter-spacing:-.025em}
+body #overlay .gate-content .brief{color:#415247;line-height:1.65;font-size:15px;margin:0;min-height:3.3em}
+.gate-actions{display:flex;gap:10px;margin:20px 0 28px}
+body[data-page=index] #overlay .gate-actions .button{display:flex;min-height:50px;padding-inline:16px;flex:1;justify-content:center;
+ border-radius:6px;font-size:16px;font-weight:700;box-shadow:0 3px #b8a581;background:#fffbeb;color:#1f4337}
+body[data-page=index] #overlay .gate-actions .primary{background:#205c44;color:white;box-shadow:0 4px #113a2a}
+body[data-page=index] #overlay .gate-actions .button:hover{background:#9e5229;color:white}
+.chapters{border-top:1px solid #2e473438;padding:10px 0}
+body #overlay .gate-content .chapters h2{display:flex;justify-content:space-between;align-items:center;font:700 16px/1.5 system-ui}
+.chapters small{font-size:13px;color:#5e694f;font-variant-numeric:tabular-nums}
+.chapter{display:grid;grid-template-columns:minmax(70px,1.65fr) repeat(5,1fr);align-items:center;gap:4px;margin:4px 0;font-size:13px}
+body[data-page=index] .chapter button.journey-level{display:grid;place-items:center;min-height:44px;min-width:0;line-height:1;aspect-ratio:auto;box-shadow:none;
+ border-radius:5px;padding:0;background:#f4d18e;color:#254937;border:1px solid #c7b792;font-size:14px;font-weight:650;transform:none}
+body[data-page=index] .chapter button.journey-level:disabled{background:#e9e3cf;color:#8a886e;opacity:1;border-color:transparent}
+body[data-page=index] .chapter button.journey-level[aria-pressed=true],body[data-page=index] .chapter button.journey-level:enabled:hover{background:#215c45;color:white}
+.chapter svg{width:15px;height:15px}
+.gate-links{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.gate-links a{font-size:13px;color:#295043;display:inline-flex;align-items:center;min-height:44px;text-underline-offset:4px}
+.gate-links a:hover{text-decoration:underline}
+body[data-page=index] .gp-nav{margin:0 auto;background:none;box-shadow:none;border:0;border-radius:0;color:#eceddb;min-height:48px;position:relative;top:0}
+body[data-page=index] .gp-nav .brand,body[data-page=index] .gp-nav nav a{color:#f5efd9}
+body[data-page=index] .gp-nav nav a:is(:hover,[aria-current]){color:#213a2e}
+body[data-page=index] .game-shell{max-width:min(1220px,calc((100svh - 246px) * 1.61 + 36px));padding:6px 8px 18px;min-width:min(760px,100%)}
+body[data-page=index] #playfield{background:#123831;border-radius:12px;border:1px solid #aec1974d;box-shadow:none;padding:8px}
+body[data-page=index] #playfield .game-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 2px 7px}
+body[data-page=index] #playfield .seed-tray{padding:0 2px 8px}
+body[data-page=index] #playfield .seed-card{min-height:52px;max-height:61px;border-radius:6px;padding:4px 10px;background:#23493c;box-shadow:none}
+body[data-page=index] #playfield .seed-card[aria-pressed=true]{color:#112e25;background:#f6d984;border-color:#fff2ad}
+#playfield .seed-card canvas{max-height:43px;max-width:43px}
+body[data-page=index] #playfield .garden-wrap{border-radius:6px;box-shadow:none}
+body[data-page=index] #playfield :is(.sun-counter,.toolbar-actions,.shovel-card){border-radius:8px}
+body[data-page=index] #playfield .game-status{padding:8px 4px}
+body[data-page=index] .game-hints,body[data-page=index] .game-hints a{color:#f0f1da}
+@media(max-width:900px){
+ .gate{grid-template-columns:1.1fr 1fr}
+ .gate-content{padding:22px}
+ .garden-cover header{padding:24px 18px}
+}
+@media(max-width:760px){
+ body[data-page=index] #overlay.at-gate:not([hidden]){padding:0;align-items:flex-start;background:#f6efdc}
+ body[data-page=index] #overlay.at-gate .overlay-card{border-radius:0;box-shadow:none}
+ .gate{display:block}
+ .garden-cover{height:clamp(180px,62vw,340px)}
+ .garden-cover header{padding:16px 20px 50px}
+ .gate-content{padding:20px clamp(12px,5vw,36px) 24px}
+ body #overlay .gate-content .brief{min-height:0}
+ .gate-actions{margin:14px 0 18px}
+ .chapters{padding:4px 0}
+ .chapter{font-size:12px;gap:2px;grid-template-columns:minmax(67px,1.8fr) repeat(5,1fr)}
+ body[data-page=index] .gp-nav nav a{color:#173c30}
+ body[data-page=index] #playfield .game-toolbar{display:grid;grid-template-columns:1fr auto;gap:6px}
+ body[data-page=index] #playfield .mission-heading{grid-area:2/1/3/3;display:flex;gap:8px;align-items:baseline}
+ body[data-page=index] .game-shell{width:100%;max-width:none;padding:0}
+ body[data-page=index] #playfield .seed-card{padding:4px 6px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ body[data-page=index] #overlay.at-gate .gate{display:grid;grid-template-columns:1fr 1fr}
+ .garden-cover{height:100%}
+ body[data-page=index] #overlay.at-gate:not([hidden]){align-items:flex-start;padding:0}
+ body[data-page=index] .gp-nav{display:none}
+ body[data-page=index] .game-shell{width:100%;min-width:0;max-width:none}
+}
+body[data-page=index] .gp-nav{justify-content:space-between}
+body[data-page=index] .gp-nav .gp-menu{margin-left:auto}
+body[data-page=index] .gp-nav nav a[aria-current]{background:#fff4d7}
+body[data-page=index] #playfield .game-toolbar{min-height:44px}
+body[data-page=index] .game-shell{max-width:min(1200px,calc((100svh - 315px) * 1.61 + 36px))}
+body[data-page=index] .game-shell .mission-console{border-radius:10px;box-shadow:none}
+body[data-page=index] .game-hints{background:none}
+@media(max-width:760px){body[data-page=index] .game-shell{max-width:none}}
