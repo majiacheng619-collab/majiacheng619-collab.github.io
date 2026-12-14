@@ -302,3 +302,26 @@ body #overlay .gate-actions button:focus:not(:focus-visible){outline:none}
 .garden-presentation .learn-jump a{background:#f5dd97;color:#523817;border:1px solid #976e33}
 .garden-presentation .learn-jump a:hover{background:#f8ce60}
 @media(max-width:760px){.gp-characters canvas{max-width:112px}}
+/* Menus use explicit foreground colors even when the browser restores focus. */
+.gp-nav button.gp-menu span{background:#493319}
+#settings-dialog .menu-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0;background:none}
+#settings-dialog .menu-actions .button{min-height:46px;padding:9px 6px;font-size:14px}
+#settings-dialog .menu-actions #settings-resume{grid-column:1/-1;color:#fffbe8}
+#settings-dialog .menu-actions #settings-resume span,dialog.liquid button.primary span,#overlay .button.primary span{color:#fffbe8}
+#settings-dialog .menu-actions #settings-resume:enabled{background:#296335}
+#settings-dialog details>summary{padding:12px;color:#483317}
+#settings-dialog :is(select,input[type=range]){min-height:40px}
+#settings-dialog .settings-foot :is(a,span){font-size:14px}
+#playfield .toolbar-actions .icon-button:focus-visible,.chapter .journey-level:focus-visible{outline-color:#034c83}
+@media(max-width:760px){
+ #playfield .toolbar-actions button.icon-button{height:44px;width:44px}
+ .gp-nav .gp-menu{min-height:44px;min-width:44px}
+ .gp-nav nav a{min-height:44px}
+ .gate-links a{font-size:13px}
+}
+@media(max-width:359px){
+ #playfield .toolbar-actions button.icon-button{width:40px}
+ #playfield .sun-counter{padding-inline:5px}
+ .chapter>span{font-size:13px}
+ .gate-links a{font-size:12px}
+}

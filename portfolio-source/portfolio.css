@@ -966,3 +966,22 @@ body .actions a.primary:hover{color:#10243d;background:#fff2d7}
  .detail-game .growth-real{filter:drop-shadow(0 12px 12px #050f215e);background:none;border:0}
  .story-grid .story-card-product .work-hub-media{aspect-ratio:4/3}
 }
+/* Leave a separate touch target at the edge of the phone navigation area.
+   A manually positioned companion still uses the visitor's saved anchor. */
+@media screen and (max-width:620px){
+ body:has(.sprite-launcher:not([hidden])) .glass-dock{
+  width:min(430px,calc(100% - 78px));left:calc(50% - 29px);padding-inline:4px
+ }
+ .sprite{right:max(8px,calc(50% - 245px));bottom:calc(23px + env(safe-area-inset-bottom,0px))}
+ .sprite-launcher{width:52px;height:54px}
+ .sprite-launcher>.sprite-creature{position:absolute;inset:50% auto auto 50%;margin:-42px 0 0 -40px;scale:.62;transform-origin:center}
+ .sprite-launcher .sprite-creature{filter:sepia(.8) saturate(1.45) drop-shadow(0 0 6px #ffc78236)}
+ .era-hero-foot{padding-right:0}
+ .hero-results{justify-content:space-between}
+ .hero-results a{flex:0 1 auto}
+ .hero-results strong{font-size:clamp(20px,6vw,30px)}
+}
+@media screen and (min-width:621px) and (max-width:1099px){
+ .sprite{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+ .era-hero-foot{padding-right:0}
+}
