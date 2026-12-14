@@ -6,14 +6,13 @@ NAME = "马嘉程"
 SCHOOL = "南昌理工学院"
 COHORT = "2027 届本科 · 智能制造工程"
 COACHING = "我在宿舍开过打印店，也教过近千人开网店。"
-GAME_ROLE = "最近，我做了款 3D 塔防游戏"
-GAME_TITLE = "《萌芽保卫队》"
+
 
 
 def practice(cta):
     """I render every business with the same frame, rhythm and action position."""
     businesses = [
-        ('commerce','2022.06—2024.12 · 独立运营','电商教学与用户增长',
+        ('commerce','2022.06—2024.12 · 独立运营','电商知识付费',
          '我录课、陪学员开店，等他们赚到钱再收学费。最早的一批学员后来也帮我介绍新学员。',
          [('40 万+','项目净利润（元）'),('近 1,000','去重学员（人）'),('40–50','推广伙伴（人）')],
          'ecommerce','电商项目详情'),
@@ -47,6 +46,27 @@ def icon(path):
     return f'<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{path}"/></svg>'
 
 
+def featured(img):
+    """首页与作品页共用一对可直接打开的项目入口。"""
+    arrow = icon('M4 12h16m-7-7 7 7-7 7')
+    bag = icon('M5 8h14l2 13H3L5 8ZM9 10V6a3 3 0 0 1 6 0v4')
+    return f'''<div class="feature-pair">
+      <a class="island-lead" href="water-world/" aria-label="立即开玩《狂疯水世界》">
+        {img('water-world/assets/harbor.webp','猫爪群岛的海上家园',eager=True)}
+        <span class="island-kind">海上经营 · 策略冒险</span>
+        <div class="island-caption" id="water-world">
+          <div><h2>狂疯水世界</h2><p>和 6 位伙伴探索 12 座岛屿。</p></div>
+          <span class="launch-island"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path fill="currentColor" d="M3 1v14L15 8Z"/></svg>立即开玩</span>
+        </div>
+      </a>
+      <a class="commerce-lead" href="experience/index.html#ecommerce">
+        <span class="course-mark">{bag}</span>
+        <div><h2>电商知识付费</h2><p>我陪学员开店，等他们盈利再收学费。</p></div>
+        <span class="commerce-jump">查看案例{arrow}</span>
+      </a>
+    </div>'''
+
+
 def build_home(img, cta, poster_preview):
     arrow = icon('M4 12h16m-7-7 7 7-7 7')
     download = icon('M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4')
@@ -61,6 +81,7 @@ def build_home(img, cta, poster_preview):
   <span class="folio-date">南昌　·　2026</span>
  </div>
  <div class="premium-shell era-hero-layout">
+  {featured(img)}
   <div class="era-hero-content">
    <figure class="profile-plate">
     {img('assets/portrait-white-960.b8bfe698eef3.webp','马嘉程个人照片',eager=True)}
@@ -68,7 +89,7 @@ def build_home(img, cta, poster_preview):
    </figure>
    <div class="premium-hero-copy"><h1 id="identity-title">{NAME}</h1><span lang="en">Jiacheng Ma</span></div>
    <p class="hero-positioning">用户运营<span> / </span>内容策划<span> / </span>游戏设计</p>
-   <p class="hero-story">{COACHING}<br>{GAME_ROLE}<a class="game-ink" href="game/index.html">{GAME_TITLE}</a>。</p>
+   <p class="hero-story">{COACHING}<br>我还做了两款可以直接玩的网页游戏。</p>
    <div class="actions hero-actions">{works}{cta('experience/index.html','查看经历',True)}{resume}</div>
   </div>
 

@@ -6,10 +6,11 @@ import re
 # Discovery vocabulary is separate from the source copy. It helps visitors ask
 # in their own words without presenting aliases as claims about the candidate.
 SECTIONS = {
+    'water-world': ('狂疯水世界', '水世界 猫爪群岛 海岛 海上经营 策略冒险 出航 water world'),
     'education': ('教育经历', '学历 学厉 教育背景 学校 院校 毕业院校 毕业学校 大学 本科 专科 专业 毕业时间 什么时候毕业 哪里读书 在哪上学 读什么专业 第几届 应届生 education degree university college'),
     'roles': ('求职方向', '求职 应聘 招聘 职业方向 工作方向 岗位匹配 适合什么工作 能做什么岗位 找工作 招人 候选人 career job hiring'),
     'skills': ('工具与工作方法', '技能 能力 工作方法 擅长什么 会什么软件 办公软件 数据整理 数据透视表 查找匹配 提示词 ai工具 skills tools excel word powerpoint ppt canva'),
-    'ecommerce': ('电商教学', '电商 教学 课程运营 教育运营 学费 收费 盈利 利润 收入 成本 经营分红 288 学员 获客 转化 增长 私域 社群 渠道 分销 推广伙伴 咨询 售后 答疑 客户成功 销售支持 选品 定价 sku commerce growth customer success'),
+    'ecommerce': ('电商教学', '电商 知识付费 教学 课程运营 教育运营 学费 收费 盈利 利润 收入 成本 经营分红 288 学员 获客 转化 增长 私域 社群 渠道 分销 推广伙伴 咨询 售后 答疑 客户成功 销售支持 选品 定价 sku commerce growth customer success'),
     'printing': ('校园打印创业', '打印 宿舍打印 校园创业 寝室打印店 黑白 彩印 低价 一份起送 送货上门 校园服务 引流 学生资源 交接 printing campus print shop'),
     'livestream': ('直播运营', '直播 抖音 主播 内容运营 新媒体 用户维护 曝光量 直播间 社群 私信 粉丝 互动 传播 封面 直播策划 livestream content'),
     'store': ('门店经营', '门店 餐饮 炸鸡 加盟 实体店 餐厅 零售 开业 选址 采购 供应商 食材 设备 商务支持 资源协调 store retail procurement'),
@@ -136,5 +137,10 @@ def build(root):
                   'honor/index.html', 'contact/index.html'):
         parser = Passages(route)
         parser.feed((Path(root)/route).read_text())
-        records.extend(parser.records)
+        for record in parser.records:
+            if record['url'].endswith('#water-world'):
+                if route != 'index.html':
+                    continue
+                record['url'] = 'water-world/index.html'
+            records.append(record)
     return records

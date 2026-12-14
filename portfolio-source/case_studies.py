@@ -3,7 +3,7 @@ from html import escape
 
 
 CASES = [{'id': 'ecommerce',
-  'title': '电商教学与用户增长',
+  'title': '电商知识付费与用户增长',
   'time': '2022.06—2024.12',
   'role': '项目创始人 · 独立运营',
   'context': '我先教几位高中同学做电商，后来把经验整理成面向在校学生的课程。',

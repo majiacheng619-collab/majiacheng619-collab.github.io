@@ -81,6 +81,14 @@ const server=http.createServer((req,res)=>{
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No overflow: '+route+' at '+width);
    const bad=await page.locator('main a').evaluateAll(links=>links.filter(a=>!a.getAttribute('href')||a.getAttribute('href')==='#').length);
    assert.equal(bad,0,'Every action has a destination');
+   if(route===''||route==='projects/'){
+    const pair=page.locator('.feature-pair a');
+    assert.deepEqual(await pair.evaluateAll(items=>items.map(a=>a.pathname+a.hash)),['/water-world/','/experience/index.html#ecommerce']);
+    const lead=await pair.first().boundingBox(),second=await pair.last().boundingBox();
+    if(route==='projects/' && width>=900)assert.ok(lead.width>second.width && lead.x+lead.width<=second.x);
+    else assert.ok(lead.height>second.height && lead.y+lead.height<=second.y);
+    if(!route)assert.ok(second.y+second.height<900,'Both featured works are visible on first screen');
+   }
    if(route==='projects/'){
     const cards=page.locator('.work-hub .work-hub-card');
     assert.deepEqual(await cards.locator('h2').allTextContents(),['萌芽保卫队','面包挑战']);
@@ -335,6 +343,8 @@ const server=http.createServer((req,res)=>{
  }
  if(scope==='all'||scope==='search'){
   for(const [query,dest] of [
+   ['狂疯水世界游戏在哪？','/water-world/index.html'],
+   ['电商知识付费','/experience/index.html#ecommerce'],
    ['我想看海报原图','/poster/view.html'],
    ['直播荣誉凭证在哪？','/honor/index.html#livestream-honor'],
    ['萌芽保卫队你具体负责什么？','/projects/sprout-patrol/index.html#overview'],

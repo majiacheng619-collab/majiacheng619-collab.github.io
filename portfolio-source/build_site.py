@@ -46,12 +46,13 @@ dimensions[poster_preview]=preview.size
 for old in (ROOT/'assets').glob('poster-preview.*.webp'):
  if old.name!=Path(poster_preview).name: old.unlink()
 
-from home import build_home
+dimensions['water-world/assets/harbor.webp']=Image.open(ROOT/'water-world/assets/harbor.webp').size
+from home import build_home, featured
 from work_story import catalogue, detail_guide
 from poster_view import render_poster_view
 render_poster_view(render, poster_preview, dimensions[poster_preview])
 home=build_home(img, cta, poster_preview)
-render('index.html','马嘉程','我是马嘉程，南昌理工学院智能制造工程专业 2027 届本科生。我做过电商教学和直播运营，也设计并上线了网页游戏《萌芽保卫队》。',home)
+render('index.html','马嘉程','我是马嘉程，南昌理工学院智能制造工程专业 2027 届本科生。我做过电商知识付费和直播运营，也上线了网页游戏《狂疯水世界》和《萌芽保卫队》。',home)
 
 # A shared, quiet layout for every portfolio destination.
 def detail_open(name): return f'<div class="detail-page detail-{name}">'
@@ -63,9 +64,10 @@ def detail_split(anchor,title,text,visual='',theme=''):
 def detail_rows(anchor,title,entries):
  return f'<section class="detail-rows" id="{anchor}"><div class="detail-shell"><h2>{title}</h2><div class="detail-row-list">'+''.join(f'<article class="detail-row"><h3>{t}</h3><p>{d}</p></article>' for t,d in entries)+'</div></div></section>'
 projects=detail_open('projects')
-projects+=page_heading('作品','我设计了塔防游戏《萌芽保卫队》，也和朋友在南昌街头办过面包挑战。')
+projects+=page_heading('作品','这里有我做的两款网页游戏、电商知识付费项目和街头面包挑战。')
+projects+='<div class="detail-shell featured-work">'+featured(img)+'</div>'
 projects+=catalogue(img,cta,poster_preview)+detail_close()
-render('projects/index.html','作品','我设计了塔防游戏《萌芽保卫队》，也和朋友在南昌街头办过面包挑战。',projects)
+render('projects/index.html','作品','这里有我做的两款网页游戏、电商知识付费项目和街头面包挑战。',projects)
 
 from case_studies import build_experience
 experience=build_experience(cta,detail_rows)

@@ -15,6 +15,7 @@
     {id:'poster-proof', title:'面包挑战现场海报', section:'现场海报', test:/海报|(?:面包挑战|活动).*(?:原件|原图|物料)/, path:/^poster\/view\.html$/, followups:[]},
     {id:'live-proof', title:'直播荣誉凭证', section:'直播荣誉凭证', test:/直播.{0,8}(?:荣誉|获奖|奖项|凭证|证书)|家乡荣耀季|青山湖区.{0,6}(?:百强|100强)/, path:/^honor\/index\.html#livestream-honor$/, followups:[]},
     {id:'contact', title:'联系与个人简历', section:'联系与合作', test:/联系|邮箱|电话|手机|微信|合作|简历|履历|\b(?:contact|email|resume|cv)\b|reach you|get in touch/, path:/^contact\//, followups:['适合什么岗位？','30秒了解嘉程','有哪些项目成果？']},
+    {id:'island', title:'狂疯水世界', section:'狂疯水世界', test:/水世界|猫爪群岛|海岛|海上经营|出航|water[ -]?world/, path:/^water-world\/index[.]html$/, followups:[]},
     {id:'game', title:'萌芽保卫队与数字产品', section:'萌芽保卫队', test:/萌芽|游戏|塔防|codex|\bgame\b/, path:/projects\/sprout-patrol\/|#digital-work$/, followups:['项目是如何交付的？','会用哪些工具？']},
     {id:'livestream', title:'直播运营实践', section:'直播运营', test:/直播|主播|直播间|抖音/, path:/#livestream$/, followups:['有哪些实际成果？','电商教学','适合什么岗位？']},
     {id:'store', title:'门店经营实践', section:'门店经营', test:/门店|餐饮|餐厅|炸鸡|加盟|采购|实体店/, path:/#store$/, followups:['具体做了哪些行动？','活动策划','适合什么岗位？']},
@@ -28,7 +29,7 @@
     education:['教育背景','教育经历','毕业院校','毕业学校','学业经历','学厉','学藉','学籍','最高文凭','文凭','学位','哪个学校','哪所学校','哪年毕业','学的什么','读的什么','大学学什么','在哪上过学','在哪读过书','大专','education','degree','university','college','school','graduation'],
     career:['职业规划','职业方向','工作方向','求职意向','意向岗位','就业方向','想找什么','想做什么','愿意做什么','能干什么','适合做什么','career','position','hiring'],
     tools:['技术栈','办公软件','办公能力','工作方法','操作什么','熟悉什么','拿手什么','skills','tools','software','powerpoint'],
-    ecommerce:['电子商务','电子商物','电商教课','招生','招学生','教开店','教网店','售后辅导','培训','培训费','商业变现','推广合作','拉新','转化','用户增长','营销','ecommerce','e-commerce','tuition','profit'],
+    ecommerce:['知识付费','电子商务','电子商物','电商教课','招生','招学生','教开店','教网店','售后辅导','培训','培训费','商业变现','推广合作','拉新','转化','用户增长','营销','ecommerce','e-commerce','tuition','profit'],
     printing:['打印店','宿舍打印','寝室打印','校园打印','校园创业','校园服务','送货上门','一份起送','黑白打印','彩色打印','彩印','printing'],
     business:['多项目经营','创业总成果','所有项目利润','总共赚了多少'],
     contact:['联络','联糸','邮相','邮件','邮件地址','电话号码','手机号码','手机号','微信号','联系方试','联系方法','个人资料','投递简历','下载简历','resume','contact','email','wechat'],
@@ -88,6 +89,7 @@
     // A direct evidence request should not be buried under its parent case
     // or general awards. Other independent intents (e.g. résumé) remain.
     const superseded = new Set();
+    if(selected.some(t=>t.id==='island')&&!/萌芽|塔防/.test(key))superseded.add('game');
     if(selected.some(t=>t.id==='poster-proof'))superseded.add('events');
     if(selected.some(t=>t.id==='live-proof')){superseded.add('livestream');superseded.add('honors');}
     if(selected.some(t=>['poster-proof','live-proof'].includes(t.id)))superseded.add('projects');
@@ -98,7 +100,7 @@
   const excludedTest = /身份证|家庭住址|家庭地址|银行卡|密码|薪资|薪酬|工资|期望薪|天气|量子|火星|明天.*(?:下雨|温度)|\b(?:weather|password|salary)\b/;
   const creationTest = /(?:请|帮我|为我)(?:写|生成|编写|创作|制定|翻译|计算|算一下)|^(?:写一|写个|写份|生成一|编写一|创作一|制定一|翻译成|计算|算一下)|(?:数学题|方程|微积分|编程题)/;
   const safeRecord = r => r && typeof r.title === 'string' && typeof r.text === 'string' && typeof r.url === 'string'
-    && r.text.trim() && /^(?:index\.html|experience\/|projects\/|contact\/|honor\/|poster\/|updates\/)/.test(r.url)
+    && r.text.trim() && /^(?:index\.html|experience\/|projects\/|contact\/|honor\/|poster\/|updates\/|water-world\/index\.html$)/.test(r.url)
     && !/[<>\\]|\.\./.test(r.url);
   const unique = list => list.filter((item, i, all) => all.findIndex(other => other.text === item.text && other.url === item.url) === i);
   function excerpt(text, limit = 330) {
@@ -177,7 +179,7 @@
     // erase the previous game/commerce subject in a follow-up.
     const concrete = selected.filter(topic => topic.id !== 'projects');
     const genericDetail = /行动|成果|结果|成效|收获|流程|职责|分工|交付|怎么做|如何/.test(key);
-    const keepProject = previous && ['ecommerce','printing','business','game','livestream','store','events'].includes(previous.id)
+    const keepProject = previous && ['ecommerce','printing','business','island','game','livestream','store','events'].includes(previous.id)
       && !concrete.length && genericDetail && !/全部|所有|其他|各个|整体/.test(key);
     const contextual = Boolean(previous && (contextualTest.test(key) || keepProject));
     if (contextual && !overview && !concrete.length && (!selected.length || keepProject)) selected = [previous];
@@ -185,7 +187,7 @@
     if (overview) selected = ['education','career','ecommerce','game'].map(id=>topics.find(topic=>topic.id===id));
     if (!selected.length) return null;
     // Generic "project results" should not drown a specifically named project.
-    if (selected.length > 1 && selected.some(topic => ['ecommerce','printing','business','game','livestream','store','events'].includes(topic.id))) {
+    if (selected.length > 1 && selected.some(topic => ['ecommerce','printing','business','island','game','livestream','store','events'].includes(topic.id))) {
       selected = selected.filter(topic => topic.id !== 'projects');
     }
     selected = selected.slice(0,4);

@@ -125,3 +125,9 @@ test('highlighting treats queries and source passages as text, including regex s
     assert.ok(element.children.every(node=>!node.tag || node.tag==='mark'));
   }
 });
+test('featured game and course queries lead to the playable game and the full case',()=>{
+  for(const query of ['狂疯水世界','海上经营','水世界游戏在哪']) {
+    assert.equal(context.search(query)[0].url,'water-world/index.html');
+  }
+  assert.equal(context.search('知识付费')[0].url,'experience/index.html#ecommerce');
+});

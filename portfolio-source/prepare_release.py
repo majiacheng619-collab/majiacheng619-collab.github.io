@@ -12,7 +12,7 @@ import zipfile
 REPO=Path(__file__).resolve().parent.parent
 SOURCE=REPO/'portfolio-source'
 SITE=SOURCE/'site'
-REVISION='aurora-9.1'
+REVISION='aurora-9.2'
 STATIC_INPUTS = {'assets/portrait-white-960.b8bfe698eef3.webp',
                  'honor/live-honor-2026.jpeg', 'poster/poster.png'}
 
@@ -79,6 +79,11 @@ def prepare(preserve_game=False):
     fingerprint(SITE/'game')
     from clean_release import clean
     clean(SITE)
+    # Publish only the new game's runtime, independently of the archived tower defense game.
+    harbor = REPO / 'water-world'
+    shutil.copytree(harbor/'assets', SITE/'water-world/assets')
+    for name in ('index.html', 'style.css', 'model.js', 'game.js'):
+        shutil.copy2(harbor/name, SITE/'water-world'/name)
     run('python3','portfolio-source/build_site.py')
     fingerprint_portfolio_artwork(SITE)
     # Only the build consumes this manifest. The runtime uses fingerprinted URLs.
