@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0188b7" />
+    <title>狂疯水世界 · 猫爪群岛</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ctext y='30' font-size='30'%3E⛵%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main id="harbor" aria-label="狂疯水世界 · 猫爪群岛">
+      <div id="world">
+        <div id="water" aria-hidden="true"></div>
+        <div id="sites"></div>
+        <button class="trader" aria-label="流浪商船" data-do="shop"></button>
+      </div>
+      <div class="shade"></div>
+      <div id="drift"></div>
+      <section class="hud" aria-label="船长信息">
+        <button class="profile" data-do="profile" aria-label="船长档案">
+          <span class="portrait"><i class="sprite h0"></i><b id="lv"></b></span>
+          <span class="identity"
+            ><strong id="nickname"></strong>
+            <span class="strength"><i class="icon i14"></i><span id="power"></span></span>
+            <span class="bar"><i id="xp"></i></span
+          ></span>
+        </button>
+        <div id="stocks"></div>
+        <div class="options">
+          <button class="orb" id="letter" data-do="mail" aria-label="信箱">
+            <i class="icon i12"></i>
+          </button>
+          <button class="orb" data-do="settings" aria-label="设置"><i class="icon i13"></i></button>
+        </div>
+      </section>
+      <button id="mission" aria-label="主线任务"></button>
+      <aside class="shortcuts" aria-label="活动">
+        <button data-do="daily" id="daily"><i class="icon i10"></i><b>签到</b></button>
+        <button data-do="quests" id="tasks"><i class="icon i11"></i><b>任务</b></button>
+        <button data-do="shop"><i class="icon i9"></i><b>集市</b></button>
+      </aside>
+      <div class="tools">
+        <button id="zoom" class="glass" data-do="zoom" aria-label="放大海岛"></button>
+        <button id="volume" class="glass" data-do="sound" aria-label="音效"></button>
+      </div>
+      <nav class="dock" aria-label="家园菜单">
+        <button data-do="team"><i class="icon i4"></i><b>伙伴</b></button>
+        <button data-do="build"><i class="icon i5"></i><b>建造</b></button>
+        <button class="voyage" data-do="sail"><i class="icon i6"></i><b>出航</b></button>
+        <button data-do="map"><i class="icon i8"></i><b>海图</b></button>
+        <button data-do="bag"><i class="icon i7"></i><b>背包</b></button>
+      </nav>
+      <button id="gather" class="gold" data-do="gather">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M4 18v8q0 2 2 2h20q2 0 2-2v-8M16 4v17m-7-7 7 7 7-7" /></svg
+        >一键收取
+      </button>
+    </main>
+    <dialog id="panel" aria-labelledby="heading"></dialog>
+    <div id="toast" popover="manual" role="status"></div>
+    <noscript>启用 JavaScript 后即可开始冒险。</noscript>
+    <script src="model.js"></script>
+    <script src="game.js"></script>
+  </body>
+</html>
