@@ -27,14 +27,20 @@ const server=http.createServer((req,res)=>{
          return gain;
        }
      };
+     // Capture activation in the page's own clock. DevTools evaluations
+     // can grant transient activation even when no input was dispatched.
+     const data=new Float32Array(2048);
+     const timer=setInterval(()=>{
+       window.mix?.getFloatTimeDomainData(data);
+       if(data.some(v=>Math.abs(v)>.001)){
+         window.firstSound={activated:navigator.userActivation.hasBeenActive};
+         clearInterval(timer);
+       }
+     },24);
    });
    await p.goto(origin+path);
-   await p.waitForFunction(()=>{
-     const data=new Float32Array(2048);
-     window.mix?.getFloatTimeDomainData(data);
-     return data.some(v=>Math.abs(v)>.001);
-   });
-   assert.equal(await p.evaluate(()=>navigator.userActivation.hasBeenActive),false,'Music precedes input at '+path);
+   await p.waitForFunction(()=>!!window.firstSound);
+   assert.equal(await p.evaluate(()=>firstSound.activated),false,'Music precedes input at '+path);
    const heading=p.locator(path==='/'?'h1':'.garden-cover h1');
    assert.match(await heading.evaluate(h=>getComputedStyle(h).fontFamily),/^-apple-system,/);
    if(path==='/'){
