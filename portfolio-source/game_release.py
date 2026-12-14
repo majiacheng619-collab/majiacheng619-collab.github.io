@@ -4,7 +4,7 @@ import hashlib
 import json
 import re
 
-VERSION = '8.0.0'
+VERSION = '9.0.0'
 
 
 def fingerprint(game):
@@ -14,12 +14,23 @@ def fingerprint(game):
     source = Path(__file__).parent / 'game-runtime'
     aliases=json.loads((source/'asset-names.json').read_text())
     runtime = {alias:(source/name).read_text() for alias,name in aliases.items()}
-    # Keep the renderer and input controller in one content-addressed script.
-    app=next(alias for alias,name in aliases.items() if name=='garden-app.js')
-    runtime[app]=(source/'garden-world.js').read_text()+'\n'+runtime[app]
+    # Battle, field guide, replay and decoration use one renderer.
+    art=next(alias for alias,name in aliases.items() if name=='garden-art.js')
+    runtime[art]=(source/'garden-world.js').read_text()+'\n'+runtime[art]
+    for unused in (game/'assets').glob('trailer-poster.*'):
+        unused.unlink()
     for stem in ('presentation.css','presentation.js'):
         runtime[stem]=(game/stem).read_text()
-    runtime['presentation.css']+='\n'+(Path(__file__).parent/'liquid-game.css').read_text()+'\n'+(Path(__file__).parent/'garden-table.css').read_text()
+    for alias in runtime:
+        if alias.endswith('.css'):
+            runtime[alias]='@layer controls {\n'+runtime[alias]+'\n}\n'
+    runtime['presentation.css']+=(Path(__file__).parent/'garden-table.css').read_text()
+    field=game/'meadow.webp'
+    image='meadow.'+hashlib.sha256(field.read_bytes()).hexdigest()[:12]+'.webp'
+    field.rename(game/image)
+    for prior in game.glob('meadow.*.webp'):
+        if prior.name!=image: prior.unlink()
+    runtime['presentation.css']=runtime['presentation.css'].replace('MEADOW_ART',image)
     for prior in (game/'assets').glob('glass-flow.*.png'):
         prior.unlink()
     icon=Path(__file__).parent/'game-overrides/favicon.svg'
@@ -60,8 +71,8 @@ def fingerprint(game):
             if touch and 'apple-touch-icon' not in content:content=content.replace('</head>',f'<link rel="apple-touch-icon" href="{touch}"></head>')
         if page.name=='manifest.webmanifest':
             manifest=json.loads(content)
-            manifest['theme_color']='#0d1210'
-            manifest['background_color']='#0d1210'
+            manifest['theme_color']='#29543e'
+            manifest['background_color']='#29543e'
             content=json.dumps(manifest,ensure_ascii=False,indent=2)
         page.write_text(content)
     current=set(resolved.values())
@@ -78,6 +89,7 @@ def fingerprint(game):
     content=worker.read_text()
     core=json.loads(re.search(r'const CORE=(\[[^;]+\])',content).group(1))
     core=[name for name in core if not re.search(r'(?:^|/)garden-legacy[^/]*\.js$',name)]
+    core=[name for name in core if not name.startswith('meadow.')]+[image]
     core=[name for name in core if not re.search(r'glass-flow\.[a-f0-9]+\.png$',name)]
     content=re.sub(r'const CORE=\[[^;]+\]', 'const CORE='+json.dumps(core,separators=(',',':')),content)
     digest=hashlib.sha256(b''.join(name.encode()+b'\0'+(game/name).read_bytes() for name in sorted(core))).hexdigest()[:12]

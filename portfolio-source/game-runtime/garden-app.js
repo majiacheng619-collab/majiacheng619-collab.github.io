@@ -1,7 +1,7 @@
 (function(){'use strict';
 const E=GardenEngine,A=GardenArt,U=GardenUI,Audio=GardenAudio,{esc,icon,t,u}=U,$=id=>document.getElementById(id);
 const canvas=$('garden'),ctx=canvas.getContext('2d'),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const world=globalThis.GardenWorld?.create();
+const world=globalThis.GardenWorld?.get();
 canvas.dataset.renderer=world?'webgl2':'canvas';
 let projected=false;
 let progress=U.progress(),prefs=U.prefs(),state,selected,inspect=null,hover=null,effects=[],reward=null,settlement=null,last=0,hudTime=0,saveTime=0,bannerUntil=0,firstUntil=0,toastTimer,deckDraft=[],returnPause=false,countdown=0,countStart=0,resetPhase=0,titleScreen=false,overlayKey='';
@@ -82,9 +82,9 @@ function journeyMarkup(){
  const rows=E.WORLDS.map((world,w)=>{
    const levels=E.LEVELS.slice(w*5,w*5+5).map((level,n)=>{
      const i=w*5+n,locked=i>progress.cleared,current=i===state.levelIndex;
-     return '<button class="journey-level" data-level="'+i+'" '+(locked?'disabled':'')+' aria-pressed="'+current+'" title="'+esc(t(level.name))+'" aria-label="'+esc(level.id+' '+t(level.name))+'">'+(locked?icon('lock'):i<progress.cleared?'★':level.id)+'</button>';
+     return '<button class="journey-level" data-level="'+i+'" '+(locked?'disabled':'')+' aria-pressed="'+current+'" title="'+esc(t(level.name))+'" aria-label="'+esc(level.id+' '+t(level.name))+'">'+(locked?'<span>'+level.id+'</span>':i<progress.cleared?'★ '+level.id:level.id)+'</button>';
    }).join('');
-   return '<div class="chapter"><span>'+esc(t(world.name))+'</span>'+levels+'</div>';
+   return '<div class="chapter"><span><i aria-hidden="true">'+['☀','☼','◒','☾'][w]+'</i>'+esc(t(world.name))+'</span>'+levels+'</div>';
  }).join('');
  return '<section class="chapters" aria-label="选择关卡"><h2>花园地图 <small>'+progress.cleared+' / '+E.LEVELS.length+'</small></h2>'+rows+'</section>';
 }
@@ -95,10 +95,10 @@ function welcome(){
  const label=settled?'再玩一次':continuing?'继续守护':'开始守护';
  const brief=continuing?'上一次的花园还在，继续照料你的植物。':state.levelIndex===0?'收集阳光，在中间一行种下太阳芽和种子投手。':t(state.level.desc);
  const squad=state.deck.length>2?'<button class="button" data-action="squad">调整阵容</button>':'';
- return '<div class="gate"><div class="garden-cover"><canvas width="1000" height="620" aria-hidden="true"></canvas><header><h1>萌芽保卫队</h1><span>马嘉程  /  花园塔防</span></header></div>'+
+ return '<div class="gate"><div class="garden-cover"><header><span>马嘉程　·　花园塔防</span><h1>萌芽保卫队</h1></header><i></i><i></i><i></i></div>'+
  '<div class="gate-content"><p class="chapter-label">第 '+esc(state.level.id)+' 关　·　'+state.totalWaves+' 波</p><h2>'+esc(t(state.level.name))+'</h2><p class="brief">'+esc(brief)+'</p>'+
  '<div class="gate-actions"><button class="button primary" data-action="'+action+'">'+icon('play')+label+'</button>'+squad+'</div>'+journeyMarkup()+
- '<div class="gate-links"><a href="guide.html">玩法</a><a href="codex.html">植物图鉴</a><a href="journal.html">花园手记</a><a href="../index.html">个人网站</a></div></div></div>';
+ '<div class="gate-links"><a href="guide.html">怎么玩</a><a href="codex.html">植物图鉴</a><a href="journal.html">花园手记</a><a href="../index.html">个人网站</a></div></div></div>';
 }
 function debriefMarkup(){return '<section class="mission-debrief"><h3>'+esc('这一场，发生了什么')+'</h3><div class="debrief-grid">'+[[Math.round(state.time)+'s','守护时间'],[state.kills,'击退来客'],[state.evolved,'植物开花'],[state.harvested,'收获阳光'],[state.tacticsUsed||0,'雨露施放'],[state.guardsUsed,'守门员出动'],[state.completedWaves+'/'+state.totalWaves,'完成波次']].map(([v,k])=>'<div><b>'+esc(v)+'</b><span>'+esc(k)+'</span></div>').join('')+'</div><p class="review-advice">'+esc(state.status==='won'?'这套阵容守住了花园。可以继续旅程，也可以重试争取三颗星。':advice())+'</p></section>';}
 function clearBattlePresentation(){closeInspection(false);hover=null;effects=[];history.length=0;soundDirection=null;bossUntil=0;hitStopUntil=0;lastImpact=0;lastHistory=0;failureUntil=0;saveTime=0;last=0;bannerUntil=0;firstUntil=0;countdown=0;returnPause=false;overlayKey='';tacticRow=state.level.rows?.[0]??2;$('resume-count').hidden=true;$('first-tip').hidden=true;$('wave-banner').hidden=true;$('visitor-warning').hidden=true;ghost=null;ghostReplay=null;}
@@ -127,18 +127,14 @@ function hud(){
 }
 function ratingMarkup(){return '<div class="result-stars">'+U.stars(E.stars(state))+'</div><ul class="rating-list">'+E.rating(state).map(r=>'<li class="'+(r.ok?'met':'')+'">'+icon(r.ok?'check':'close')+esc(u(r.id==='gate'?'gateStar':r.id==='time'?'timeStar':'sunStar'))+(r.id!=='gate'?' <small>'+r.actual+'/'+r.target+(r.id==='time'?'s':'')+'</small>':'')+'</li>').join('')+'</ul>';}
 function overlay(){const o=$('overlay'),key=[state.status,state.phase,titleScreen].join(':');const focusChanged=key!==overlayKey;o.hidden=(state.status==='playing'&&state.phase!=='draft'&&!titleScreen)||(state.status==='lost'&&performance.now()<failureUntil);syncOverlaySurface();updateConsole();if(o.hidden){o.classList.remove('at-gate');overlayKey='';return;}overlayKey=key;let content='';
- if(state.phase==='draft'){content='<p class="small-label">ROGUELITE · '+state.completedWaves+'</p><h2>'+esc('院子给你三个机会')+'</h2><div class="perk-grid">'+state.perkChoices.map(id=>{const p=E.PERKS.find(p=>p.id===id);return '<button class="branch-option" data-perk="'+id+'"><b>'+esc(t(p.name))+'</b><span>'+esc(t(p.description))+'</span></button>';}).join('')+'</div>';}else if(titleScreen){content=welcome();}
+ if(state.phase==='draft'){content='<p class="small-label">守住波次 · '+state.completedWaves+'</p><h2>'+esc('院子给你三个机会')+'</h2><div class="perk-grid">'+state.perkChoices.map(id=>{const p=E.PERKS.find(p=>p.id===id);return '<button class="branch-option" data-perk="'+id+'"><b>'+esc(t(p.name))+'</b><span>'+esc(t(p.description))+'</span></button>';}).join('')+'</div>';}else if(titleScreen){content=welcome();}
  else if(state.status==='won'){content='<p class="small-label">'+esc(state.level.id)+'</p><h2>'+esc(u(settlement?.finished&&state.mode==='adventure'?'complete':'won'))+'</h2>'+ratingMarkup();if(reward)content+='<canvas id="reward-art" width="160" height="110" aria-hidden="true"></canvas><p class="reward-name">'+esc(u('newPlant')+' · '+t(E.PLANTS[reward].name))+'</p>';
  content+=debriefMarkup();content+='<div class="dialog-actions">'+(state.mode==='adventure'&&progress.cleared<E.LEVELS.length?'<button class="button primary" data-action="next">'+esc(u('nextLevel'))+icon('arrow')+'</button>':'<a class="button primary" href="journal.html">'+esc(u('journal'))+'</a>')+'</div><button class="text-link" data-action="retry">'+esc(u('retry'))+'</button>';
  }else if(state.status==='lost'||state.status==='retired'){content='<p class="small-label">'+esc(state.level.id)+'</p><h2>'+esc(state.mode==='endless'?u('endless'):u('lost'))+'</h2><p>'+esc(state.mode==='endless'?state.completedWaves+' '+u('wavesCompleted'):lossSummary())+'</p>'+debriefMarkup()+'<div class="dialog-actions"><button class="button primary" data-action="retry">'+esc(u('retry'))+'</button>'+(state.mode!=='daily'?'<button class="button" data-action="squad">'+esc(u('squad'))+'</button>':'')+'</div>';
  }else if(state.status==='paused'){content='<p class="small-label">'+esc(state.level.id+' · '+t(state.level.name))+'</p><h2>'+esc(u('paused'))+'</h2><p>'+esc(u('pausedBody'))+'</p><small>'+esc(U.objective(state.level,state))+'</small><div class="dialog-actions"><button class="button primary" data-action="resume">'+esc(u('resume'))+'</button><button class="button" data-action="menu">'+esc(u('menu'))+'</button></div>';}
  else{content=welcome();}
- o.innerHTML='<div class="overlay-card liquid '+((state.status==='ready'||titleScreen)?'journey-overlay':'')+'">'+content+'</div>';const cover=o.querySelector('.garden-cover canvas');
+ o.innerHTML='<div class="overlay-card liquid '+((state.status==='ready'||titleScreen)?'journey-overlay':'')+'">'+content+'</div>';const cover=o.querySelector('.garden-cover');
  o.classList.toggle('at-gate',!!cover);
- if(cover){
-  const cc=cover.getContext('2d');
-  if(!world?.preview(cc,state))A.scene(cc,state,{reduced:true});
- }
  for(const levelButton of o.querySelectorAll('[data-level]'))levelButton.onclick=()=>chooseMission(Number(levelButton.dataset.level));const heading=o.querySelector('h1,h2');if(heading){heading.id='battle-overlay-title';o.setAttribute('role','dialog');o.setAttribute('aria-labelledby',heading.id);}if(!titleScreen&&['won','lost','retired'].includes(state.status)){const mapButton=document.createElement('button');mapButton.className='text-link';mapButton.dataset.action='journey';mapButton.textContent='查看花园地图';o.querySelector('.overlay-card').appendChild(mapButton);}if(!titleScreen&&['won','lost'].includes(state.status)){const details=document.createElement('details');details.className='result-details';details.innerHTML='<summary>'+esc(u('resultTools'))+'</summary><div class="dialog-actions"><button class="button" data-action="share">'+esc(u('shareResult'))+'</button></div>';o.querySelector('.overlay-card').appendChild(details);const actions=details.querySelector('.dialog-actions');const b=document.createElement('button');b.className='button';b.textContent='保存战绩卡';actions.appendChild(b);b.onclick=downloadCard;if(state.replayUnavailable){const note=document.createElement('small');note.textContent='历史战局可以继续；新开一局后可保存回放。';actions.appendChild(note);}else{const watch=document.createElement('a');watch.className='button';watch.href='replay.html?id='+encodeURIComponent('local-'+state.runId);watch.textContent='观看本机回放';actions.appendChild(watch);}}if(reward&&$('reward-art'))art($('reward-art'),reward,.85,2);
  for(const b of o.querySelectorAll('[data-perk]'))b.onclick=()=>{E.choosePerk(state,b.dataset.perk);feedback('draft');events();overlay();save();};for(const b of o.querySelectorAll('[data-action]'))b.onclick=()=>{const action=b.dataset.action;if(action==='start'||action==='resume')play();else if(action==='next')resetBattle(undefined,false,false);else if(action==='retry')resetBattle(state.deck,true,true);else if(action==='squad')openSquad();else if(action==='menu')settings();else if(action==='share')copyShare(b);else if(action==='journey'){titleScreen=true;overlay();}};if(focusChanged&&!document.querySelector('dialog[open]'))o.querySelector('.primary,button')?.focus({preventScroll:true});
 }

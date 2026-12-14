@@ -46,7 +46,7 @@ def build_renderer(ROOT,CSS,JS,ICON,TOUCH_ICON):
  def render(path,title,desc,body):
   depth=len(Path(path).parts)-1; prefix='../'*depth
   scene = 'home' if path=='index.html' else 'experience' if path.startswith('experience/') else 'honor' if path.startswith('honor/') else 'contact' if path.startswith('contact/') else 'work'
-  footer='<footer class="site-footer"><div class="footer-bottom">© 2026 马嘉程</div></footer>'
+  footer='<footer class="site-footer"><div class="footer-bottom"><span aria-hidden="true">✦</span>　© 2026　马嘉程</div></footer>'
   dialogs=f'<dialog id="image-dialog" class="image-dialog" aria-label="作品与照片大图"><button type="button" class="dialog-close" data-dialog-close aria-label="关闭大图">{CLOSE_ICON}</button><img data-dialog-image loading="lazy" decoding="async" src="assets/portrait-white-960.b8bfe698eef3.webp" alt="马嘉程证件照" width="960" height="960"/></dialog>'
 
   # Declare cross-page transitions before external CSS arrives. The old viewport's
@@ -75,14 +75,14 @@ addEventListener('pagereveal',event=>{
   });
 });
 </script>'''
-  doc=f'<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"/>{transition}<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/><title>{title if path=="index.html" else title+"｜马嘉程"}</title><meta name="description" content="{desc}"/><meta property="og:title" content="{title if path=="index.html" else title+"｜马嘉程"}"/><meta property="og:description" content="{desc}"/><meta name="theme-color" content="{"#070d19" if path=="index.html" else "#edf5ff"}"/><link rel="canonical" href="https://majiacheng619-collab.github.io/{"" if path=="index.html" else path.replace("index.html","")}"/><link rel="icon" href="{ICON}" type="image/svg+xml"/><link rel="apple-touch-icon" href="{TOUCH_ICON}"/><link rel="stylesheet" href="{CSS}"/><script defer src="{JS}"></script></head><body class="{'home-page' if path=='index.html' else 'inner-page'}" data-portfolio-ui="35" data-atmosphere="{scene}"><a class="skip-link" href="#main">跳转到正文</a><main id="main" tabindex="-1">{body}{footer}</main>{dialogs}{glass_dock(path)}{companion()}</body></html>'
+  doc=f'<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"/>{transition}<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/><title>{title if path=="index.html" else title+"｜马嘉程"}</title><meta name="description" content="{desc}"/><meta property="og:title" content="{title if path=="index.html" else title+"｜马嘉程"}"/><meta property="og:description" content="{desc}"/><meta name="theme-color" content="#08182e"/><link rel="canonical" href="https://majiacheng619-collab.github.io/{"" if path=="index.html" else path.replace("index.html","")}"/><link rel="icon" href="{ICON}" type="image/svg+xml"/><link rel="apple-touch-icon" href="{TOUCH_ICON}"/><link rel="stylesheet" href="{CSS}"/><script defer src="{JS}"></script></head><body class="{'home-page' if path=='index.html' else 'inner-page'}" data-portfolio-ui="35" data-atmosphere="{scene}"><a class="skip-link" href="#main">跳转到正文</a><main id="main" tabindex="-1">{body}{footer}</main>{dialogs}{glass_dock(path)}{companion()}</body></html>'
   if path!='index.html':
-   brand=f'<div class="studio-site-brand"><a href="index.html"><img src="{ICON}" alt="" width="27" height="27"/>马嘉程</a></div>'
+   brand=f'<div class="studio-site-brand"><a href="index.html"><span class="night-emblem" aria-hidden="true">✦</span> 马嘉程</a><span>JIACHENG MA</span></div>'
    work_card=WORK_CARD_BY_DETAIL.get(path)
    return_link=(f'<div class="work-return detail-shell"><a class="work-return-link" '
                 f'href="projects/index.html#{work_card}">返回作品台</a></div>') if work_card else ''
    doc=doc.replace('<main id="main" tabindex="-1">',f'<main id="main" tabindex="-1">{brand}{return_link}')
-  doc=doc.replace('</head>', '<meta name="robots" content="noindex,follow"/><meta name="color-scheme" content="light"/><meta name="format-detection" content="telephone=no"/> <meta property="og:locale" content="zh_CN"/></head>')
+  doc=doc.replace('</head>', '<meta name="robots" content="noindex,follow"/><meta name="color-scheme" content="dark"/><meta name="format-detection" content="telephone=no"/> <meta property="og:locale" content="zh_CN"/></head>')
   doc=doc.replace(f'{footer}</main>',f'</main>{footer}')
   ambient='<div class="ambient-field" aria-hidden="true"></div>'
   doc=doc.replace('<a class="skip-link"',ambient+'<a class="skip-link"')

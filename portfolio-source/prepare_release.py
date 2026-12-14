@@ -12,7 +12,7 @@ import zipfile
 REPO=Path(__file__).resolve().parent.parent
 SOURCE=REPO/'portfolio-source'
 SITE=SOURCE/'site'
-REVISION='fieldbook-3d'
+REVISION='moonlake-meadow'
 STATIC_INPUTS = {'assets/portrait-white-960.b8bfe698eef3.webp',
                  'honor/live-honor-2026.jpeg', 'poster/poster.png'}
 

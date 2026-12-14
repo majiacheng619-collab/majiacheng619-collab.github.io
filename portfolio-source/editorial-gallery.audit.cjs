@@ -17,7 +17,7 @@ module.exports=async function auditGallery(page,origin,output){
    const style=getComputedStyle(el);
    return [style.backgroundColor,style.color,el.getBoundingClientRect().height];
   });
-  assert.deepEqual(action.slice(0,2),['rgb(22, 44, 80)','rgb(255, 255, 255)'],'Primary action has solid indigo and white text');
+  assert.deepEqual(action.slice(0,2),['rgb(255, 223, 176)','rgb(17, 33, 55)'],'Primary action uses the moonlit palette');
   assert.ok(action[2]>=44,'Primary action stays easy to tap');
   const game=page.locator('#selected-work .work-art').getByRole('img',{name:'萌芽保卫队实际游戏画面'});
   await game.scrollIntoViewIfNeeded();

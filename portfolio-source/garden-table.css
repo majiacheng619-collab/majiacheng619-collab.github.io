@@ -1,93 +1,304 @@
-/* Botanical field book. The cover and battle share the same model renderer. */
-body[data-page=index]{background:#152e2b;color:#eef5de}
-body[data-page=index] #overlay.at-gate:not([hidden]){
- display:flex;justify-content:center;align-items:safe center;overflow:auto;
- background:radial-gradient(ellipse at 32% 42%,#365744,#122e29 74%);
- padding:clamp(12px,3vw,46px);backdrop-filter:none;
+/* The meadow is shared by the trailhead, the garden and the field guide. */
+:root{
+ color-scheme:light;--bark:#593d25;--honey:#fbb634;--pine:#193f33;--forest:#29623e;
+ --rim:#af753c;--paper:#fff6da;--leaf:#4f9b46;--olive:#686039;
+ --cover:linear-gradient(178deg,#fffcdf,#ffedbc);--wood:linear-gradient(#b77035,#854a2a);
+ --cut:0 3px 0 #774121,0 10px 24px #4d311936,inset 0 2px #fff9;
+ --green:linear-gradient(175deg,#528e3d,#256539);
+ --hills:url(MEADOW_ART);background:#a3cf83;
 }
-body[data-page=index] #overlay.at-gate .overlay-card{
- width:min(1240px,100%);max-width:none;max-height:none;flex-shrink:0;
- border:0;padding:0;background:#f6efdc;color:#193c32;box-shadow:0 26px 70px #001e1a66;
- border-radius:9px;overflow:hidden;backdrop-filter:none;animation:none;
+body,body.garden-presentation,body[data-page=index]{
+ --ink:var(--pine);--muted:#594c34;--accent:#246137;--accent-soft:#d7eab4;--gp-ink:var(--pine);
+ --gp-muted:#594c34;--gp-accent:#266038;--gp-rim:#ab77395c;--line:#ae814459;--canvas:#ffeac0;
+ color:var(--pine);isolation:isolate;margin:0;min-height:100svh;
+ font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+ background:#9bd576;
 }
-#overlay.at-gate .overlay-card:before,#overlay.at-gate .overlay-card:after{display:none}
-.gate{display:grid;grid-template-columns:1.65fr 1fr;min-height:550px;text-align:left}
-.garden-cover{position:relative;background:#73bdc2;overflow:hidden;isolation:isolate}
-.garden-cover canvas{position:absolute;top:50%;left:50%;width:100%;height:100%;object-fit:cover;transform:translate(-50%,-50%)}
-.garden-cover header{position:absolute;inset:0 0 auto;padding:28px 30px 60px;
- background:linear-gradient(#0a322eab,transparent);color:white;pointer-events:none}
-body[data-page=index] #overlay .gate h1{font:900 clamp(36px,4.2vw,62px)/1.15 "STKaiti","KaiTi","Noto Serif CJK SC",serif;
- letter-spacing:.04em;margin:0 0 8px;color:#fff8d3;text-shadow:0 3px #163c31,0 5px 0 #153b3155}
-.garden-cover header span{font-size:13px;letter-spacing:.16em;color:white;text-shadow:0 1px 4px #102724}
-.gate-content{padding:clamp(20px,3.2vw,52px);align-self:center;min-width:0}
-body #overlay .gate-content .chapter-label{font:650 14px/1.5 system-ui;color:#81522e;letter-spacing:.08em;margin:0}
-body #overlay .gate-content h2{font-size:clamp(26px,2.45vw,40px);line-height:1.3;margin:7px 0;color:#123d32;letter-spacing:-.025em}
-body #overlay .gate-content .brief{color:#415247;line-height:1.65;font-size:15px;margin:0;min-height:3.3em}
+body::before{
+ content:"";pointer-events:none;position:fixed;inset:0;z-index:-1;
+ background:linear-gradient(180deg,#fff5bf0a,#22523244),var(--hills) center 35%/cover;
+}
+body::after{display:none}
+button,a,input,select,textarea{font:inherit}
+a{color:#235d37}
+:focus-visible{outline:3px solid #006291;outline-offset:3px}
+button,button.button,.button,.gp-nav,.gp-footer,dialog,.overlay-card,.playfield,.liquid,.book-card,.gp-feature{backdrop-filter:none;-webkit-backdrop-filter:none}
+.button,button.button,.learn-jump a,.learn-cta a,.book-tabs button,dialog button:not(.icon-button,.deck-card,.text-link){
+ border-radius:16px;padding:10px 18px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+ border:2px solid #98622e;background:linear-gradient(#fffbea,#f8d685);color:#513521;box-shadow:0 3px #895124,inset 0 2px #fff9;
+ font-size:15px;line-height:1.45;font-weight:750;text-decoration:none;letter-spacing:.025em;
+}
+.button.primary,button.primary,dialog button.primary,.learn-cta a.primary,.book-tabs [aria-pressed=true],.book-tabs [aria-selected=true]{
+ background:var(--green);color:#fffce9;border-color:#1b552f;box-shadow:0 4px #17472b,inset 0 2px #d7ff8e85;
+}
+button:enabled,.button[href]{transition:transform .14s,filter .14s}
+button:enabled:hover,.button[href]:hover{filter:brightness(1.07)}
+button:enabled:active,.button[href]:active{transform:translateY(2px)}
+/* The title art is outside the route sheet so neither can cover a level. */
+#overlay.at-gate:not([hidden]){
+ position:fixed;inset:0;display:flex;align-items:safe center;justify-content:center;
+ width:100%;height:100%;max-height:none;max-width:none;margin:0;padding:0;overflow:auto;
+ background:var(--hills) center center/100% 100% no-repeat #95ce6e;backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+#overlay.at-gate .overlay-card{
+ width:100%;max-width:1600px;max-height:none;padding:0;border:0;flex-shrink:0;
+ border-radius:0;box-shadow:none;background:none;overflow:visible;animation:none;
+}
+#overlay.at-gate .overlay-card::before,#overlay.at-gate .overlay-card::after,.garden-presentation .liquid::before{content:none}
+.gate{display:grid;grid-template-columns:1.25fr 1fr;align-items:center;gap:4%;padding:38px 7%;text-align:left}
+.garden-cover{position:relative;align-self:stretch;display:flex;justify-content:center;align-items:flex-start}
+.garden-cover header{text-align:center;transform:rotate(-5deg);margin-top:clamp(0px,3vh,56px)}
+#overlay .garden-cover h1{
+ margin:10px 0;color:#ffed85;font-weight:1000;letter-spacing:.04em;line-height:1.28;font-size:clamp(49px,5.95vw,96px);
+ -webkit-text-stroke:.105em #294b25;paint-order:stroke fill;text-shadow:0 .08em #db8828,0 .13em #375521,0 .155em #122c1d,0 .22em .15em #21452659;white-space:nowrap;
+}
+.garden-cover header span{display:inline-block;background:#295735;color:#fff7d5;font-size:14px;line-height:1.6;font-weight:700;letter-spacing:.18em;padding:6px 22px;border-radius:99px;box-shadow:0 2px 0 #173c23}
+.garden-cover i{position:absolute;width:14px;height:14px;background:ivory;top:14%;left:5%;clip-path:polygon(50% 0,64% 37%,100% 50%,64% 63%,50% 100%,36% 63%,0 50%,36% 37%)}
+.garden-cover i:nth-of-type(2){top:53%;left:92%;animation-delay:-1s}
+.garden-cover i:last-child{top:65%;left:20%;animation-delay:-2s}
+.gate-content{
+ position:relative;width:100%;max-width:535px;justify-self:center;padding:clamp(22px,2.9vw,50px);
+ background:radial-gradient(circle at 90% 6%,#fffef0,transparent 45%),var(--cover);border:5px solid #955527;
+ box-shadow:0 0 0 3px #f9cd80,0 8px 0 3px #623619,0 24px 65px #2344146e,inset 0 0 0 3px #fff8;
+ border-radius:36px;color:#29462b;
+}
+.gate-content::before,.gate-content::after{content:"";position:absolute;top:13px;left:16px;width:10px;height:10px;border-radius:50%;background:#c3823e;box-shadow:inset 0 2px #794023,0 2px #fff}
+.gate-content::after{left:auto;right:16px}
+#overlay .gate-content .chapter-label{color:#94512c;font-size:14px;letter-spacing:.08em;font-weight:800;margin:0 0 7px}
+#overlay .gate-content h2{color:#294d2d;font-size:clamp(27px,2.5vw,44px);font-weight:900;letter-spacing:.016em;margin:0;line-height:1.3}
+#overlay .gate-content .brief{color:#58472e;font-size:15px;line-height:1.7;margin:11px 0 0}
 .gate-actions{display:flex;gap:10px;margin:20px 0 28px}
-body[data-page=index] #overlay .gate-actions .button{display:flex;min-height:50px;padding-inline:16px;flex:1;justify-content:center;
- border-radius:6px;font-size:16px;font-weight:700;box-shadow:0 3px #b8a581;background:#fffbeb;color:#1f4337}
-body[data-page=index] #overlay .gate-actions .primary{background:#205c44;color:white;box-shadow:0 4px #113a2a}
-body[data-page=index] #overlay .gate-actions .button:hover{background:#9e5229;color:white}
-.chapters{border-top:1px solid #2e473438;padding:10px 0}
-body #overlay .gate-content .chapters h2{display:flex;justify-content:space-between;align-items:center;font:700 16px/1.5 system-ui}
-.chapters small{font-size:13px;color:#5e694f;font-variant-numeric:tabular-nums}
-.chapter{display:grid;grid-template-columns:minmax(70px,1.65fr) repeat(5,1fr);align-items:center;gap:4px;margin:4px 0;font-size:13px}
-body[data-page=index] .chapter button.journey-level{display:grid;place-items:center;min-height:44px;min-width:0;line-height:1;aspect-ratio:auto;box-shadow:none;
- border-radius:5px;padding:0;background:#f4d18e;color:#254937;border:1px solid #c7b792;font-size:14px;font-weight:650;transform:none}
-body[data-page=index] .chapter button.journey-level:disabled{background:#e9e3cf;color:#8a886e;opacity:1;border-color:transparent}
-body[data-page=index] .chapter button.journey-level[aria-pressed=true],body[data-page=index] .chapter button.journey-level:enabled:hover{background:#215c45;color:white}
-.chapter svg{width:15px;height:15px}
-.gate-links{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap}
-.gate-links a{font-size:13px;color:#295043;display:inline-flex;align-items:center;min-height:44px;text-underline-offset:4px}
-.gate-links a:hover{text-decoration:underline}
-body[data-page=index] .gp-nav{margin:0 auto;background:none;box-shadow:none;border:0;border-radius:0;color:#eceddb;min-height:48px;position:relative;top:0}
-body[data-page=index] .gp-nav .brand,body[data-page=index] .gp-nav nav a{color:#f5efd9}
-body[data-page=index] .gp-nav nav a:is(:hover,[aria-current]){color:#213a2e}
-body[data-page=index] .game-shell{max-width:min(1220px,calc((100svh - 246px) * 1.61 + 36px));padding:6px 8px 18px;min-width:min(760px,100%)}
-body[data-page=index] #playfield{background:#123831;border-radius:12px;border:1px solid #aec1974d;box-shadow:none;padding:8px}
-body[data-page=index] #playfield .game-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 2px 7px}
-body[data-page=index] #playfield .seed-tray{padding:0 2px 8px}
-body[data-page=index] #playfield .seed-card{min-height:52px;max-height:61px;border-radius:6px;padding:4px 10px;background:#23493c;box-shadow:none}
-body[data-page=index] #playfield .seed-card[aria-pressed=true]{color:#112e25;background:#f6d984;border-color:#fff2ad}
+.gate-actions .button{padding-inline:9px;min-height:54px;flex:1;font-size:16px}
+.gate-actions .primary{font-size:18px;font-weight:850;letter-spacing:.07em}
+.gate-actions svg{width:20px;height:20px}
+.chapters{border-top:2px dashed #b2875366;padding-top:15px}
+#overlay .gate-content .chapters h2{display:flex;align-items:center;justify-content:space-between;font-size:17px;color:#56381f;margin-bottom:12px}
+.chapters small{font-size:14px;color:#795334;font-weight:700;font-variant-numeric:tabular-nums}
+.chapter{display:grid;grid-template-columns:minmax(72px,1.6fr) repeat(5,minmax(0,1fr));gap:5px;align-items:center;margin:7px 0}
+.chapter>span{display:flex;align-items:center;font-size:14px;font-weight:750;gap:6px;white-space:nowrap;color:#524122}
+.chapter i{display:grid;place-items:center;font:bold 21px/1 Georgia;width:27px;height:27px;border-radius:12px;color:#79420f;background:#ffcf64}
+.chapter:nth-of-type(2) i{background:#ffad65}
+.chapter:nth-of-type(3) i{background:#efa48a}
+.chapter:nth-of-type(4) i{background:#425385;color:#ffef97}
+.chapter button.journey-level{
+ min-height:44px;min-width:0;aspect-ratio:auto;display:grid;place-items:center;line-height:1.2;
+ border:2px solid #c48437;color:#583114;border-radius:15px;padding:0;background:#ffdd7a;
+ box-shadow:0 2px #a2652c;font-weight:800;font-size:13px;font-variant-numeric:tabular-nums;
+}
+.chapter button.journey-level:disabled{box-shadow:inset 0 2px 2px #8e61321f;background:#ead9ac;color:#806e4e;border:1px solid #d7bf8c;opacity:1}
+.chapter button[aria-pressed=true],.chapter button:enabled:hover{background:#428441;border-color:#296532;color:white;box-shadow:0 3px #265b2c}
+.gate-links{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:16px;flex-wrap:wrap}
+.gate-links a{display:inline-flex;align-items:center;min-height:44px;color:#305134;font-size:14px;text-decoration:none;font-weight:700}
+.gate-links a:hover{text-decoration:underline;text-underline-offset:4px}
+/* Timber navigation and the shared handbook. */
+.gp-nav,.gp-footer{
+ width:min(calc(100% - 38px),1160px);position:relative;top:auto;margin:18px auto;
+ min-height:62px;display:flex;align-items:center;justify-content:space-between;padding:8px 19px;
+ border:2px solid #75431f;border-radius:23px;color:#fffbdc;background:var(--wood);box-shadow:var(--cut);
+}
+.gp-nav a,.gp-nav .brand,.gp-nav nav a,.gp-footer a,.gp-footer :is(p,span){color:#fff7da;text-decoration:none;font-size:14px;font-weight:680}
+.gp-nav .brand{display:flex;align-items:center;font-size:19px;letter-spacing:.025em;gap:9px;text-shadow:0 2px #673415}
+.gp-nav .brand img{border:2px solid #fff0be;border-radius:12px}
+.gp-nav nav a{padding:9px 16px;min-height:42px;border-radius:15px}
+.gp-nav nav a:is(:hover,[aria-current=page]){color:#5a371a;background:#fff3cf;box-shadow:0 2px #78411e}
+.gp-nav .gp-menu{margin-left:auto;background:#fff1bd;border:1px solid #794923;color:#55391e;border-radius:14px}
+.gp-footer{margin:28px auto 0;top:-16px;gap:12px;flex-wrap:wrap}
+.gp-footer nav{display:flex;gap:16px;flex-wrap:wrap}
+.gp-footer a:hover{text-decoration:underline}
+.garden-presentation :is(.page-main,.learn-main){
+ position:relative;margin:32px auto;padding:clamp(20px,4.2vw,66px);width:min(1120px,calc(100% - 46px));max-width:none;
+ background:var(--cover);border:4px solid #99592e;box-shadow:0 0 0 3px #facb79,0 8px #60351b,0 23px 48px #22380545;
+ border-radius:34px;
+}
+.garden-presentation :is(.narrow,.author-main){max-width:870px;min-height:auto}
+.garden-presentation :is(.gp-page-heading,.learn-hero,header:not(.gp-nav),.author-card){text-align:left;max-width:none;padding:0;margin:0 0 30px;border:0;background:none;box-shadow:none}
+.garden-presentation :is(.gp-page-heading,.learn-hero,main>h1,header:not(.gp-nav))::before{
+ display:block;content:"";width:58px;height:7px;margin:0 0 21px;border-radius:99px;background:#559541;box-shadow:26px 0 #f8bd47;
+}
+.garden-presentation main h1{color:var(--pine);font:900 clamp(34px,4.4vw,64px)/1.25 "PingFang SC","Noto Sans CJK SC",sans-serif;letter-spacing:.02em;text-shadow:0 3px #cfe198;margin:0 0 12px}
+.garden-presentation main h2{color:#364622;font-size:clamp(22px,2.1vw,32px);line-height:1.38;letter-spacing:.01em}
+.garden-presentation main :is(p,.lede,.learn-intro,.learn-note,.contact,.muted,.unlock-text){font-size:16px;line-height:1.82;color:#59452f;max-width:46em}
+.garden-presentation :is(.gp-page-heading,.learn-hero) :is(p,.lede,.learn-intro){margin:0;max-width:40em}
+.garden-presentation .gp-feature{position:relative;background:linear-gradient(90deg,#204d32 30%,#244d3392),var(--hills) center 56%/cover;border:3px solid #396638;border-radius:22px;padding:clamp(20px,3vw,42px);min-height:180px;margin:24px 0 34px;box-shadow:0 4px #244924}
+.garden-presentation .gp-feature :is(p,h2,span,strong){color:#fff8d4}
+.gp-feature::before,.gp-feature::after,.gp-characters::before{content:none}
+.gp-feature .gp-characters img{max-height:150px;filter:drop-shadow(0 8px 5px #17351856)}
+.garden-presentation :is(.note,.gp-info-card,.learn-goal,.learn-step,.learn-faq,.book-card,.challenge-card,.journey-card,.upgrade-card,.achievement,.home-controls,.gp-replay-panel,.record,.badge,.star-bank){
+ background:#fffaf0;border:2px solid #c89d59;box-shadow:0 3px #c59a57;border-radius:18px;color:#43331b;
+}
+.garden-presentation :is(.gp-info-card,.note,.learn-step,.learn-faq,.learn-goal,.challenge-card,.upgrade-card,.home-controls,.gp-replay-panel,.star-bank){padding:clamp(16px,2vw,26px)}
+.garden-presentation :is(.note,.gp-info-card) h2{margin:1.1em 0 .45em;font-size:23px}
+.garden-presentation :is(.note,.gp-info-card) h2:first-child{margin-top:0}
+.garden-presentation .note .button{margin-top:20px}
+.garden-presentation :is(.small-label,.eyebrow,.learn-number,.book-name,.unlock-text,.stats dt){color:#79501b}
+.garden-presentation .book-tabs{border:2px solid #b68442;background:#fff0c3;border-radius:20px;top:10px;box-shadow:0 4px #79421655;padding:9px}
+.garden-presentation .book-card.locked,.garden-presentation .journey-card.locked{background:#eadeb9;opacity:1}
+.garden-presentation .book-portrait,.garden-presentation .author-mark{background:#f9d780;color:#524220;border-radius:22px}
+.garden-presentation .book-detail,.garden-presentation .journey-card.current,.garden-presentation .achievement.earned,.garden-presentation .journey-card.cleared,.garden-presentation .learn-goal{background:#e6efc5;border-color:#8ba359}
+.garden-presentation .learn-step,.garden-presentation .learn-faq{margin:16px 0}
+.garden-presentation :is(.learn-hero,.learn-section,.learn-cta,.learn-faq,.learn-jump,.learn-shortcuts,.learn-goal,.learn-note){max-width:none;width:100%}
+.garden-presentation .learn-jump{gap:10px;flex-wrap:wrap}
+.garden-presentation .home-stage,.garden-presentation .home-stage canvas{border:3px solid #834c28;background:#dbefa0;border-radius:16px}
+.garden-presentation :is(.home-controls,.gp-info-grid,.world-chapter,.challenge-grid) h3{color:#32502c}
+.garden-presentation .gp-replay-panel:has(#replay-canvas[hidden]){display:none}
+.garden-presentation :is(.text-link,.contact a,.book-name,.learn-shortcuts a){color:#276239}
+/* The arena uses the same frame, with the field kept clear of controls. */
+body[data-page=index] .gp-nav{margin:8px auto;min-height:52px;padding:5px 14px;width:min(1200px,calc(100% - 24px))}
+body[data-page=index] .gp-nav nav a{padding-block:6px}
+.game-shell{width:100%;max-width:min(1260px,calc((100svh - 296px) * 1.61 + 40px));padding:6px 9px 22px;min-width:min(760px,100%);margin:0 auto}
+#playfield,.mission-console,.game-hints{
+ border:3px solid #734423;border-radius:24px;background:var(--cover);padding:10px;color:var(--pine);
+ box-shadow:0 0 0 2px #fbce77,0 6px #7b4622,0 14px 38px #14260d55;
+}
+#playfield .game-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;padding:0 0 8px;color:#4f3819;background:none}
+#playfield .mission-heading{gap:2px}
+#playfield .mission-heading :is(span,b,strong,small){color:#2d522e;letter-spacing:0}
+#playfield .mission-heading b{font-size:17px}
+#playfield .sun-counter{padding:6px 13px;background:linear-gradient(#ffe999,#ffcb4f);border:2px solid #bc7a23;border-radius:17px;color:#633712;box-shadow:0 2px #a36926;min-width:100px}
+#playfield .sun-counter :is(span,b,strong,small){color:#5d3616}
+#playfield .toolbar-actions{background:#e4c286;border-radius:16px;padding:3px;gap:4px;border:0}
+#playfield :is(.toolbar-actions .icon-button,.seed-tray>.icon-button,.shovel-card){background:#fffae2;color:#5c3d1c;border:1px solid #b17b3c;box-shadow:0 2px #966132;border-radius:13px}
+#playfield .toolbar-actions .icon-button{width:42px;height:40px}
+#playfield .toolbar-actions .icon-button:hover{background:#ffcd56}
+#playfield .seed-tray{margin:0;padding:2px 2px 11px;background:none;gap:7px}
+#playfield .seed-card{
+ background:#fffcdf;border:2px solid #bd873e;color:#4e371a;border-radius:14px;box-shadow:0 2px #915623;
+ min-height:56px;max-height:66px;min-width:90px;padding:4px 9px;
+}
 #playfield .seed-card canvas{max-height:43px;max-width:43px}
-body[data-page=index] #playfield .garden-wrap{border-radius:6px;box-shadow:none}
-body[data-page=index] #playfield :is(.sun-counter,.toolbar-actions,.shovel-card){border-radius:8px}
-body[data-page=index] #playfield .game-status{padding:8px 4px}
-body[data-page=index] .game-hints,body[data-page=index] .game-hints a{color:#f0f1da}
-@media(max-width:900px){
- .gate{grid-template-columns:1.1fr 1fr}
- .gate-content{padding:22px}
- .garden-cover header{padding:24px 18px}
+#playfield .seed-card .seed-copy :is(b,small,span){color:inherit;font-weight:750}
+#playfield .seed-card[aria-pressed=true],#playfield .shovel-card.selected{color:white;background:var(--green);border-color:#24481c;box-shadow:0 2px #224221}
+#playfield .seed-card .cooldown{background:#61432544}
+#playfield .cooldown-text{color:#fffbde;background:#583910;border-radius:6px}
+#playfield .garden-wrap{border-radius:15px;border:3px solid #794321;overflow:hidden;box-shadow:none;background:#387a46}
+#playfield .game-status{font-weight:650;margin:0;padding:8px 4px 2px;color:#3e4825;gap:10px;font-size:12px}
+#playfield .game-status :is(b,span,small,p){color:inherit}
+#playfield .wave-track{background:#d4be8c}
+#playfield .wave-track>*{background:#58a63d}
+#playfield :is(.tutorial-tip,.first-tip){position:relative;inset:auto;max-width:none;padding:12px 15px;margin:9px 0 0;line-height:1.5;text-align:center;font-size:14px;background:#fff6d9;border:2px dashed #b28b40;color:#314a29;border-radius:14px;box-shadow:none;pointer-events:none}
+#playfield .resume-count{position:fixed;inset:0;z-index:200;pointer-events:none}
+.game-hints,.mission-console{padding:14px 18px;margin-top:18px;font-size:14px}
+.game-hints a,.game-hints p,.game-hints .muted,.mission-console :is(b,p,span,small,strong,h2){color:#364423}
+.mission-console :is(button,.console-stats>*,.console-growth,.console-guidance){border-radius:13px;background:#f8d991;border:1px solid #b88542;color:#53361b}
+.mission-console .lane-pulse[aria-pressed=true],.mission-console .tactic-control:enabled{background:#326535;color:#fff7df}
+.mission-console [aria-pressed=true] :is(span,strong,small){color:inherit}
+#overlay:not(.at-gate):not([hidden]),dialog::backdrop{background:#18362299;backdrop-filter:blur(7px)}
+#overlay:not(.at-gate) .overlay-card,dialog.liquid,.inspection,.toast,.loader .overlay-card{
+ --ink:#244124;--muted:#54442e;--accent:#286038;
+ background:var(--cover);border:4px solid #99582b;color:#3b3c1c;border-radius:26px;
+ box-shadow:0 0 0 2px #ffde96,0 6px #5f341b,0 18px 44px #1825135c;scrollbar-color:#c08d4e transparent;
+}
+:is(dialog.liquid,#overlay:not(.at-gate),.inspection,.loader) :is(h2,h3,p,span,small,summary,label,li,.muted,.eyebrow,.small-label){color:#514025}
+:is(dialog.liquid,#overlay:not(.at-gate),.inspection) :is(h2,h3){color:#254328;font-weight:850;letter-spacing:.02em}
+:is(dialog,#overlay,.inspection) .button span{color:inherit}
+dialog.liquid :is(input,select,textarea),.home-controls :is(input,select){color:#4e321f;background:#fffbee;accent-color:#397139;border-color:#bb9554;border-radius:12px}
+dialog.liquid :is(details,fieldset,.menu-actions,.deck-head,.preset-row,.squad-summary,.squad-filters),.debrief-grid>*{background:#fffae788;border-color:#be965d;border-radius:13px;color:#574322}
+:is(dialog,.inspection) :is(.deck-card,.branch-option,.icon-button,.text-link){background:#fffcdf;border:1px solid #b88739;border-radius:14px;color:#4b391b;box-shadow:0 2px #be8e43}
+:is(dialog,.home-controls) .deck-card.selected,dialog .squad-slot.active{background:#d6eaae;border:2px solid #458645;color:#284923}
+dialog.liquid .dialog-close{background:#aa4825;color:#fff8d6;box-shadow:0 2px #672d1c}
+dialog.liquid .dialog-close span{color:inherit}
+dialog.liquid :is(.menu-actions,.dialog-actions){gap:12px}
+@media(min-width:761px) and (max-width:1100px){
+ .gate{grid-template-columns:1fr 1.12fr;padding:28px 4%}
+ #overlay .garden-cover h1{font-size:5.9vw}
+ #overlay.at-gate:not([hidden]){background-size:cover;background-position:27% center}
+ .gate-content{padding:23px}
+ .gate-links a{font-size:13px}
 }
 @media(max-width:760px){
- body[data-page=index] #overlay.at-gate:not([hidden]){padding:0;align-items:flex-start;background:#f6efdc}
- body[data-page=index] #overlay.at-gate .overlay-card{border-radius:0;box-shadow:none}
- .gate{display:block}
- .garden-cover{height:clamp(180px,62vw,340px)}
- .garden-cover header{padding:16px 20px 50px}
- .gate-content{padding:20px clamp(12px,5vw,36px) 24px}
- body #overlay .gate-content .brief{min-height:0}
- .gate-actions{margin:14px 0 18px}
- .chapters{padding:4px 0}
- .chapter{font-size:12px;gap:2px;grid-template-columns:minmax(67px,1.8fr) repeat(5,1fr)}
- body[data-page=index] .gp-nav nav a{color:#173c30}
- body[data-page=index] #playfield .game-toolbar{display:grid;grid-template-columns:1fr auto;gap:6px}
- body[data-page=index] #playfield .mission-heading{grid-area:2/1/3/3;display:flex;gap:8px;align-items:baseline}
- body[data-page=index] .game-shell{width:100%;max-width:none;padding:0}
- body[data-page=index] #playfield .seed-card{padding:4px 6px}
+ #overlay.at-gate:not([hidden]){align-items:flex-start;padding:0;background:var(--hills) 17% 0/auto clamp(340px,94vw,475px) no-repeat,linear-gradient(#7fc440 0%,#6fbb47 45%,#287148)}
+ .gate{display:block;padding:0 15px 32px}
+ .garden-cover{height:clamp(278px,80vw,407px);justify-content:center}
+ .garden-cover header{margin-top:max(18px,env(safe-area-inset-top));transform:rotate(-4deg)}
+ #overlay .garden-cover h1{font-size:clamp(42px,11.4vw,65px);margin-top:3px}
+ .garden-cover header span{font-size:12px;padding:3px 14px}
+ .gate-content{margin:0 auto;padding:18px clamp(12px,5vw,32px) 8px;border-radius:27px;border-width:4px}
+ #overlay .gate-content .chapter-label{font-size:12px;margin-bottom:3px;padding-left:12px}
+ #overlay .gate-content h2{font-size:25px}
+ #overlay .gate-content .brief{margin-top:5px;font-size:14px;line-height:1.55}
+ .gate-actions{margin:12px 0 18px}
+ .gate-actions .button{min-height:45px;font-size:15px}
+ .chapter{grid-template-columns:64px repeat(5,minmax(0,1fr));gap:4px;margin:5px 0}
+ .chapter>span{font-size:12px;gap:4px}
+ .chapter i{font-size:17px;width:22px;height:22px}
+ .chapter button.journey-level{font-size:12px;border-radius:12px}
+ .chapters{padding-top:10px}
+ #overlay .gate-content .chapters h2{font-size:15px;margin-bottom:6px}
+ .gate-links{margin-top:8px;gap:5px}
+ .gate-links a{font-size:12px}
+ .gp-nav,body[data-page=index] .gp-nav{margin:8px auto 11px;min-height:52px;padding:4px 10px 4px 13px;position:relative;top:auto;border-radius:18px}
+ .gp-nav .brand{font-size:16px}
+ .gp-nav nav{background:#fff4cf;border:2px solid #895222;color:#49341e;box-shadow:0 4px #774321;padding:8px;border-radius:17px}
+ .gp-nav nav a,.gp-nav nav a[aria-current=page]{color:#453719}
+ .gp-nav nav a[aria-current=page]{background:#d6e9a0;box-shadow:none}
+ .garden-presentation :is(.page-main,.learn-main){width:calc(100% - 28px);border-radius:24px;border-width:3px;padding:22px 16px;margin:22px auto 36px}
+ .garden-presentation .gp-feature{padding:18px;min-height:0;grid-template-columns:1fr}
+ .garden-presentation .gp-feature .gp-characters{height:110px}
+ .garden-presentation main :is(p,.lede,.learn-intro,.learn-note,.contact,.muted,.unlock-text){font-size:15px;line-height:1.75}
+ .gp-footer{padding:13px 17px}
+ .gp-footer a,.gp-footer :is(p,span){font-size:13px}
+ .gp-footer nav{gap:10px}
+ .garden-presentation .book-tabs{flex-wrap:wrap;gap:6px;padding:6px}
+ .book-tabs button,.learn-jump a,.learn-cta a{padding:7px 10px;font-size:13px}
+ .game-shell{max-width:none;width:100%;padding:2px 5px 20px}
+ #playfield{padding:7px 5px;border-width:2px;border-radius:16px}
+ #playfield .game-toolbar{display:grid;grid-template-columns:1fr auto;gap:6px;padding:0 0 5px}
+ #playfield .mission-heading{grid-area:2/1/3/3;display:flex;align-items:baseline;gap:8px;padding-left:3px}
+ #playfield .mission-heading b{font-size:15px}
+ #playfield .sun-counter{min-width:0;padding:6px 8px}
+ #playfield .toolbar-actions .icon-button{width:40px;height:40px}
+ #playfield .seed-card{min-width:72px;min-height:51px;padding:4px 6px}
+ #playfield .seed-card canvas{max-width:35px;max-height:35px}
+ #playfield .garden-wrap{border-radius:10px;border-width:2px}
+ #playfield .game-status{font-size:11px;gap:4px}
+ #playfield :is(.tutorial-tip,.first-tip){font-size:13px;padding:8px 10px}
+ #playfield .seed-tray{gap:4px}
+}
+@media(max-width:359px){
+ .chapter{grid-template-columns:48px repeat(5,minmax(0,1fr));gap:3px}
+ .chapter i{display:none}
+ .gate-content{padding-inline:10px}
+ .gate-links{gap:3px}
+ #playfield .toolbar-actions{gap:2px}
+ #playfield .toolbar-actions .icon-button{width:36px;min-width:34px}
 }
 @media(orientation:landscape) and (max-height:540px){
- body[data-page=index] #overlay.at-gate .gate{display:grid;grid-template-columns:1fr 1fr}
- .garden-cover{height:100%}
- body[data-page=index] #overlay.at-gate:not([hidden]){align-items:flex-start;padding:0}
+ #overlay.at-gate:not([hidden]){align-items:flex-start;padding:0;background:var(--hills) center/cover fixed}
+ .gate{display:grid;grid-template-columns:1fr 1.1fr;padding:18px;gap:3%}
+ .garden-cover{height:auto}
+ .gate-content{padding:18px;border-radius:24px}
  body[data-page=index] .gp-nav{display:none}
- body[data-page=index] .game-shell{width:100%;min-width:0;max-width:none}
+ .game-shell{min-width:0;max-width:none;width:100%;padding:0}
 }
-body[data-page=index] .gp-nav{justify-content:space-between}
-body[data-page=index] .gp-nav .gp-menu{margin-left:auto}
-body[data-page=index] .gp-nav nav a[aria-current]{background:#fff4d7}
-body[data-page=index] #playfield .game-toolbar{min-height:44px}
-body[data-page=index] .game-shell{max-width:min(1200px,calc((100svh - 315px) * 1.61 + 36px))}
-body[data-page=index] .game-shell .mission-console{border-radius:10px;box-shadow:none}
-body[data-page=index] .game-hints{background:none}
-@media(max-width:760px){body[data-page=index] .game-shell{max-width:none}}
+@media(prefers-reduced-motion:no-preference){
+ .garden-cover i{animation:sparkle 3s ease-in-out infinite}
+ .garden-cover header{animation:lift 5s ease-in-out infinite}
+ .garden-presentation main{animation:unfold .32s ease-out both}
+}
+@keyframes sparkle{0%,100%{transform:scale(.4) rotate(-25deg);opacity:.4}50%{transform:scale(1.6);opacity:1}}
+@keyframes lift{50%{translate:0 -5px}}
+@keyframes unfold{from{opacity:0;transform:translateY(11px)}to{opacity:1;transform:none}}
+/* Keep labels readable on dark actions and against the full-bleed sky. */
+body button.button.primary,dialog.liquid button.button.primary,body button.button.primary :is(span,b){color:#fffceb}
+body .mobile-board-hint,body .keyboard-only:not(dialog *){
+ width:fit-content;margin:12px auto 0;padding:6px 12px;color:#fffadc;background:#1b412cf0;border-radius:12px;font-size:13px
+}
+body .mobile-board-hint :is(a,span),.game-shell .keyboard-only :is(a,span){color:inherit}
+#playfield .seed-card .seed-copy b{font-size:14px}
+#playfield .seed-card .seed-copy small{font-size:12px}
+#playfield .seed-card .cooldown{background:#63320921}
+body #overlay .gate-actions button:focus:not(:focus-visible){outline:none}
+.garden-presentation .book-portrait canvas{width:100%;height:100%;object-fit:contain}
+.garden-presentation .book-card .book-detail{border-radius:14px;padding:12px}
+.garden-presentation .gp-replay-panel[hidden]{display:none}
+.garden-presentation .gp-replay-panel:has(canvas[hidden]){display:block}
+.garden-presentation .home-layout{gap:22px}
+@media(max-width:760px){.garden-presentation .home-layout{grid-template-columns:minmax(0,1fr)}}
+.gp-feature .gp-characters{display:flex;align-items:center;justify-content:center;gap:0}
+.gp-characters canvas{width:50%;max-width:172px;height:auto;filter:drop-shadow(0 9px 5px #10392158)}
+.gp-characters canvas:first-child{transform:rotate(-9deg)}
+.gp-characters canvas:last-of-type{transform:rotate(9deg) translateY(9%)}
+.gp-characters [hidden]{display:none!important}
+.garden-presentation .learn-jump a{background:#f5dd97;color:#523817;border:1px solid #976e33}
+.garden-presentation .learn-jump a:hover{background:#f8ce60}
+@media(max-width:760px){.gp-characters canvas{max-width:112px}}

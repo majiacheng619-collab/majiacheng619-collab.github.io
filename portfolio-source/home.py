@@ -47,7 +47,7 @@ def icon(path):
     return f'<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{path}"/></svg>'
 
 
-def build_home(img, cta, poster_preview, compact_hardware):
+def build_home(img, cta, poster_preview):
     arrow = icon('M4 12h16m-7-7 7 7-7 7')
     download = icon('M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4')
     works = cta('#selected-work','看代表作').replace('</a>', arrow + '</a>')
@@ -55,17 +55,18 @@ def build_home(img, cta, poster_preview, compact_hardware):
     return f'''
 <div class="premium-home studio-home">
 <section class="premium-hero studio-hero era-hero" aria-labelledby="identity-title" data-era-hero data-dock-tone="dark">
+ <div class="night-sky" aria-hidden="true"><i></i><i></i><i></i></div>
  <div class="era-masthead premium-shell">
-  <span class="folio-brand"><b aria-hidden="true">马</b> 个人作品集</span>
-  <span class="folio-date">2022 — 2026</span>
+  <span class="folio-brand"><span class="night-emblem" aria-hidden="true">✦</span> 个人作品集</span>
+  <span class="folio-date">南昌　·　2026</span>
  </div>
  <div class="premium-shell era-hero-layout">
-  <figure class="profile-plate">
-   <div class="portrait-paper">{img('assets/portrait-white-960.b8bfe698eef3.webp','马嘉程个人照片',eager=True)}</div>
-   <figcaption><span lang="en">Jiacheng Ma</span><span>南昌</span></figcaption>
-  </figure>
   <div class="era-hero-content">
-   <div class="premium-hero-copy"><p class="hero-intro">{SCHOOL} <span>·</span> {COHORT}</p><h1 id="identity-title">{NAME}</h1></div>
+   <figure class="profile-plate">
+    {img('assets/portrait-white-960.b8bfe698eef3.webp','马嘉程个人照片',eager=True)}
+    <figcaption class="hero-intro">{SCHOOL}<span>{COHORT}</span></figcaption>
+   </figure>
+   <div class="premium-hero-copy"><h1 id="identity-title">{NAME}</h1><span lang="en">Jiacheng Ma</span></div>
    <p class="hero-positioning">用户运营<span> / </span>内容策划<span> / </span>游戏设计</p>
    <p class="hero-story">{COACHING}<br>{GAME_ROLE}<a class="game-ink" href="game/index.html">{GAME_TITLE}</a>。</p>
    <div class="actions hero-actions">{works}{cta('experience/index.html','查看经历',True)}{resume}</div>
@@ -81,7 +82,7 @@ def build_home(img, cta, poster_preview, compact_hardware):
   </div>
  </div>
 </section>
-{workbench(img, cta, poster_preview, compact_hardware)}
+{workbench(img, cta, poster_preview)}
 {practice(cta)}
 <section class="home-closing premium-shell" aria-labelledby="closing-title">
  <div><h2 id="closing-title">和我聊聊</h2><p>我在找 2027 届产品或运营岗位，期待在一线或新一线城市工作。</p></div>

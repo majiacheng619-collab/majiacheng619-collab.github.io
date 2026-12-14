@@ -3,9 +3,9 @@ import hashlib, html, json, re
 ROOT=Path(__file__).resolve().parent/'site'
 from identity import build as build_identity
 ICON, TOUCH_ICON = build_identity(ROOT)
-STYLE_SOURCES = ('device-frame.css','glass-dock.css','sprite.css','control-glass.css','water-events.css','portfolio.css')
+STYLE_SOURCES = ('glass-dock.css','sprite.css','control-glass.css','water-events.css','portfolio.css')
 SCRIPT_SOURCES = ('interactions.js','glass-dock.js','portfolio-interactions.js','portfolio-studio.js','sprite-brain.js','sprite.js','control-glass.js','editorial-gallery.js','portfolio-material.js','portfolio-score.js')
-css='\n'.join((Path(__file__).parent/name).read_text() for name in STYLE_SOURCES)
+css='@layer layout {\n'+'\n'.join((Path(__file__).parent/name).read_text() for name in STYLE_SOURCES[:-1])+'\n}\n'+(Path(__file__).parent/'portfolio.css').read_text()
 resume_sha=hashlib.sha256((Path(__file__).resolve().parent.parent/'resume.pdf').read_bytes()).hexdigest()
 resume_asset='resume-'+resume_sha[:12]+'.pdf'
 js='\n'.join((Path(__file__).parent/name).read_text() for name in SCRIPT_SOURCES).replace('RESUME_PDF_ASSET',resume_asset)
@@ -21,13 +21,15 @@ sys.path.insert(0,str(Path(__file__).parent/'optics'))
 optical_manifest=json.loads((ROOT/'assets/optical-field.json').read_text())
 optical_asset=optical_manifest['fallback']
 js+='\n'+(Path(__file__).parent/'portfolio-optical.js').read_text().replace('OPTICAL_FLOW_ASSET',optical_manifest['flow'])
-css=css.replace('GLASS_FIELD_ASSET',optical_asset)
+lake=ROOT/'assets/lake.webp'
+scene='lake.'+hashlib.sha256(lake.read_bytes()).hexdigest()[:12]+'.webp'
+lake.rename(lake.with_name(scene))
+css=css.replace('GLASS_FIELD_ASSET',optical_asset).replace('LAKE_ART',scene)
 CSS=asset(css,'portfolio','css'); JS=asset(js,'portfolio','js')
 def img(src,alt,classes='',eager=False):
  width,height=dimensions.get(src,(1280,720))
  return f'<img class="{classes}" src="{src}" alt="{alt}" width="{width}" height="{height}" decoding="async" '+('fetchpriority="high"' if eager else 'loading="lazy"')+'/>'
 def cta(url,label,secondary=False): return f'<a class="button {"secondary" if secondary else "primary"}" href="{url}"'+(' download="马嘉程_个人简历.pdf"' if url.endswith('.pdf') else '')+f'>{label}</a>'
-from device_frames import device_frame
 from site_shell import build_renderer, page_heading
 render=build_renderer(ROOT,CSS,JS,ICON,TOUCH_ICON)
 dimensions=json.loads((Path(__file__).parent/'image-dimensions.json').read_text())
@@ -44,25 +46,11 @@ dimensions[poster_preview]=preview.size
 for old in (ROOT/'assets').glob('poster-preview.*.webp'):
  if old.name!=Path(poster_preview).name: old.unlink()
 
-def lightweight_webp(source, stem, target, quality):
- image=Image.open(ROOT/source)
- image.thumbnail(target,Image.Resampling.LANCZOS)
- output=io.BytesIO()
- image.save(output,format='WEBP',quality=quality,method=6,alpha_quality=96)
- data=output.getvalue()
- name=f'assets/{stem}.{hashlib.sha256(data).hexdigest()[:12]}.webp'
- (ROOT/name).write_bytes(data)
- for old in (ROOT/'assets').glob(stem+'.*.webp'):
-  if old.name!=Path(name).name: old.unlink()
- return name
-
-compact_hardware=lightweight_webp('assets/ipad-pro-m5.d67558d91a2d.jpg','ipad-light',(1560,1560),88)
-
 from home import build_home
 from work_story import catalogue, detail_guide
 from poster_view import render_poster_view
-render_poster_view(ROOT, poster_preview, dimensions[poster_preview])
-home=build_home(img, cta, poster_preview, compact_hardware)
+render_poster_view(render, poster_preview, dimensions[poster_preview])
+home=build_home(img, cta, poster_preview)
 render('index.html','马嘉程','我是马嘉程，南昌理工学院智能制造工程专业 2027 届本科生。我做过电商教学和直播运营，也设计并上线了网页游戏《萌芽保卫队》。',home)
 
 # A shared, quiet layout for every portfolio destination.
@@ -83,19 +71,19 @@ from case_studies import build_experience
 experience=build_experience(cta,detail_rows)
 render('experience/index.html','实践经历','我的电商教学、校园创业、直播运营、线下经营和教育经历。',experience)
 
-game=detail_open('game')+detail_hero('萌芽保卫队','',cta('game/index.html','开始游戏'))
+game=detail_open('game')+detail_hero('萌芽保卫队','在一座有晨昏的花园里，我把一次看似简单的种植变成了二十关的取舍。',cta('game/index.html','开始游戏'))
 game+=detail_guide('product',[('mechanism','成长机制'),('journey','关卡与进度'),('decisions','引导与存档')], 'experience/index.html#digital-work')
-game+='<section class="detail-game-visual"><div class="detail-shell"><a class="product-visual device-preview" href="game/index.html">'+device_frame(img('assets/garden-current-play.webp','萌芽保卫队三维花园实战截图',eager=True),'ipad')+'</a></div></section>'
+game+='<section class="detail-game-visual"><div class="detail-shell"><a class="product-visual device-preview" href="game/index.html">'+img('assets/garden-current-play.webp','萌芽保卫队三维花园实战截图',eager=True)+'</a></div></section>'
 game+=detail_split('overview','我的分工','<p id="product-process">我设计了 20 个关卡。第一关只开放中间一行，我想让第一次玩的朋友先学会收阳光、种太阳芽，再试着守住整片花园。</p>','<div class="detail-game-facts"><div><strong>4</strong><span>个世界</span></div><div><strong>20</strong><span>个关卡</span></div></div>')
 game+='<section class="detail-growth" id="mechanism"><div class="detail-shell"><h2>成长机制</h2><p class="detail-intro">一株幼芽要守上 40 秒才能长大。要把阳光留给它开花，还是先补另一行的空位？</p><div class="growth-demo"><div class="growth-steps">'
 for i,t in enumerate(['萌芽','成株','开花']):
  game+=f'<button type="button" data-growth-step="{i}" aria-controls="growth-panel-{i}" aria-pressed="{str(i==0).lower()}"><strong>{t}</strong></button>'
 game+='</div>'
 for i,(t,d) in enumerate([('争取时间','保护萌芽，等待它长成。'),('形成防线','成株获得作战能力。'),('强化能力','投入阳光，让植物开花。')]):
- growth_image=['assets/growth-seed-sprout.da294e149655.png','assets/growth-seed-adult.01b9f733e3e8.png','assets/growth-seed-flower.3fb952bbfb40.png'][i]
+ growth_image=['assets/growth-seed-sprout.7bb54a6638c4.png','assets/growth-seed-adult.701c242fe405.png','assets/growth-seed-flower.235d85314abb.png'][i]
  game+=f'<div id="growth-panel-{i}" data-growth-panel="{i}"'+f'><img class="growth-real" src="{growth_image}" alt="种子投手的{["萌芽","成株","开花"][i]}阶段" width="384" height="384" loading="lazy" decoding="async"/><div><h3>{t}</h3><p>{d}</p></div></div>'
 game+='</div></div></section>'
-game+=detail_split('journey','花园手记','<p>通关后，下一座院子就会开放。我把走过的关卡留在手记里，方便你回去试试别的种法。</p>','<a class="product-visual device-preview" href="game/journal.html">'+device_frame(img("assets/garden-current-journey.webp","花园手记与已通关记录"),'ipad')+'</a>')
+game+=detail_split('journey','花园手记','<p>通关后，下一座院子就会开放。我把走过的关卡留在手记里，方便你回去试试别的种法。</p>','<a class="product-visual device-preview" href="game/journal.html">'+img("assets/garden-current-journey.webp","花园手记与已通关记录")+'</a>')
 game+=detail_rows('decisions','引导与存档',[('引导与图鉴','我把第一步改成拾起一颗阳光。想知道一株植物能做什么，点开图鉴就能查。'),('存档与继续','我把进度保存在浏览器里。换设备前，可以导出存档码，接着上次的关卡玩。')])
 
 game+=detail_close()
@@ -103,7 +91,7 @@ render('projects/sprout-patrol/index.html','萌芽保卫队','我策划并上线
 
 poster=detail_open('poster')+detail_hero('面包挑战','我和朋友在 2025 年 7 至 8 月办过这项活动，2026 年 10 月再次开展。')
 poster+=detail_guide('field',[('evidence-poster','现场海报'),('thinking','规则与执行')], 'experience/index.html#field')
-poster+=detail_split('visual','参加费用','<dl class="event-facts"><div><dt>参与价格</dt><dd>19.9 元 / 次</dd></div></dl>')
+poster+=detail_split('visual','站在摊位前，先看规则','<p>19.9 元参加一次。吃完 10 片、20 片、30 片和 40 片，分别对应四档奖励。我把数字排在左边，奖金放在右边，方便围观的人对照。</p><div class="actions">'+cta('poster/view.html','放大看现场海报')+'</div>','<a href="poster/view.html" class="event-print">'+img(poster_preview,'面包挑战现场海报预览')+'</a>')
 poster+='<section class="detail-shell evidence-section" id="evidence-poster"><details class="proof-disclosure"><summary>查看现场使用的海报</summary><div class="proof-content"><a class="detail-poster-original" data-image-open data-image-target="image-dialog" href="poster/poster.png">'+img(poster_preview,'面包挑战实际使用的活动宣传海报，原始物料')+'</a></div></details></section>'
 poster+=detail_rows('thinking','策划与执行',[('海报','我把玩法和奖励写进 A3 海报，方便路过的人看懂规则。'),('现场','我负责物料与流程，按人流调整位置。每场通常安排 2–3 小时。')])
 poster+=detail_close()

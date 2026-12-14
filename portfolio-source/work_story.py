@@ -1,11 +1,10 @@
 """我用同一份作品资料组织首页、作品台与详情。"""
 from html import escape
-from device_frames import device_frame
 from site_shell import copy_link
 
 WORKS = {
     'product': dict(anchor='selected-work', title='萌芽保卫队', kind='网页游戏',
-                    summary='我把花园做成了一张立体棋盘。手里的阳光只够做一件事时，你会种下新芽，还是让老朋友开花？',
+                    summary='第一颗阳光落下来，先种投手，还是先让太阳芽多攒一点阳光？我把这道选择题做成了一款 3D 塔防游戏。',
                     role='我独立策划玩法，用 Codex 辅助开发，并测试了新手引导、关卡进度和存档。',
                     detail='projects/sprout-patrol/index.html', proof='game/index.html', proof_label='开始游戏'),
     'field': dict(anchor='field-work', title='面包挑战', kind='活动策划',
@@ -15,17 +14,17 @@ WORKS = {
 }
 
 
-def work_image(key, img, poster_preview, game_evidence, compact_hardware=None):
+def work_image(key, img, poster_preview, game_evidence):
     specs = {
         'product': (game_evidence, '萌芽保卫队实际游戏画面'),
         'field': (poster_preview, '面包挑战现场使用的宣传海报'),
     }
     path, alt = specs[key]
-    image = img(path, alt)
-    return device_frame(image, "ipad", compact=compact_hardware) if key == "product" else image
+    image = img(path, alt,eager=key=="product" and game_evidence.endswith("play.webp"))
+    return image
 
 
-def workbench(img, cta, poster_preview, compact_hardware=None):
+def workbench(img, cta, poster_preview):
     order = ('product', 'field')
     highlights = {
         'product': ('3D 塔防', '4 个世界', '20 个关卡'),
@@ -34,7 +33,7 @@ def workbench(img, cta, poster_preview, compact_hardware=None):
     items = []
     for key in order:
         entry = WORKS[key]
-        artwork = work_image(key, img, poster_preview, 'assets/garden-current-home.webp', compact_hardware)
+        artwork = work_image(key, img, poster_preview, 'assets/garden-current-home.webp')
         if key == 'field':
             actions = cta('poster/view.html', '查看现场海报') + cta(entry['detail'], '查看活动案例', True)
         else:

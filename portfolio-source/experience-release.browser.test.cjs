@@ -199,7 +199,7 @@ const server=http.createServer((req,res)=>{
   await page.locator('#career-lens').evaluate(section=>section.scrollIntoView({block:'start',behavior:'instant'}));
   await page.waitForSelector('.glass-dock:not([data-over-media])');
   await page.goto(origin+'/projects/');
-  assert.equal(await page.locator('.glass-dock[data-over-media]').count(),0,'Navigation uses dark text on pale work cards');
+  assert.equal(await page.locator('.glass-dock[data-over-media]').count(),0,'The reading view leaves the immersive cover mode');
   for(const [old,anchor] of [['service-work','ecommerce'],['campus-work','printing']]){
    await page.goto(origin+'/projects/index.html#'+old);
    await page.waitForURL('**/experience/index.html#'+anchor);
@@ -271,9 +271,10 @@ const server=http.createServer((req,res)=>{
   await hero.press('Enter');
   await page.waitForURL('**/#selected-work');
   assert.equal(await page.locator(':target').getAttribute('id'),'selected-work');
-  const artwork=page.locator('.studio-panel-product .ipad-hardware');
+  const artwork=page.locator('.studio-panel-product img');
   const photo=await artwork.evaluate(async image=>{await image.decode();return image.currentSrc;});
-  assert.match(photo,/ipad-light\./);
+  assert.match(photo,/garden-current-home\./);
+  assert.ok(await artwork.evaluate(img=>img.naturalWidth>=1000&&img.getBoundingClientRect().width>230));
   await page.locator('[data-studio-panel="product"]').getByRole('link',{name:'开始游戏',exact:true}).click();
   await page.waitForURL('**/game/index.html');
   assert.ok((await page.locator('h1').allTextContents()).some(text=>text.includes('萌芽保卫队')));

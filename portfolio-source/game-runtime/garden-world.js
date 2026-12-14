@@ -13,7 +13,7 @@ function ground(x,y) {
   return {x:500+(x-500)*(1-tilt*dy/focal)/scale,y:horizon+dy};
 }
 const worlds={
- emerald:['#73bdc2','#8cc753','#aeda68','#3e874e','#176551','#f8b95a','#ea8052'],
+ emerald:['#54b9bd','#80c145','#a7d955','#458e43','#236942','#f8b95a','#ea8052'],
  noon:['#4eacc3','#c8bc4e','#e4d265','#849742','#297957','#ffd688','#e96940'],
  velvet:['#717ec1','#c48454','#db9e61','#8b5667','#754d77','#ffb45e','#b34c53'],
  eclipse:['#293967','#487687','#5d94a0','#2d5469','#303b59','#92e6ff','#837add']
@@ -51,8 +51,8 @@ function program(gl) {
   vec3 sun=normalize(vec3(-.6,-.35,.95));
   float light=max(0.,dot(sun,n));
   float rim=pow(1.-abs(dot(n,vec3(0.,.6,.8))),3.);
-  vec3 lit=color*(vec3(.62,.68,.78)+light*vec3(.53,.45,.32));
-  paint=mix(lit+vec3(.10,.08,.035)*rim,color,spin.z);
+  vec3 lit=color*(vec3(.69,.72,.82)+light*vec3(.43,.41,.25));
+  paint=mix(lit+vec3(.16,.125,.072)*rim+vec3(.12,.11,.08)*pow(light,18.),color,spin.z);
  }`],[gl.FRAGMENT_SHADER,`#version 300 es
  precision mediump float;
  in vec3 paint;out vec4 frag;
@@ -72,7 +72,7 @@ function geometry(kind) {
   const [x,y,z]=b.map((v,i)=>v-a[i]),[u,v,w]=c.map((t,i)=>t-a[i]);
   const normal=[y*w-z*v,z*u-x*w,x*v-y*u];
   if(Math.hypot(...normal)<.00001)return;
-  for(const point of [a,b,c])data.push(...point,...normal);
+  for(const point of [a,b,c])data.push(...point,...(ball?point:normal));
  }
  const box=kind==='box',ball=kind==='ball',n=box?4:ball?10:8, steps=ball?7:1;
  function point(i,j){
@@ -92,7 +92,7 @@ function geometry(kind) {
 function create() {
  const target=document.createElement('canvas');
  target.width=innerWidth<700?800:1100;target.height=target.width*.62;
- const gl=target.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'low-power'});
+ const gl=target.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'});
  if(!gl)return null;
  const pipeline=program(gl),batches={};
  gl.useProgram(pipeline);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
@@ -138,12 +138,23 @@ function create() {
     box(736+side*39,104,36,12,2,14,'#403341');
     box(736+side*39,107,36,8,1,10,light);
    }
-   box(736,102,24,13,4,24,'#714032');
+   // Timber framing, awning, stone steps and a round attic window.
+   for(const x of [670,802])box(x,102,33,3,3,36,'#87552e');
+   for(const x of [697,775]){
+     box(x,109,36,1.6,1,12,'#7c4930');box(x,109,36,11,1,1.3,'#7c4930');
+     box(x,107,21,16,5,3,'#b65d36');
+   }
+   box(736,102,24,14,4,24,'#714032');
+   box(736,107,23,11,1,21,'#ad5530');
+   ball(742,110,23,2,2,2,'#ffdc72');
+   box(736,110,4,21,8,3,'#eeb974');
+   box(736,106,51,22,12,3,roof);
    box(789,46,101,8,9,23,'#9b5040');
-   for(let i=0;i<3;i++)ball(789+i*10,43,135+i*18,8+i*3,7+i*3,10+i*3,'#f6e4c6');
+
    for(let i=0;i<25;i++){
      const x=10+i*40;
-     box(x,96,15,6,6,20,'#e1ab6a');cone(x,96,40,9,9,6,'#ffe7a0');
+     if(i%3===0&&Math.abs(x-736)>88){for(const dx of [-9,7])ball(x+dx,99,18,5,6,5,i%2?'#ffe78c':'#ff9f69');}
+     box(x,96,15,6,6,20,'#f8cb85');cone(x,96,40,9,9,6,'#ffe7a0');
      box(x+20,95,18,20,4,5,'#e8bb81');
    }
    for(let i=0;i<35;i++){
@@ -172,7 +183,9 @@ function create() {
     if(i%3===0)for(let j=0;j<4;j++)ball(x+Math.cos(j*tau/4)*5,580+Math.sin(j*tau/4)*5,20,4,4,4,i%2?light:'#ffd6bf');
    }
  }
+ let framing=false;
  function shadow(x,y,r) {
+   if(framing)return;
    drum(x+6,y+4,4.45,r,r*.64,.32,'#467343',.4,0,1);
    drum(x,y,5,r*.66,r*.45,.31,'#2c563b',0,0,1);
  }
@@ -192,13 +205,17 @@ function create() {
     if(flower||bloom){
      for(let i=0;i<10;i++){
       const a=tau*i/10+t*.17;
-      ball(cx+Math.cos(a)*20*m,y-3+Math.sin(a)*9*m,cz+Math.sin(a)*17*m,9*m,6*m,10*m,bloom?(p.branch==='b'?'#e7c5ff':'#fff2b6'):'#ffda43',0,a);
+      ball(cx+Math.cos(a)*20*m,y-5-Math.sin(a)*13*m,cz+Math.sin(a)*18*m,9*m,7*m,10*m,bloom?(p.branch==='b'?'#e7c5ff':'#fff2b6'):'#ffda43',0,a);
      }
     }else if(!wall){
      ball(cx-6*m,y-6*m,cz+19*m,12*m,6*m,5*m,'#306e42',.5,-.56);
      ball(cx+6*m,y-6*m,cz+18*m,10*m,6*m,6*m,'#7fca42',-.4,.52);
     }
-    if(wall)box(cx,y,cz,25*m,18*m,22*m,hue,.05);
+    if(wall){
+     box(cx,y,cz,25*m,18*m,22*m,hue,.05);
+     box(cx,y,cz+16*m,26*m,19*m,3*m,'#fdc86d',.05);
+     for(const d of [-1,1])ball(cx+d*17*m,y+19*m,cz+16*m,2*m,2*m,2*m,'#a6723a');
+    }
     else ball(cx,y,cz,21*m,18*m,20*m,hue);
     for(const d of [-1,1]){
      const xx=cx+(d*7+3)*m;
@@ -230,6 +247,8 @@ function create() {
     ball(xx-1.8*k,y+18*k,z+10*k,2.5*k,2.5*k,2.5*k,dark);
     drum(xx,y+2*k,z+19*k,1.35*k,1.35*k,8*k,dark,0,d*-.4);
     ball(xx+d*3*k,y+2*k,z+26*k,3*k,3*k,3*k,shell);
+    if(['leap','dash','push'].includes(p.type))ball(x+21*k,y+12*d*k,z+14*k,19*k,6*k,4*k,'#ff9762',d*.65,.6);
+    if(['brute','healer','summoner'].includes(p.type))ball(x+4*k,y+16*d*k,z+15*k,9*k,6*k,7*k,'#ffcdac');
     if(boss||p.type==='tank')cone(x+(4+d*13)*k,y,z+26*k,7*k,7*k,12*k,'#ffca45');
    }
  }
@@ -243,6 +262,16 @@ function create() {
      for(const b of Object.values(batches))b.base=b.used;
    }
    for(const b of Object.values(batches))b.used=b.base;
+   for(let i=0;i<4;i++){
+     const u=(t*.27+i*.25)%1,r=(1-u)*10+2;
+     ball(789+35*u+Math.sin(u*8)*5,43,130+58*u,r,r,r,'#fff6d6');
+   }
+   // Butterfly pairs above the fence, clear of all tappable cells.
+   for(const offset of [0,3]){
+     const a=t*.82+offset,x=310+142*Math.sin(a),y=65+11*Math.cos(a*2),z=41+13*Math.sin(a*4);
+     for(const dir of [-1,1])ball(x+dir*5,y,z,7,5,2,offset?'#ffb856':'#fff4c5',0,dir*(.65+.6*Math.sin(t*12)));
+     ball(x,y,z,1.6,4,2,'#483631');
+   }
    for(const r of s.level.rows||[0,1,2,3,4]){
     if(s.guards[r]){
      const y=E.center(r,0).y;
@@ -263,24 +292,53 @@ function create() {
     ball(b.x,b.y,z,9,7,7,b.frost?'#97eeff':b.ember?'#ff672b':'#ffe559');
     ball(b.x-10,b.y,z,5,3,3,'#fff5a8');
    }
-   gl.clearColor(.34,.65,.68,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+   flush(false);
+   c.drawImage(target,0,0,1000,620);
+   return true;
+ }
+ function flush(clear){
+   if(clear)gl.clearColor(0,0,0,0);else gl.clearColor(.34,.65,.68,1);
+   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
    for(const batch of Object.values(batches)){
     gl.bindVertexArray(batch.vao);gl.bindBuffer(gl.ARRAY_BUFFER,batch.storage);
     gl.bufferData(gl.ARRAY_BUFFER,batch.data.subarray(0,batch.used),gl.DYNAMIC_DRAW);
     gl.drawArraysInstanced(gl.TRIANGLES,0,batch.count,batch.used/12);
    }
-   c.drawImage(target,0,0,1000,620);
+ }
+ // Render directly to a square, once per species. Retain the garden's cached
+ // mesh data so opening a deck doesn't force a rebuild or change the camera.
+ const portraits=new Map();
+ function portrait(ctx,type,enemy=false,stage='adult',branch=''){
+   if(gl.isContextLost())return false;
+   const key=[type,enemy,stage,branch].join(':');
+   if(!portraits.has(key)){
+     const sprite=document.createElement('canvas');
+     sprite.width=sprite.height=174;
+     const saved=batches;
+     for(const b of Object.values(saved)){
+       b.last=b.used;b.previous=b.data;b.data=new Float32Array(1024);b.used=0;
+     }
+     const boss=enemy&&type.startsWith('boss');
+     const half=boss?76:stage==='flower'?58:50;
+     const subject={type,stage,branch,x:500,y:335};
+     framing=true;
+     try{if(enemy)bug(subject,0);else plant(subject,0);}finally{framing=false;}
+     const k=174/(half*2);
+     const mid=enemy?(boss?320:327):312;
+     gl.viewport(Math.round(87-500*k),Math.round(87-(620-mid)*k),Math.round(1000*k),Math.round(620*k));
+     flush(true);
+     sprite.getContext('2d').drawImage(target,0,target.height-174,174,174,0,0,174,174);
+     gl.viewport(0,0,target.width,target.height);
+     for(const b of Object.values(saved)){b.data=b.previous;b.previous=null;b.used=b.last}
+     portraits.set(key,sprite);
+   }
+   const {width,height}=ctx.canvas,side=Math.min(width,height);
+   ctx.drawImage(portraits.get(key),(width-side)/2,(height-side)/2,side,side);
    return true;
  }
- function preview(c,s) {
-   const plants=[],enemies=[];
-   for(let row=0;row<5;row++){
-    for(let col=0;col<3;col++)plants.push({...E.center(row,col+1),row,type:['sunbud','seed','twinbud','ember','frost','wall','moonbud'][(row*3+col)%7],stage:col===0?'flower':'adult'});
-    enemies.push({...E.center(row,5+row%3),row,type:['moss','dash','boss','bat','tank'][row]});
-   }
-   return paint(c,{...s,level:{...s.level,rows:[0,1,2,3,4],fog:false},plants,enemies,bullets:[],obstacles:[]},{reduced:true});
- }
- return {paint,preview,project,ground};
+ return {paint,project,ground,portrait};
 }
-root.GardenWorld={create(){try{return create();}catch(err){console.warn('Garden renderer unavailable',err);return null;}}};
+let shared;
+function open(){try{return create();}catch(err){console.warn('Garden renderer unavailable',err);return null;}}
+root.GardenWorld={create:open,get(){if(shared===undefined)shared=open();return shared;}};
 })(globalThis);
