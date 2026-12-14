@@ -28,7 +28,11 @@ function stop(v,at=time()){
 }
 function stopGroup(group){for(const v of [...voices])if(v.group===group)stop(v);}
 function stopAll(){for(const v of [...voices])stop(v);}
-function gateMusic(enabled,force=false){if(musicGate===enabled&&!force)return;musicGate=enabled;const duck=time()<duckUntil?duckDepth:1;param(musicBus?.gain,enabled?.84*prefs.musicVolume*duck:0);param(roomGain?.gain,enabled?.11*duck:0);}
+// Match the quiet plucked strings to the site's score at the default 20%.
+// Leave the master and its limiter last so battles with stacked cues keep headroom.
+const musicLevel=()=>6*Math.sqrt(prefs.musicVolume);
+const effectsLevel=()=>prefs.sound ? 1.65*prefs.soundVolume : 0;
+function gateMusic(enabled,force=false){if(musicGate===enabled&&!force)return;musicGate=enabled;const duck=time()<duckUntil?duckDepth:1;param(musicBus?.gain,enabled ? musicLevel()*duck : 0);param(roomGain?.gain,enabled?.11*duck:0);}
 function duck(seconds,depth=.42){duckUntil=Math.max(duckUntil,time()+seconds);duckDepth=Math.min(duckDepth,depth);duckActive=true;gateMusic(musicGate,true);}
 function onVisibility(){if(root.document?.hidden){gateMusic(false);stopAll();mode='';nextStep=0;stepIndex=0;}}
 function canPlay(group){return !!ctx&&ctx.state==='running'&&!disposed&&!root.document?.hidden&&prefs.volume>0&&(group==='music'?prefs.music&&prefs.musicVolume>0:prefs.sound&&prefs.soundVolume>0);}
@@ -116,7 +120,7 @@ function initialize(){
  ctx=new Constructor();master=ctx.createGain();musicBus=ctx.createGain();soundBus=ctx.createGain();musicFilter=ctx.createBiquadFilter();
  musicFilter.type='lowpass';musicFilter.frequency.value=2200;musicFilter.Q.value=.35;
  layerBuses={};for(const [id,value] of Object.entries({calm:.96,pulse:.12,percussion:.04})){const bus=ctx.createGain();bus.gain.value=value;bus.connect(musicBus);layerBuses[id]=bus;}threat=0;lastThreat=-1;duckUntil=0;duckDepth=1;duckActive=false;
- master.gain.value=prefs.volume;musicBus.gain.value=0;soundBus.gain.value=prefs.sound?.62*prefs.soundVolume:0;musicGate=false;
+ master.gain.value=prefs.volume;musicBus.gain.value=0;soundBus.gain.value=effectsLevel();musicGate=false;
  musicBus.connect(musicFilter);musicFilter.connect(master);soundBus.connect(master);
  if(ctx.createDynamicsCompressor){limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-10;limiter.knee.value=16;limiter.ratio.value=6;limiter.attack.value=.003;limiter.release.value=.13;master.connect(limiter);limiter.connect(ctx.destination);}else master.connect(ctx.destination);
  if(ctx.createDelay){room=ctx.createDelay(.4);room.delayTime.value=.17;roomGain=ctx.createGain();roomGain.gain.value=0;musicFilter.connect(room);room.connect(roomGain);roomGain.connect(master);}
@@ -140,7 +144,7 @@ function set(options={}){
  if(Number.isFinite(options.soundVolume))prefs.soundVolume=clamp(options.soundVolume,0,1);
  if(Number.isFinite(options.musicVolume))prefs.musicVolume=clamp(options.musicVolume,0,1);
  if(!ctx)return;
- param(master.gain,prefs.volume);param(soundBus.gain,prefs.sound?.62*prefs.soundVolume:0);gateMusic(canPlay('music')&&activeState?.status==='playing'&&!root.document?.hidden,true);
+ param(master.gain,prefs.volume);param(soundBus.gain,effectsLevel());gateMusic(canPlay('music')&&activeState?.status==='playing'&&!root.document?.hidden,true);
  if(!prefs.sound||prefs.volume===0||prefs.soundVolume===0)stopGroup('sound');
  if(!prefs.music||prefs.volume===0||prefs.musicVolume===0){stopGroup('music');mode='';nextStep=0;stepIndex=0;}
 }

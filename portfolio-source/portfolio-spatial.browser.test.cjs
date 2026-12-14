@@ -32,7 +32,7 @@ const server=http.createServer((req,res)=>{
      const data=new Float32Array(2048);
      const timer=setInterval(()=>{
        window.mix?.getFloatTimeDomainData(data);
-       if(data.some(v=>Math.abs(v)>.001)){
+       if(data.some(v=>Math.abs(v)>.035)){
          window.firstSound={activated:navigator.userActivation.hasBeenActive};
          clearInterval(timer);
        }
