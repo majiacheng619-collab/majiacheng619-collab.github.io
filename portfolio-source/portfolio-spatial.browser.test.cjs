@@ -12,6 +12,43 @@ const server=http.createServer((req,res)=>{
 (async()=>{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));let browser;
  try{
+ // Verify independent fresh visits with autoplay permitted. An AudioContext
+ // in the running state alone says nothing about audible music on the bus.
+ const origin='http://127.0.0.1:'+server.address().port;
+ browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,args:['--no-sandbox','--disable-webgl','--autoplay-policy=no-user-gesture-required']});
+ for(const path of ['/','/game/']){
+   const p=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block',reducedMotion:'no-preference'});
+   await p.addInitScript(()=>{
+     window.AudioContext=class extends AudioContext{
+       constructor(...args){super(...args);window.mix=this.createAnalyser();}
+       createGain(){
+         const gain=super.createGain();
+         if(!this.bus){this.bus=gain;gain.connect(window.mix);}
+         return gain;
+       }
+     };
+   });
+   await p.goto(origin+path);
+   await p.waitForFunction(()=>{
+     const data=new Float32Array(2048);
+     window.mix?.getFloatTimeDomainData(data);
+     return data.some(v=>Math.abs(v)>.001);
+   });
+   assert.equal(await p.evaluate(()=>navigator.userActivation.hasBeenActive),false,'Music precedes input at '+path);
+   const heading=p.locator(path==='/'?'h1':'.garden-cover h1');
+   assert.match(await heading.evaluate(h=>getComputedStyle(h).fontFamily),/^-apple-system,/);
+   if(path==='/'){
+     const sample=()=>p.locator('.horizon canvas').evaluate(node=>{
+       const target=document.createElement('canvas');target.width=120;target.height=72;
+       const ctx=target.getContext('2d');ctx.drawImage(node,0,0,120,72);
+       return [...ctx.getImageData(0,0,120,72).data];
+     });
+     const before=await sample();await p.waitForTimeout(1100);const after=await sample();
+     assert.ok(after.filter((n,i)=>Math.abs(n-before[i])>8).length>400,'The visible sky changes at rest');
+   }
+   await p.close();
+ }
+ await browser.close();
  browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,headless:true,args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader','--autoplay-policy=document-user-activation-required']});
  const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',serviceWorkers:'block'});
  const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
@@ -35,20 +72,20 @@ const server=http.createServer((req,res)=>{
      }
    };
  });
- const origin='http://127.0.0.1:'+server.address().port;await page.goto(origin);
+ await page.goto(origin);
  const art=page.locator('.profile-plate img');
  await art.evaluate(img=>img.decode());
  assert.equal(await art.count(),1);
  assert.equal(await page.locator('[data-era-hero] button').count(),0);
  assert.equal(await page.evaluate(()=>sound.state),'suspended','Respect restricted autoplay');
- assert.ok(await page.locator('[data-sound-hint]').isVisible());
+ assert.equal(await page.locator('[data-sound-hint]').count(),0,'No manual startup prompt');
  await page.locator('h1').click();
  await page.waitForFunction(()=>{
    const f=new Float32Array(2048);
    window.meter?.getFloatTimeDomainData(f);
    return window.sound?.state==='running'&&f.some(v=>Math.abs(v)>.065);
  });
- assert.ok(await page.locator('[data-sound-hint]').isHidden());
+ assert.equal(await page.evaluate(()=>sound.state),'running');
  await page.waitForTimeout(240);
  const drops=await page.evaluate(()=>window.drops);
  await page.locator('h1').click();

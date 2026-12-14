@@ -28,7 +28,7 @@ function stop(v,at=time()){
 }
 function stopGroup(group){for(const v of [...voices])if(v.group===group)stop(v);}
 function stopAll(){for(const v of [...voices])stop(v);}
-function gateMusic(enabled,force=false){if(musicGate===enabled&&!force)return;musicGate=enabled;const duck=time()<duckUntil?duckDepth:1;param(musicBus?.gain,enabled?.48*prefs.musicVolume*duck:0);param(roomGain?.gain,enabled?.11*duck:0);}
+function gateMusic(enabled,force=false){if(musicGate===enabled&&!force)return;musicGate=enabled;const duck=time()<duckUntil?duckDepth:1;param(musicBus?.gain,enabled?.84*prefs.musicVolume*duck:0);param(roomGain?.gain,enabled?.11*duck:0);}
 function duck(seconds,depth=.42){duckUntil=Math.max(duckUntil,time()+seconds);duckDepth=Math.min(duckDepth,depth);duckActive=true;gateMusic(musicGate,true);}
 function onVisibility(){if(root.document?.hidden){gateMusic(false);stopAll();mode='';nextStep=0;stepIndex=0;}}
 function canPlay(group){return !!ctx&&ctx.state==='running'&&!disposed&&!root.document?.hidden&&prefs.volume>0&&(group==='music'?prefs.music&&prefs.musicVolume>0:prefs.sound&&prefs.soundVolume>0);}
@@ -182,15 +182,15 @@ function mixLayers(state){
  if(Math.abs(threat-lastThreat)>.025){lastThreat=threat;param(layerBuses.calm?.gain,.96-threat*.29,time(),.08);param(layerBuses.pulse?.gain,.12+threat*.85,time(),.08);param(layerBuses.percussion?.gain,.04+threat*.78,time(),.08);}
  if(duckActive&&time()>=duckUntil){duckActive=false;duckDepth=1;gateMusic(musicGate,true);}
 }
-function update(state){
+function update(state,title=false){
  activeState=state||null;if(!ctx)return;
  const status=state?.status||'';
  if(status==='paused'&&lastStatus!=='paused')stopAll();
  lastStatus=status;
- const inactive=!state||state.status!=='playing'||root.document?.hidden;
+ const inactive=!state||(!title&&state.status!=='playing')||root.document?.hidden;
  if(inactive||!canPlay('music')){gateMusic(false);if(mode||[...voices].some(v=>v.group==='music'))stopGroup('music');mode='';nextStep=0;stepIndex=0;return;}
  gateMusic(true);
- sweep();const newWorld=worldOf(state),newMode=stateMode(state);
+ sweep();const newWorld=worldOf(state),newMode=title?'normal':stateMode(state);
  if(mode!==newMode||world!==newWorld){stopGroup('music');world=newWorld;mode=newMode;nextStep=time()+.03;stepIndex=0;lastThreat=-1;if(newMode==='boss')duck(1.9,.4);if(newMode==='flag')duck(3,.43);}
  mixLayers(state);
  if(nextStep<time()-.05)nextStep=time()+.015;

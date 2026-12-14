@@ -4,8 +4,8 @@ ROOT=Path(__file__).resolve().parent/'site'
 from identity import build as build_identity
 ICON, TOUCH_ICON = build_identity(ROOT)
 STYLE_SOURCES = ('glass-dock.css','sprite.css','control-glass.css','water-events.css','portfolio.css')
-SCRIPT_SOURCES = ('interactions.js','glass-dock.js','portfolio-interactions.js','portfolio-studio.js','sprite-brain.js','sprite.js','control-glass.js','editorial-gallery.js','portfolio-material.js','portfolio-score.js')
-css='@layer layout {\n'+'\n'.join((Path(__file__).parent/name).read_text() for name in STYLE_SOURCES[:-1])+'\n}\n'+(Path(__file__).parent/'portfolio.css').read_text()
+SCRIPT_SOURCES = ('interactions.js','glass-dock.js','portfolio-interactions.js','portfolio-studio.js','sprite-brain.js','sprite.js','control-glass.js','editorial-gallery.js','portfolio-material.js','portfolio-score.js','moonlight.js')
+css=(Path(__file__).parent/'system-type.css').read_text()+'@layer layout {\n'+'\n'.join((Path(__file__).parent/name).read_text() for name in STYLE_SOURCES[:-1])+'\n}\n'+(Path(__file__).parent/'portfolio.css').read_text()
 resume_sha=hashlib.sha256((Path(__file__).resolve().parent.parent/'resume.pdf').read_bytes()).hexdigest()
 resume_asset='resume-'+resume_sha[:12]+'.pdf'
 js='\n'.join((Path(__file__).parent/name).read_text() for name in SCRIPT_SOURCES).replace('RESUME_PDF_ASSET',resume_asset)

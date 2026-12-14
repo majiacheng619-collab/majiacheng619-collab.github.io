@@ -4,7 +4,7 @@ import hashlib
 import json
 import re
 
-VERSION = '9.0.0'
+VERSION = '9.1.0'
 
 
 def fingerprint(game):
@@ -24,6 +24,7 @@ def fingerprint(game):
     for alias in runtime:
         if alias.endswith('.css'):
             runtime[alias]='@layer controls {\n'+runtime[alias]+'\n}\n'
+    runtime['presentation.css']+=(Path(__file__).parent/'system-type.css').read_text()
     runtime['presentation.css']+=(Path(__file__).parent/'garden-table.css').read_text()
     field=game/'meadow.webp'
     image='meadow.'+hashlib.sha256(field.read_bytes()).hexdigest()[:12]+'.webp'

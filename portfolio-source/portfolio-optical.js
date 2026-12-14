@@ -181,6 +181,8 @@
   const pulses = new Float32Array([0,0,-1,0,0,-1,0,0,-1,0,0,-1]);
   let pulseIndex = 0;
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+  // A full-height opaque landscape hides this second renderer on the home page.
+  let covered=hero && hero.getBoundingClientRect().bottom>=innerHeight;
   const inactive = () => suspended || document.hidden || opaque();
 
   function showField(visible) {
@@ -202,7 +204,7 @@
   }
 
   function schedule() {
-    if (!frame && ready && !inactive() && (!still() || needsPaint)) {
+    if (!frame && ready && !inactive() && ((!still() && !covered) || needsPaint)) {
       frame = requestAnimationFrame(draw);
     }
   }
@@ -216,7 +218,7 @@
       resume();
       return;
     }
-    if (still() && !needsPaint) return;
+    if ((covered || still()) && !needsPaint) return;
     const pulseActive = contactId !== null || pulses.some((t, i) => i % 3 === 2 && t >= 0 && elapsed - t < 1.2);
     const interval = software ? (pulseActive ? 44 : 83) : pulseActive ? 16 : 30;
     if (last && now - last < interval && !needsPaint) { schedule(); return; }
@@ -359,7 +361,7 @@
   }
 
   document.addEventListener('pointerdown', event => {
-    if (!event.isPrimary || event.button !== 0 || inactive() || still()) return;
+    if (!event.isPrimary || event.button !== 0 || inactive() || covered || still()) return;
     if (event.target.closest?.('a,button,summary,input,select,textarea,video,dialog,[role=dialog],[data-material-surface]')) return;
     position(event);
     clearContact();
@@ -375,7 +377,7 @@
     }
   }, {passive: true});
   document.addEventListener('pointermove', event => {
-    if (!event.isPrimary || inactive() || still()) return;
+    if (!event.isPrimary || inactive() || covered || still()) return;
     if (contactId === null) {
       if (event.pointerType === 'mouse') position(event);
       return;
@@ -410,16 +412,21 @@
   }, {passive: true});
   addEventListener('pointercancel', event => { if (contactId === event.pointerId) clearContact(); }, {passive: true});
   addEventListener('blur', clearContact);
+  function checkCover(){
+    const next=hero && hero.getBoundingClientRect().bottom>=innerHeight;
+    if(covered!==next){covered=next;needsPaint=true;resume();}
+  }
   addEventListener('scroll', () => {
     clearContact();
     if (!hero) return;
+    checkCover();
     edgeDirty = true;
     if (still()) needsPaint = true;
     schedule();
   }, {passive: true});
-  addEventListener('resize', () => { sizeField(); schedule(); }, {passive: true});
+  addEventListener('resize', () => { checkCover(); sizeField(); schedule(); }, {passive: true});
   if (hero && 'ResizeObserver' in window) {
-    new ResizeObserver(() => { edgeDirty = needsPaint = true; schedule(); }).observe(hero);
+    new ResizeObserver(() => { checkCover(); edgeDirty = needsPaint = true; schedule(); }).observe(hero);
   }
   document.addEventListener('visibilitychange', resume);
   addEventListener('pagehide', event => {

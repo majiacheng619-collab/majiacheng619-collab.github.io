@@ -25,8 +25,8 @@ function draw(day) {
  }
  if(!day){
   const mx=1292,my=367,sea=722;
-  rect(0,0,w,h,vert(0,sea,'#050d24','#112763','#28518b','#766898','#f9aca0'));
-  rect(0,0,w,h,glow(mx,my+210,810,'#ffd6a7ac','#b6b3f45a','#819bff22','#6d8dfa00'));
+  rect(0,0,w,h,vert(0,sea,'#030a20','#09194a','#1c4382','#6d69a0','#ffafa9'));
+  rect(0,0,w,h,glow(mx,my+210,810,'#ffd6a7a0','#a2a1e14c','#709cff18','#6d8dfa00'));
   for(let i=0;i<2450;i++){
    const a=r()*w,b=r()*610,z=r()**6*1.7+.22;
    c.globalAlpha=r()*.75*(1-b/760);disc(a,b,z,z,'#fcf3d8');
@@ -76,17 +76,7 @@ function draw(day) {
    for(let x=a-k*.94;x<a+k*.94;x+=3+r()*8)pine(x,y(x)+8,Math.max(0,(1-((x-a)/k)**2))*(.23+r()**2*1.78));
    disc(a,b,k,36,'#08192e');disc(a,b-20,k*.86,32,'#08192e')
   }
-  // A late crossing, two lanterns, and the broken reflection of the sail.
-  at(1256,817,1.28,0,()=>{
-   path('M-51 -10 Q-6 -1 56 -13 L39 -1 Q7 6 -36 1Z','#0c1b38');
-   path('M-7 -4L-7 -115M-40 -11L-5 -106L42 -13',null,'#102747',1.4);
-   path('M-5 -108Q13 -69 40 -23L-5 -15Z',vert(-110,-15,'#fff5c5','#d68764','#563957'),'#432c48',1);
-   path('M-10 -91L-36 -20L-10 -17Z','#412f54');
-   path('M-7 -114q-10 -5 -25 5l10 2 15 -3','#e87551');
-   for(let i=0;i<28;i++)disc(4+r()*12,i*2+5,r()*35,.85,i%2?'#19213b92':'#f79d6744');
-   disc(-23,-11,19,19,glow(-23,-11,19,'#ffce61','#fa6e2200'));disc(-23,-11,3,3,'#fffcbb')
-  });
-  for(let i=0;i<8;i++)at(950+i*32,401+s(i*.94)*31-i*7,.42+r()*.7,-.2+r()*.35,()=>path('M-15 -6Q-4 -5 0 0 Q7 -9 16 -8 Q7 -5 1 4Z','#212e54'));
+  // The flock, sail and their reflections are painted in moonlight.js.
   rect(0,0,w,h,colors(c.createLinearGradient(0,0,1200,0),['#040d1b99','#08172b85','#0c16382b','#09192d00']));
  } else {
   rect(0,0,w,h,vert(0,735,'#39accf','#79d8e9','#e2f6dc','#ffe6a9'));
@@ -97,11 +87,11 @@ function draw(day) {
   }
   for(let j=0;j<3;j++)ridge(x=>400+j*86+118*s(x/210+j*16)+noise(x/370)*16,vert(260,694,...[['#69bba9','#d7edb7'],['#5daa80','#bbe58c'],['#6bba51','#b1e759']][j]));
   // White timber mill above the flower field.
-  at(475,436,1.18,0,()=>{
+  at(234,407,.91,0,()=>{
    path('M-45 110L-26 -51L26 -51L45 110Z',vert(-30,100,'#ffdf9f','#fff9d6','#e2a251'));
    path('M-42 -37Q0 -120 42 -37Z','#c55533');
    for(const i of [-1,1])rect(i*17-6,24,12,23,'#563730');
-   for(let j=0;j<4;j++)at(0,-44,1,j*Math.PI/2+.6,()=>{rect(-3,-126,6,125,'#704031');rect(0,-125,22,95,'#fff6c8');for(let a=0;a<5;a++)rect(0,-125+a*20,22,3,'#ded096')});
+   // The title draws the four sails at the axle, in scene coordinates.
    disc(0,-44,11,11,'#994c2b')
   });
   for(let i=0;i<180;i++){

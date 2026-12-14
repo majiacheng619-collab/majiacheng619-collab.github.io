@@ -60,7 +60,6 @@
   }
   // A dry attack followed by a pitched droplet stays audible on phone speakers.
   // The short, quieter second partial shares the score's filtered delay.
-  const hint=document.querySelector('[data-sound-hint]');
   let announced=false,lastCue=-Infinity;
   function cue(kind){
     if(audio?.state!=='running'||leaving||document.hidden)return;
@@ -75,14 +74,13 @@
   function sync(){
     clearInterval(timer);
     if(!audio)return;
-    if(hint)hint.hidden=audio.state==='running'||leaving||document.hidden;
     if(audio.state!=='running')return;
     if(document.hidden||leaving){audio.suspend().catch(()=>{});return;}
     output.gain.setTargetAtTime(1.48,audio.currentTime,.014);
-    if(!announced){announced=true;cue('open');}
+    if(!announced){announced=true;if(step===0)cue('open');}
     schedule();timer=setInterval(schedule,220);
   }
-  function start(gesture=false){
+  function start(){
     if(document.hidden||leaving||audio?.state==='running')return;
     if(!audio){
       try {audio=new Audio({latencyHint:'interactive'});} catch {return;}
@@ -97,13 +95,15 @@
       audio.addEventListener('statechange',sync);
       sync();
     }
-    // Some WebKit versions require resume() inside touchend itself.
-    if(audio.state!=='running'&&(gesture||announced))audio.resume().catch(()=>{});
+    // Request audible playback on page entry, including before any gesture.
+    // Restricted browsers may leave the request pending. Retry synchronously
+    // inside trusted events, reusing this exact graph and scheduler.
+    if(audio.state!=='running')audio.resume().catch(()=>{});
   }
   function engage(e){
     if(!e.isTrusted||e.metaKey||e.ctrlKey||e.altKey||e.repeat||e.button>0)return;
     if(e.type==='pointerdown'&&e.pointerType!=='mouse')return;
-    start(true);
+    start();
     if(!announced||!e.target.closest)return;
     // Mouse presses already sound on pointerdown. Ignore the follow-up click.
     if(e.type==='pointerup'&&e.pointerType==='mouse'||e.type==='click'&&e.detail>0)return;
@@ -135,14 +135,14 @@
       try {sessionStorage.setItem(key,String(Math.ceil(step/8)%16));} catch {}
     }
   });
-  addEventListener('pageshow',event=>{
+  addEventListener('pageshow',()=>{
     leaving=false;
-    if(event.persisted)start();
+    start();
   });
   try {
     const bar=sessionStorage.getItem(key);
     if(bar!==null&&/^(?:[0-9]|1[0-5])$/.test(bar))step=Number(bar)*8;
   } catch {}
-  // Let the browser decide whether playback may begin before the first tap.
+  document.addEventListener('prerenderingchange',start,{once:true});
   start();
 })();

@@ -55,7 +55,7 @@ def build_home(img, cta, poster_preview):
     return f'''
 <div class="premium-home studio-home">
 <section class="premium-hero studio-hero era-hero" aria-labelledby="identity-title" data-era-hero data-dock-tone="dark">
- <div class="night-sky" aria-hidden="true"><i></i><i></i><i></i></div>
+ <div class="night-sky" aria-hidden="true"><div class="horizon"><canvas></canvas></div></div>
  <div class="era-masthead premium-shell">
   <span class="folio-brand"><span class="night-emblem" aria-hidden="true">✦</span> 个人作品集</span>
   <span class="folio-date">南昌　·　2026</span>
@@ -70,7 +70,6 @@ def build_home(img, cta, poster_preview):
    <p class="hero-positioning">用户运营<span> / </span>内容策划<span> / </span>游戏设计</p>
    <p class="hero-story">{COACHING}<br>{GAME_ROLE}<a class="game-ink" href="game/index.html">{GAME_TITLE}</a>。</p>
    <div class="actions hero-actions">{works}{cta('experience/index.html','查看经历',True)}{resume}</div>
-   <div class="score-note"><span data-sound-hint hidden>♪ 轻触页面，听见配乐</span></div>
   </div>
 
  </div>

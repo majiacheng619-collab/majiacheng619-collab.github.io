@@ -3,7 +3,7 @@
   --sprite-ink:#171a20; --sprite-muted:#5b616c; --sprite-blue:#0069d9;
   --sprite-line:#ffffffb8; --sprite-radius:35px;
   position:fixed; z-index:220; right:22px; bottom:calc(110px + env(safe-area-inset-bottom,0px));
-  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC",sans-serif;
+  font-family:var(--system-text);
   color:var(--sprite-ink); isolation:isolate;
 }
 .sprite *, .sprite *::before, .sprite *::after { box-sizing:border-box; }
