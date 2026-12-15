@@ -6,7 +6,11 @@ const panel = $('panel');
 const fmt = (n) => n.toLocaleString('en-US');
 const short = (n) => (n < 10000 ? fmt(n) : (n / 10000).toFixed(1) + '万');
 const icon = (i) => '<i aria-hidden="true" class="icon i' + i + '"></i>';
-const hero = (i) => '<i aria-hidden="true" class="sprite h' + i + '"></i>';
+const hero = (i, stars = s.voyage.stars[i]) =>
+  '<i aria-hidden="true" class="sprite ' + (stars ? 'stars ' : '') + 'h' + i + '"></i>';
+const crewName = (i) => (s.voyage.stars[i] ? Voyage.costumeNames[i] : T.crew[i][0]);
+const castText = (value) =>
+  T.crew.reduce((text, [name], id) => text.replaceAll(name, crewName(id)), value);
 const sea = (i) => '<i aria-hidden="true" class="sprite sea h' + i + '"></i>';
 const svg = (path) =>
   '<svg viewBox="0 0 32 32" aria-hidden="true">' +
@@ -41,7 +45,7 @@ function load() {
   }
   return T.newGame();
 }
-let s = load();
+let s = Voyage.restore(load());
 function save() {
   try {
     localStorage.setItem(SAVE, JSON.stringify(s));
@@ -244,6 +248,7 @@ window.addEventListener('pointercancel', release);
 window.addEventListener('resize', camera);
 function renderHud() {
   $('nickname').textContent = s.name;
+  document.querySelector('.portrait .sprite').classList.toggle('stars', s.voyage.stars[0]);
   $('lv').textContent = 'Lv.' + T.playerLevel(s);
   $('power').textContent = '战力 ' + fmt(T.power(s));
   $('xp').style.width = (s.exp % 100) + '%';
@@ -269,7 +274,7 @@ function renderHud() {
     '<strong>' +
     (q ? (ready ? '领取奖励' : '主线任务') : '无尽潮汐') +
     '</strong><span>' +
-    (q ? q[0] : '挑战第 ' + (s.best + 1) + ' 浪') +
+    (q ? castText(q[0]) : '挑战第 ' + (s.best + 1) + ' 浪') +
     '</span>' +
     right;
   $('mission').classList.toggle('ready', !!ready);
@@ -402,7 +407,7 @@ function housePage(i) {
       ) +
       row(
         worker === -1 ? icon(4) : hero(worker),
-        '驻守 · ' + (worker === -1 ? '空闲' : T.crew[worker][0]),
+        '驻守 · ' + (worker === -1 ? '空闲' : crewName(worker)),
         '产量提高 ' + (worker === -1 ? '至少 50%' : 50 + 5 * (s.training[worker] - 1) + '%'),
         btn('staff ' + i, '安排', 'light'),
       );
@@ -444,7 +449,7 @@ function staffPage(i) {
             .map((id) =>
               row(
                 hero(id),
-                T.crew[id][0] + ' · Lv.' + s.training[id],
+                crewName(id) + ' · Lv.' + s.training[id],
                 job(id) + '　产量 +' + (50 + 5 * (s.training[id] - 1)) + '%',
                 s.assigned[i] === id
                   ? btn('assign ' + i + ' -1', '撤回', 'light')
@@ -453,7 +458,7 @@ function staffPage(i) {
             )
             .join('')
         : banner(hero(3)) +
-          '<p>伙伴都在船上。通关第 2 岛救出火尾，即可安排驻守。</p>' +
+          '<p>伙伴都在船上。通关第 2 岛救出瞭望手，即可安排驻守。</p>' +
           btn('sail', '前往出航')),
   ];
 }
@@ -468,7 +473,7 @@ function formation(action = 'hero', pick) {
             '<b>' +
             T.roles[j] +
             ' · ' +
-            T.crew[id][0] +
+            crewName(id) +
             '</b><small>Lv.' +
             s.training[id] +
             '</small>',
@@ -495,7 +500,7 @@ function teamPage() {
             'hero ' + id,
             hero(id) +
               '<strong>' +
-              name +
+              crewName(id) +
               ' · ' +
               role +
               '</strong><small>' +
@@ -507,6 +512,7 @@ function teamPage() {
         )
         .join('') +
       '</div>' +
+      actions(btn('wardrobe', '星海装扮', 'light'), btn('presets', '编队预设', 'light')) +
       actions(btn('lineup', '调整站位', 'aqua'), btn('sail', icon(6) + '出航')),
   ];
 }
@@ -514,7 +520,7 @@ function lineupPage(pick) {
   return [
     '调整站位',
     '<p>' +
-      (pick == null ? '先选伙伴，再选目标位置。' : '将 ' + T.crew[pick][0] + ' 调至哪个位置？') +
+      (pick == null ? '先选伙伴，再选目标位置。' : '将 ' + crewName(pick) + ' 调至哪个位置？') +
       '</p>' +
       formation('swap', pick) +
       '<div class="cards">' +
@@ -523,14 +529,15 @@ function lineupPage(pick) {
           l
             ? btn(
                 'lineup ' + id,
-                hero(id) + T.crew[id][0] + '<small>' + job(id) + '</small>',
+                hero(id) + crewName(id) + '<small>' + job(id) + '</small>',
                 'card' + (id === pick ? ' taken' : ''),
               )
             : '',
         )
         .join('') +
       '</div>' +
-      '<p>调入已驻守的伙伴会解除驻守。</p>',
+      '<p>调入已驻守的伙伴会解除驻守。</p>' +
+      btn('presets', '编队预设', 'light'),
   ];
 }
 function heroPage(id) {
@@ -546,10 +553,15 @@ function heroPage(id) {
     (lv ? job(id) : '待救援') +
     '</span></div>';
   return [
-    name + ' · ' + role,
+    crewName(id) + ' · ' + role,
     banner(hero(id)) +
       badges +
       card(skill) +
+      btn(
+        'style ' + id + ' ' + Number(!s.voyage.stars[id]),
+        '切换为' + (s.voyage.stars[id] ? name : Voyage.costumeNames[id]),
+        'fitting',
+      ) +
       (!lv
         ? '<p>通关第 ' +
           T.rescue[id] +
@@ -668,7 +680,7 @@ function mailPage() {
     '船长信箱',
     banner(icon(12), true) +
       '<h2>欢迎来到狂疯水世界</h2>' +
-      '<p>船长，我们在猫爪群岛等你！先升级船长室，收好屋顶气泡里的物资，再带上栗子和薄荷一起出海。别忘了打捞海里的宝箱和漂流瓶。</p>' +
+      '<p>船长，我们在猫爪群岛等你！先升级船长室，收好屋顶气泡里的物资，再带上舵手和医生一起出海。别忘了打捞海里的宝箱和漂流瓶。</p>' +
       card(money(letterGift)) +
       btn('accept', s.mail ? '领取见面礼' : '已领取', 'gold', !s.mail),
   ];
@@ -679,7 +691,7 @@ function questsPage() {
       done = T.done(s, q);
     return row(
       '',
-      q[0] + '　' + Math.min(q[1](s), q[2]) + '/' + q[2],
+      castText(q[0]) + '　' + Math.min(q[1](s), q[2]) + '/' + q[2],
       money(q[4]),
       btn(
         done ? 'claim ' + i : q[3],
@@ -699,7 +711,7 @@ function questsPage() {
 }
 const events = [
   [
-    '海獭的求助',
+    '海上的求助',
     '一艘小船搁浅了，栗子想去帮忙。',
     '送去木材',
     [120],
@@ -732,7 +744,7 @@ function bottlePage() {
     title,
     banner(sea(4), true) +
       '<p>' +
-      desc +
+      castText(desc) +
       '</p>' +
       card(money(r, '+') + actions(btn('choose 1', a + money(cost)))) +
       card(money(r2, '+') + actions(btn('choose 0', b, 'aqua'))),
@@ -777,7 +789,10 @@ function settingsPage() {
       '</p>' +
       actions(btn('export', '导出存档', 'light'), btn('import', '导入存档', 'light')) +
       '<input id="file" type="file" accept=".json,application/json" hidden>' +
-      actions(btn('help', '玩法说明')),
+      actions(btn('help', '玩法说明')) +
+      (location.pathname.startsWith('/water-world/')
+        ? '<a class="home-link" href="../">返回马嘉程的主页</a>'
+        : ''),
   ];
 }
 function helpPage() {
@@ -794,9 +809,217 @@ function helpPage() {
         '出航战术',
         '留意海怪的目标位置。用破浪蓄能，敌方强击时结阵，攒够 3 点潮能发动连击。每次出航伙伴都会恢复生命。',
       ) +
+      row(icon(4), '星海装扮', '每个职业有两种形象。换装不会改变技能、等级和战斗数值。') +
+      row(
+        icon(14),
+        '出航推演',
+        '试算已解锁阵容的自动战斗结果。演练时可以回退，不消耗淡水，也不会获得战利品。',
+      ) +
       row(icon(8), '探索海面', '海上宝箱每 2 分钟、漂流瓶每 3 分钟重新出现。放大后可以拖动画面。') +
       row(icon(3), '补充物资', '资源不足时，可在集市用钻石兑换，或交换鲜鱼、木材和淡水。'),
   ];
+}
+
+function wardrobePage() {
+  const stars = s.voyage.stars;
+  return [
+    '星海装扮',
+    '<p>点选形象即可更换。同一职业共享训练等级和技能。</p>' +
+      '<div class="costumes">' +
+      T.crew
+        .map(
+          ([name, role], i) =>
+            '<div><b>' +
+            role +
+            '</b>' +
+            btn('style ' + i + ' 0', hero(i, false) + name, 'look' + (!stars[i] ? ' chosen' : '')) +
+            btn(
+              'style ' + i + ' 1',
+              hero(i, true) + Voyage.costumeNames[i],
+              'look' + (stars[i] ? ' chosen' : ''),
+            ) +
+            '</div>',
+        )
+        .join('') +
+      '</div>' +
+      actions(btn('setStyle 0', '原班伙伴', 'light'), btn('setStyle 1', '全队换装', 'aqua')),
+  ];
+}
+const hull = (id) => (id === -1 ? '未安装' : T.fittings[id][0]);
+const ribbon = (team) =>
+  '<div class="ribbon">' +
+  team
+    .map(
+      (id, i) =>
+        '<span>' + hero(id) + '<b>' + crewName(id) + '</b><small>' + T.roles[i] + '</small></span>',
+    )
+    .join('') +
+  '</div>';
+function presetsPage() {
+  return [
+    '编队预设',
+    '<p>保存出航站位、船坞配件和家园驻守。切换预设不会消耗物资。</p>' +
+      s.voyage.slots
+        .map((plan, i) =>
+          card(
+            '<h3>预设 ' +
+              (i + 1) +
+              (plan ? ' · ' + hull(plan.fitting) : ' · 空位') +
+              '</h3>' +
+              (plan
+                ? ribbon(plan.team) +
+                  '<small>驻守　' +
+                  plan.assigned
+                    .map((id, k) => T.res[k] + ' ' + (id === -1 ? '空闲' : crewName(id)))
+                    .join('　') +
+                  '</small>'
+                : '') +
+              actions(
+                btn(
+                  plan ? 'confirmSlot ' + i : 'saveSlot ' + i,
+                  plan ? '覆盖预设' : '存入当前编队',
+                  'light',
+                ),
+                plan ? btn('useSlot ' + i, '使用预设', 'aqua') : '',
+              ),
+          ),
+        )
+        .join(''),
+  ];
+}
+function confirmSlotPage(i) {
+  return [
+    '覆盖预设 ' + (i + 1),
+    '<p>用当前阵容替换这个预设吗？</p>' +
+      ribbon(s.team) +
+      actions(btn('back', '取消', 'light'), btn('saveSlot ' + i, '确认保存')),
+  ];
+}
+
+let comparison,
+  trial = null,
+  journal = [],
+  snapshots = [],
+  summary;
+const fight = () => (trial || s).fight;
+function planPage(n, goal = 0) {
+  comparison = Voyage.recommend(s, n);
+  const p = comparison.best[goal],
+    now = comparison.current;
+  const fromHome = p.plan.team.filter((id) => s.assigned.includes(id)).map(crewName);
+  const outcome = (a) =>
+    a.win
+      ? a.moves.length + ' 回合胜利 · ' + a.survivors + ' 人在场 · 生命 ' + a.life + '%'
+      : '未获胜 · 敌方剩余 ' + fmt(a.remaining);
+  const sequence = p.moves
+    .map((a, k) => '<span class="act-' + a + '">' + (k + 1) + ' ' + Voyage.tactics[a] + '</span>')
+    .join('');
+  return [
+    '战术推演',
+    '<h2>' +
+      T.routeName(n) +
+      '</h2>' +
+      '<p>当前阵容　' +
+      outcome(now) +
+      '</p>' +
+      '<div class="plan-tabs">' +
+      Voyage.goals
+        .map((g, i) => btn('plan ' + n + ' ' + i, g, goal === i ? 'aqua' : 'light'))
+        .join('') +
+      '</div>' +
+      card(
+        '<b>配件 · ' +
+          hull(p.plan.fitting) +
+          '</b>' +
+          ribbon(p.plan.team) +
+          '<h3>' +
+          outcome(p) +
+          '</h3>' +
+          (p.win ? money(p.reward) : '<p>自动战斗未能获胜，可以尝试手动演练。</p>') +
+          '<div class="sequence">' +
+          sequence +
+          '</div>',
+      ) +
+      '<small>按自动战斗规则试算了 ' +
+      comparison.count +
+      ' 种阵容与配件组合。手动操作可能改变结果。</small>' +
+      (fromHome.length ? '<p>采用后，' + fromHome.join('、') + ' 将离开驻守岗位。</p>' : '') +
+      actions(
+        btn('practice ' + n + ' ' + goal, '试用阵容', 'aqua'),
+        btn('usePlan ' + goal, '采用并返回'),
+      ),
+  ];
+}
+function openPractice(n, goal) {
+  const chosen = goal == null ? Voyage.capture(s) : comparison.best[goal].plan;
+  trial = Voyage.rehearsal(s, n, chosen);
+  if (!trial) return;
+  snapshots = [];
+  journal = [];
+  go('battle');
+}
+function battleReport() {
+  const rows = journal
+    .map(
+      (row) =>
+        '<tr><th scope="row">' +
+        row.round +
+        '</th><td>' +
+        Voyage.tactics[row.move] +
+        (row.heavy ? ' ◆' : '') +
+        '</td><td>' +
+        row.hit +
+        '</td><td>' +
+        row.remaining +
+        '</td><td>' +
+        row.charge +
+        '</td></tr>',
+    )
+    .join('');
+  return (
+    '<h3>第 ' +
+    summary.round +
+    ' 回合结束 · ' +
+    summary.alive +
+    ' 位伙伴在场</h3>' +
+    '<details class="battle-log" ' +
+    (trial ? 'open' : '') +
+    '><summary>逐回合战报</summary>' +
+    '<table><thead><tr><th>回合</th><th>战术</th><th>伤害</th><th>敌方生命</th><th>潮能</th></tr></thead><tbody>' +
+    rows +
+    '</tbody></table>' +
+    '<small>◆ 表示敌方准备强击。' +
+    (journal[0]?.round > 1 ? '战报从本次恢复进度的回合开始。' : '') +
+    '</small></details>'
+  );
+}
+function trialEnd() {
+  return [
+    result.win ? '演练成功' : '演练结束',
+    ribbon(trial.team) +
+      '<p>' +
+      T.routeName(result.n) +
+      ' · 不消耗淡水，不计入通关和奖励。</p>' +
+      battleReport() +
+      actions(
+        btn('undo', '回退一轮', 'light'),
+        btn('back', '结束演练', 'aqua'),
+        btn('again', '再练一次'),
+      ),
+  ];
+}
+function leavePractice() {
+  stopAuto();
+  trial = null;
+  journal = [];
+  snapshots = [];
+}
+function repeatPractice() {
+  const n = result.n;
+  trial = Voyage.rehearsal(s, n, Voyage.capture(trial));
+  snapshots = [];
+  journal = [];
+  go('battle', true);
 }
 
 const nextStage = () => s.cleared + 1 + s.best;
@@ -809,7 +1032,11 @@ function mapPage() {
         cleared = n <= s.cleared;
       return btn(
         'sail ' + n,
-        sea(5) +
+        '<i aria-hidden="true" class="sprite atlas" style="--x:' +
+          ((i % 4) * 100) / 3 +
+          '%;--y:' +
+          Math.floor(i / 4) * 50 +
+          '%"></i>' +
           '<b>' +
           name +
           '</b><small>' +
@@ -834,7 +1061,7 @@ function mapPage() {
       '/12</span><span>灯塔 Lv.' +
       s.level[4] +
       '</span></div>' +
-      '<div class="route">' +
+      '<div class="route"><svg class="route-line" viewBox="0 0 300 400" preserveAspectRatio="none" aria-hidden="true"><path d="M50 36H230Q280 36 280 86T230 136H70Q20 136 20 186T70 236H230Q280 236 280 286T230 336H50"/></svg>' +
       islands +
       '</div>' +
       (s.cleared === 12
@@ -882,14 +1109,17 @@ function sailPage(n = nextStage()) {
       fmt(T.power(s)) +
       '</h3>' +
       formation() +
-      btn('dockyard', '船坞改装 · ' + fittingName() + ' ›', 'fitting') +
+      '<div class="launch-links">' +
+      btn('dockyard', '改装 · ' + fittingName(), 'fitting') +
+      (ready
+        ? btn('plan ' + n, '战术推演', 'fitting') + btn('practice ' + n, '免费演练', 'fitting')
+        : '') +
+      '</div>' +
       card(
         (n <= s.cleared ? '重游奖励' : '首胜奖励') +
           '　' +
           money(T.prize(s, n)) +
-          (recruit !== -1 && !s.training[recruit]
-            ? '<p>救援伙伴 · ' + T.crew[recruit][0] + '</p>'
-            : ''),
+          (recruit !== -1 && !s.training[recruit] ? '<p>救援伙伴 · ' + crewName(recruit) + '</p>' : ''),
       ) +
       actions(btn('map', '海图', 'light'), ready ? btn('lineup', '布阵', 'aqua') : '', launch),
   ];
@@ -903,7 +1133,7 @@ const hpBar = (hp, max) =>
   max +
   '</b></span>';
 function battlePage() {
-  const f = s.fight,
+  const f = fight(),
     p = T.intent(f),
     e = f.enemy;
   const enemy =
@@ -923,7 +1153,7 @@ function battlePage() {
         '<strong>' +
         T.roles[j] +
         ' · ' +
-        T.crew[h.id][0] +
+        crewName(h.id) +
         '</strong>' +
         hpBar(h.hp, h.max) +
         '</div>',
@@ -939,7 +1169,7 @@ function battlePage() {
     p.damage +
     '</span>';
   return [
-    T.routeName(f.n) + ' · 第 ' + f.round + ' 回合',
+    (trial ? '演练 · ' : '') + T.routeName(f.n) + ' · 第 ' + f.round + ' 回合',
     '<div class="arena"><div class="opponent">' +
       enemy +
       intent +
@@ -952,6 +1182,8 @@ function battlePage() {
       '<div class="energy">潮能 ' +
       [1, 2, 3, 4, 5].map((k) => '<i class="' + (k <= f.charge ? 'lit' : '') + '"></i>').join('') +
       btn('auto', auto ? '停止自动' : '自动战斗', 'auto') +
+      btn('speed', s.voyage.speed + '×', 'speed') +
+      (trial ? btn('undo', '回退', 'speed', !snapshots.length) : '') +
       '</div>' +
       '<div class="moves">' +
       btn(
@@ -969,20 +1201,23 @@ let result = null,
   autoTimer;
 function resultPage() {
   const r = result;
+  if (trial) return trialEnd();
   if (!r.win)
     return [
       '暂时撤退',
       banner(hero(1)) +
-        '<h2>伙伴们已安全返航</h2><p>把栗子换到前排，强击时使用结阵。训练伙伴也能提升生命和攻击。</p>' +
+        '<h2>伙伴们已安全返航</h2><p>把舵手调到海怪优先攻击的位置，强击时使用结阵。训练伙伴也能提升生命和攻击。</p>' +
+        battleReport() +
         actions(btn('team', '训练伙伴', 'aqua'), btn('sail ' + r.n, '再次挑战')),
     ];
   return [
     '探索成功',
     banner(r.recruited === -1 ? icon(9) : hero(r.recruited)) +
       '<h2>' +
-      (r.recruited === -1 ? T.routeName(r.n) + ' · 胜利' : T.crew[r.recruited][0] + ' 加入了船队！') +
+      (r.recruited === -1 ? T.routeName(r.n) + ' · 胜利' : crewName(r.recruited) + ' 加入了船队！') +
       '</h2>' +
       card(money(r.reward, '+')) +
+      battleReport() +
       (r.n === 12 ? '<p>猫爪群岛全部点亮！无尽潮汐已开启。</p>' : '') +
       actions(
         btn('close', '返回家园', 'light'),
@@ -1003,6 +1238,10 @@ let trail = [],
   current = '',
   imported;
 const pages = {
+  wardrobe: wardrobePage,
+  presets: presetsPage,
+  confirmSlot: confirmSlotPage,
+  plan: planPage,
   dockyard: yardPage,
   build: buildPage,
   house: housePage,
@@ -1039,7 +1278,7 @@ function go(route, replace = false) {
   const [name, ...args] = route.split(' ');
   const same = route === current,
     scroll = same ? panel.querySelector('.content')?.scrollTop : 0;
-  if (!replace && current && !same) trail.push(current);
+  if (!replace && current && current !== 'result' && !same) trail.push(current);
   if (name !== 'battle') stopAuto();
   current = route;
   const [title, html] = pages[name](...args.map(Number));
@@ -1055,20 +1294,30 @@ function go(route, replace = false) {
     html +
     '</section></div>';
   if (name === 'profile') $('rename').value = s.name;
-  panel.querySelector('.close').setAttribute('aria-label', name === 'battle' ? '撤退' : '关闭');
+  panel
+    .querySelector('.close')
+    .setAttribute('aria-label', trial ? '结束演练' : name === 'battle' ? '撤退' : '关闭');
   panel.querySelector('.back')?.setAttribute('aria-label', '返回');
+  panel
+    .querySelector('.speed')
+    ?.setAttribute('aria-label', '切换自动战斗速度，当前 ' + s.voyage.speed + ' 倍');
+  panel.querySelectorAll('.look, .plan-tabs button').forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.matches('.chosen, .aqua')));
+  });
   if (!panel.open) panel.showModal();
   if (scroll) panel.querySelector('.content').scrollTop = scroll;
   if (auto)
     autoTimer = setTimeout(() => {
-      if (auto && s.fight && !document.hidden) autoPlay();
-    }, 1000);
+      if (auto && fight() && !document.hidden) autoPlay();
+    }, 1000 / s.voyage.speed);
 }
 function back() {
+  if (trial) leavePractice();
   if (trail.length) go(trail.pop(), true);
   else closePanel();
 }
 function closePanel() {
+  if (trial) return back();
   if (s.fight) {
     if (current === 'retreatAsk') back();
     else go('retreatAsk');
@@ -1080,17 +1329,21 @@ function closePanel() {
   panel.close();
 }
 function autoPlay() {
-  const f = s.fight;
-  resolve(T.intent(f).heavy ? 'guard' : f.charge >= 3 ? 'burst' : 'wave');
+  resolve(Voyage.autoMove(fight()));
 }
 function resolve(move) {
   clearTimeout(autoTimer);
-  const r = T.turn(s, move);
-  if (!r) return;
-  update();
+  const before = trial ? structuredClone(trial) : null;
+  const step = Voyage.play(trial || s, move);
+  if (!step) return;
+  const { result: r, log } = step;
+  journal.push(log);
+  if (trial) snapshots.push(before);
+  else update();
   if (r.win != null) {
     result = r;
-    trail = [];
+    summary = { round: log.round, alive: log.hp.filter(Boolean).length };
+    if (!trial) trail = [];
     go('result', true);
     if (r.win) chime();
     else if (s.sound) note(180, 0.45);
@@ -1111,14 +1364,12 @@ function resolve(move) {
         ],
         { duration: 370 },
       );
-    panel
-      .querySelectorAll('.mate:not(.out) .sprite')
-      .forEach((item, i) =>
-        item.animate([{ translate: '0 0' }, { translate: '0 -10px' }, { translate: '0 0' }], {
-          duration: 250,
-          delay: i * 45,
-        }),
-      );
+    panel.querySelectorAll('.mate:not(.out) .sprite').forEach((item, i) =>
+      item.animate([{ translate: '0 0' }, { translate: '0 -10px' }, { translate: '0 0' }], {
+        duration: 250,
+        delay: i * 45,
+      }),
+    );
   }
 }
 
@@ -1242,7 +1493,7 @@ function doAction(route) {
   T.tick(s);
   if (Object.hasOwn(pages, name)) {
     if (name === 'bottle' && s.bottle > Date.now()) return;
-    if (name === 'lineup' && current.startsWith('lineup')) go(route, true);
+    if (['lineup', 'plan'].includes(name) && current.split(' ')[0] === name) go(route, true);
     else go(route);
     return;
   }
@@ -1289,8 +1540,9 @@ function doAction(route) {
       return $('file').click();
     case 'importYes':
       if (!imported) return;
-      s = imported;
+      s = Voyage.restore(imported);
       imported = null;
+      journal = [];
       T.tick(s);
       update();
       trail = [];
@@ -1324,7 +1576,7 @@ function doAction(route) {
       if (!T.train(s, i)) return more([0, T.food(s, i)]);
       refresh();
       chime();
-      toast(T.crew[i][0] + ' 升至 Lv.' + s.training[i]);
+      toast(crewName(i) + ' 升至 Lv.' + s.training[i]);
       break;
     case 'assign':
       if (T.assign(s, j, i)) {
@@ -1396,7 +1648,59 @@ function doAction(route) {
       update();
       break;
     }
+    case 'style':
+      s.voyage.stars[i] = !!j;
+      if (i === 0 && ['奶糖船长', '金柚船长'].includes(s.name)) s.name = crewName(0) + '船长';
+      refresh();
+      break;
+    case 'setStyle':
+      s.voyage.stars.fill(!!i);
+      if (['奶糖船长', '金柚船长'].includes(s.name)) s.name = crewName(0) + '船长';
+      refresh();
+      chime();
+      break;
+    case 'saveSlot':
+      s.voyage.slots[i] = Voyage.capture(s);
+      update();
+      if (current.startsWith('confirmSlot')) back();
+      else go('presets', true);
+      toast('预设 ' + (i + 1) + ' 已保存');
+      break;
+    case 'useSlot':
+      if (Voyage.apply(s, s.voyage.slots[i])) {
+        update();
+        back();
+        toast('预设 ' + (i + 1) + ' 已启用');
+      }
+      break;
+    case 'usePlan':
+      if (Voyage.apply(s, comparison.best[i].plan)) {
+        update();
+        back();
+        toast('已采用推演阵容');
+      }
+      break;
+    case 'practice':
+      openPractice(i, y == null ? null : j);
+      break;
+    case 'again':
+      if (trial) repeatPractice();
+      break;
+    case 'undo':
+      if (!trial || !snapshots.length) return;
+      stopAuto();
+      trial = snapshots.pop();
+      journal.pop();
+      go('battle', true);
+      break;
+    case 'speed':
+      s.voyage.speed = s.voyage.speed === 4 ? 1 : s.voyage.speed * 2;
+      save();
+      clearTimeout(autoTimer);
+      go('battle', true);
+      break;
     case 'start':
+      journal = [];
       if (!T.embark(s, i)) return toast('暂时无法启航');
       update();
       trail = [];

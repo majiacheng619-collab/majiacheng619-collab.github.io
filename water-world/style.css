@@ -2009,3 +2009,330 @@ body:has(dialog[open]) #harbor *:before,
 .sprite.h4:not(.sea) {
   clip-path: inset(0 4% 0 0);
 }
+/* Star crew & voyage planner */
+.sprite.stars {
+  --sheet: url(assets/stars.webp);
+}
+.sprite.stars.h4 {
+  clip-path: none;
+}
+.costumes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7rem;
+}
+.costumes > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.3rem;
+  background: linear-gradient(#173e78, #0e759b);
+  border-radius: 1rem;
+  padding: 0.5rem;
+  color: #fff;
+}
+.costumes > div > b {
+  grid-column: 1/-1;
+  margin-bottom: 0.1rem;
+  font-size: 0.95rem;
+  color: #ffebbb;
+}
+.look {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  color: white;
+  border: 2px solid transparent;
+  border-radius: 0.85rem;
+  background: #c8f6ff24;
+  gap: 0.3rem;
+  padding: 0.45rem 0.05rem;
+}
+.look.chosen {
+  background: linear-gradient(#fff4c1, #ffbf40);
+  border-color: #fff4c1;
+  box-shadow: 0 2px #9c4e0a;
+  color: #6c3006;
+}
+.look .sprite {
+  font-size: min(4.6rem, 15vw);
+  filter: drop-shadow(0 3px 2px #072c4980);
+}
+.look.chosen:before {
+  position: absolute;
+  right: -0.35rem;
+  top: -0.35rem;
+  content: '✓';
+  font: 900 1rem/1.4 Arial;
+  width: 1.4rem;
+  z-index: 2;
+  border-radius: 50%;
+  color: white;
+  background: #149267;
+  border: 2px solid #fff6b9;
+}
+.ribbon {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.42rem;
+  margin: 0.7rem auto;
+}
+.ribbon span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.4rem;
+  border-radius: 0.8rem;
+  background: linear-gradient(#8ddffb, #e3faff);
+  border: 1px solid #3f98c6;
+}
+.ribbon .sprite {
+  font-size: 4.5rem;
+  filter: drop-shadow(0 2px #08608c55);
+}
+.plan-tabs,
+.sequence,
+.launch-links {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 0.85rem auto;
+}
+.plan-tabs button,
+.launch-links button {
+  padding-inline: 0.6rem;
+  min-height: 44px;
+  font-size: 0.98rem;
+  flex: 1;
+  white-space: nowrap;
+}
+.launch-links .fitting {
+  background: #daf5fc;
+  color: #104a72;
+  border-color: #80c5db;
+  border-radius: 1rem;
+  flex: auto;
+}
+.sequence span {
+  padding: 0.24em 0.64em 0.31em;
+  background: #156b9d;
+  border-radius: 0.62rem;
+  font-size: 0.9rem;
+  color: white;
+}
+.sequence .act-guard {
+  background: #227364;
+}
+.sequence .act-burst {
+  background: #b45315;
+}
+.energy {
+  flex-wrap: wrap;
+}
+.energy .auto {
+  margin-left: 0.6rem;
+}
+.energy .speed {
+  min-height: 44px;
+  min-width: 44px;
+  background: #e4f6ff;
+  border-radius: 1rem;
+  border: 1.5px solid #247ba1;
+  color: #075680;
+}
+.battle-log {
+  background: #fffefa;
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.9rem;
+  border: 1px solid #efc687;
+  margin-top: 0.75rem;
+}
+.battle-log summary {
+  cursor: pointer;
+  color: #13658e;
+  line-height: 2.4;
+}
+.battle-log table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95em;
+  margin: 0.4rem auto;
+}
+.battle-log th,
+.battle-log td {
+  padding: 0.35em 0.1em;
+  border-bottom: 1px solid #b1dfec;
+}
+.battle-log thead {
+  background: #d1f3fd;
+}
+.home-link {
+  display: inline-block;
+  margin: 0.75rem 0;
+  color: #105b82;
+  line-height: 2.8;
+}
+@media (max-width: 700px), (max-height: 600px) {
+  .energy {
+    gap: 0.38rem;
+    font-size: 0.94rem;
+  }
+  .energy .auto {
+    margin-left: 0;
+    padding: 0.32rem 0.47rem;
+  }
+  .energy i {
+    width: 0.7rem;
+    height: 0.7rem;
+  }
+  .energy .speed {
+    font-size: 0.96rem;
+  }
+  .plan-tabs button,
+  .launch-links button {
+    padding-inline: 0.35rem;
+    font-size: 0.95rem;
+  }
+  .moves button small {
+    font-size: 0.8rem;
+  }
+  .battle #heading {
+    font-size: 1.2rem;
+  }
+}
+@media (max-width: 359px) {
+  .energy {
+    gap: 0.28rem;
+    font-size: 0.92rem;
+  }
+  .energy i {
+    width: 0.56rem;
+    height: 0.56rem;
+  }
+  .energy .auto {
+    font-size: 0.92rem;
+    padding-inline: 0.35rem;
+  }
+}
+.map .route {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem 0;
+  padding: 0.65rem 0;
+  overflow: hidden;
+  border-radius: 1.3rem;
+  background:
+    linear-gradient(125deg, #0074ab96, #0093a991, #01669fa1),
+    url(assets/ocean.webp) 50% 87% / auto 165%;
+  border: 2px solid #16738d;
+  box-shadow: inset 0 0 2rem #084b83a8;
+}
+.route .route-line {
+  position: absolute;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  pointer-events: none;
+}
+.route-line path {
+  stroke: #fff6c6d6;
+  stroke-width: 3;
+  stroke-dasharray: 4 8;
+  vector-effect: non-scaling-stroke;
+}
+.route .island {
+  box-shadow: none;
+  background: none;
+  border: 0;
+  padding: 0.25rem 0;
+  color: #fff;
+  gap: 0;
+  isolation: isolate;
+}
+.route .island:nth-of-type(4) {
+  grid-row: 2;
+  grid-column: 3;
+}
+.route .island:nth-of-type(5) {
+  grid-row: 2;
+  grid-column: 2;
+}
+.route .island:nth-of-type(6) {
+  grid-row: 2;
+  grid-column: 1;
+}
+.route .island:nth-of-type(10) {
+  grid-row: 4;
+  grid-column: 3;
+}
+.route .island:nth-of-type(11) {
+  grid-row: 4;
+  grid-column: 2;
+}
+.route .island:nth-of-type(12) {
+  grid-row: 4;
+  grid-column: 1;
+}
+.island .sprite.atlas {
+  --sheet: url(assets/isles.webp);
+  --sx: 400%;
+  --sy: 300%;
+  font-size: min(5.35rem, 9.2vh, 19vw);
+  filter: drop-shadow(0 0.34rem 0.13rem #02375d77);
+}
+.route .island.locked .sprite {
+  opacity: 0.89;
+  filter: grayscale(0.64) brightness(0.83);
+}
+.route .island b {
+  background: #043459e8;
+  border-radius: 1rem;
+  border: 1px solid #adf6ff8c;
+  padding: 0.13rem 0.65rem 0.21rem;
+  z-index: 1;
+  margin-top: -0.12rem;
+  font-size: 1rem;
+}
+.route .island small {
+  font-size: 0.86rem;
+  margin-top: 0.1rem;
+  font-weight: 800;
+  color: white;
+  text-shadow: 0 1px 2px #062341;
+}
+.route .island.current b {
+  color: #632703;
+  background: linear-gradient(#fff29d, #ffbc37);
+  border-color: #fff298;
+}
+.route .island.current small {
+  color: #ffffb5;
+}
+.route .island sup {
+  border: 1px solid #bdeeff;
+  left: calc(50% - min(3.5rem, 4.8vh, 10vw));
+  top: 0.08rem;
+  min-width: 1.62rem;
+  line-height: 1.4;
+  font-size: 0.9rem;
+}
+.route .island.current:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse closest-side, #fff494c9, transparent);
+  z-index: -1;
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  .island .sprite.atlas {
+    font-size: min(4.5rem, 7vh);
+  }
+  .map .route {
+    gap: 0.3rem 0;
+  }
+}
