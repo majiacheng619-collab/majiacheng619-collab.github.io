@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#081923">
 <meta name="robots" content="noindex,follow">
-<title>狂疯水世界 · 最后的海港</title>
-<meta name="description" content="一艘救援拖船，六名同行者，一段来自明天的求救信号。驾驶船只穿越不断生成的海域，追查失踪船队，重建海上的避难所。">
+<title>狂疯水世界 · 黑潮封锁</title>
+<meta name="description" content="驾驶武装船只闯入封锁区。伏击巡逻艇，夺回三艘旗舰的港钥，在追兵赶上前安全撤离。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Cpath%20fill='%23ff853e'%20d='M16%200L29%2030L16%2023L3%2030Z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="deep.css">
 </head>
@@ -15,7 +15,7 @@
  <canvas id="rain" aria-hidden="true"></canvas>
  <header class="mast">
   <div class="brand"><i data-ico="rose"></i><div>NORTH PACIFIC<small>北太平洋　 /　 零号港</small></div></div>
-  <div class="tools">
+  <div class="tools"><button data-a="manual" aria-label="玩法说明" class="help"><i data-ico="book"></i></button>
    <button data-a="sound" class="audio" aria-label="切换声音"></button>
    <button data-a="full" class="fs" aria-label="切换全屏"><i data-ico="full"></i></button>
    <button data-a="account" class="access"><i data-ico="account"></i><span id="who">登录 / 注册</span></button>
@@ -23,66 +23,55 @@
  </header>
  <section class="front">
   <div class="wordmark">
-   <h1>狂疯水世界</h1>
-   <div class="subtitle"><b></b>THE LAST HARBOR<b></b></div>
+    <h1>狂疯水世界</h1>
+    <div class="subtitle"><b></b>黑潮封锁<b></b></div>
   </div>
   <div class="opening">
-    <div id="chapterLine"><b></b>序章　/　失踪者的来电</div>
-    <p id="teaser">六年前沉没的「锈鲸号」，<br>今夜发出了求救信号。</p>
-    <button data-a="start" class="action" id="enter"><i data-ico="wheel"></i><span>开始航行</span><i data-ico="forward"></i></button>
-    <div class="secondary"><button data-a="daily"><i data-ico="clock"></i>每日远征</button><button data-a="manual"><i data-ico="book"></i>航海手册</button></div>
+    <button data-a="record" id="chapterLine"><span id="campaign">夺回零号港</span><span id="keys"></span><i data-ico="forward"></i></button>
+    <p id="teaser">击沉旗舰，把港钥带回撤离点。<br>船一沉，装备和货全丢。</p>
+    <button data-a="start" class="action" id="enter"><i data-ico="wheel"></i><span>出港</span><i data-ico="forward"></i></button>
+    <div class="secondary"><button data-a="dock 0"><i data-ico="map"></i>出战配置</button><button data-a="dock 1"><i data-ico="store"></i>船市</button><button data-a="dock 3"><i data-ico="box"></i>仓库</button></div>
   </div>
  </section>
  <footer class="baseline">
-   <div class="links"><span id="localStatus">访客 · 本机存档</span><a href="legacy.html" class="online">旧版入口</a><a href="brief.html" class="online">设计手记</a></div>
-   <div class="frequency"><span class="led"></span><span>CH 16　156.800 MHz</span><span id="wave"></span></div>
+  <div class="links"><span id="localStatus">访客 · 本机存档</span><a href="brief.html" class="online">游戏介绍</a><a href="../" class="online">个人主页</a></div>
+  <div class="frequency"><span class="led"></span>零号港　/　CH 16<span id="wave"></span></div>
  </footer>
 </main>
 <main id="world" hidden>
- <canvas id="waterline" aria-label="海域。拖动或使用方向键驾驶，空格发射声呐，M 打开海图。" tabindex="0"></canvas>
+ <canvas id="waterline" aria-label="拖动海面或按方向键驾驶，按住空格开火。" tabindex="0"></canvas>
  <div id="hud">
-  <div class="instruments">
-   <button data-a="fleet" class="ident">
-    <span id="avatar" class="portrait"></span>
-    <span class="vitals"><strong id="boat"></strong><span><i data-ico="hull"></i><u><b id="hull"></b></u><em id="hp"></em></span><span><i data-ico="fuel"></i><u><b id="fuel"></b></u><em id="oil"></em></span></span>
-   </button>
-   <button data-a="journal" class="stock">
-    <span aria-label="合金"><i data-ico="box"></i><b id="metal"></b></span>
-    <span aria-label="情报"><i data-ico="data"></i><b id="intel"></b></span>
-    <span aria-label="获救人数"><i data-ico="lives"></i><b id="lives"></b></span>
-   </button>
-  </div>
-  <div class="bearing"><div id="sector"></div><div id="telltale"></div></div>
-  <div class="worldtools"><button data-a="pause" id="pause" aria-label="暂停与设置"><i data-ico="pause"></i></button></div>
-  <button data-a="chart" id="radar" aria-label="打开航海图"><canvas id="radarscope" width="240" height="240"></canvas><small id="position"></small></button>
-  <div id="zoom"><button data-a="zoomIn" aria-label="拉近"><i data-ico="plus"></i></button><button data-a="zoomOut" aria-label="拉远"><i data-ico="minus"></i></button></div>
-  <div id="warnings" hidden></div>
-  <div id="radio" hidden><div id="speaker" class="portrait"></div><div><b id="call"></b><p id="speech"></p></div></div>
-  <div id="bar">
-    <section id="task">
-      <button data-a="journal" class="objective"><small id="stripe"></small><strong id="objective"></strong><span id="range"></span></button>
-      <button data-a="go" id="pilot"><i data-ico="course"></i><span id="helm">导航</span></button>
-    </section>
-    <nav><button data-a="chart"><i data-ico="map"></i>海图</button><button data-a="fleet"><i data-ico="wheel"></i>舰队</button><button data-a="port"><i data-ico="anchor"></i>港口</button><button data-a="journal"><i data-ico="book"></i>日志</button></nav>
-    <div class="skills">
-      <button data-a="quiet" id="quiet"><i data-ico="silent"></i><b>静航</b></button>
-      <button data-a="boost" id="speed"><i data-ico="rush"></i><b>加速</b></button>
-      <button data-a="ping" id="ping"><i data-ico="sonar"></i><b>声呐</b></button>
-    </div>
-  </div>
+   <div id="toprow">
+    <button id="vital" data-a="cargo"><span class="portrait" id="avatar"></span><span id="state"><span id="boat"></span><b id="health"><i></i></b><span id="hp"></span></span></button>
+    <button id="load" data-a="cargo"><i data-ico="box"></i><span><b id="worth"></b><small id="space"></small></span></button>
+    <span id="clock"><b id="time"></b><small>封锁倒计时</small></span>
+    <button data-a="pause" id="pause" aria-label="暂停"><i data-ico="pause"></i></button>
+   </div>
+   <button data-a="map" id="radar" aria-label="打开战术海图"><canvas id="scope" width="222" height="222"></canvas><small>海图</small></button>
+   <button id="bearing" data-a="map"><span id="dest"></span><small id="route"></small></button>
+   <button data-a="search" id="search" hidden></button><div id="notice" role="status" hidden></div>
+   <div id="prompt" hidden></div>
+   <div id="helm"><i data-ico="wheel"></i><small>拖动航行</small></div>
+   <div id="gunbar"><span id="cross"></span><strong id="ammo"></strong><i id="rounds"></i></div>
+   <div id="use">
+    <button data-a="fix" id="fix"><i data-ico="fix"></i><span>修理</span></button>
+    <button data-a="smoke" id="smoke"><i data-ico="cloud"></i><span>烟幕</span></button>
+    <button data-a="boost" id="boost"><i data-ico="rush"></i><span>加速</span></button>
+   </div>
+   <button id="fire" aria-label="按住开火"><i data-ico="target"></i><b>开火</b></button>
  </div>
 </main>
 <section id="film" hidden>
-  <div id="frame"><div class="scene-art"></div></div>
-  <header><span>序章　 /　 失踪者的来电</span><button data-a="skip">跳过序章 <i data-ico="forward"></i></button></header>
-  <div id="captions"><small></small><p></p><div id="timeline"><b></b></div></div>
+ <div id="frame"><div class="scene-art"></div></div>
+ <header><span>序章　/　黑潮封锁</span><button data-a="skip">跳过序章 <i data-ico="forward"></i></button></header>
+ <div id="captions"><small></small><p></p><div id="timeline"><b></b></div></div>
 </section>
 <dialog id="sheet" aria-labelledby="heading"></dialog>
 <div id="tip" role="status" hidden></div>
-<div id="textures" aria-hidden="true"><i class="sea"></i><i class="shore"></i><i class="ships"></i><i class="scene-art"></i><i class="portrait"></i></div>
+<div id="textures" aria-hidden="true"><i class="sea"></i><i class="shore"></i><i class="ships"></i><i class="scene-art"></i><i class="portrait"></i><i class="equipment"></i><i class="freight"></i><i class="bay"></i><i class="docks"></i></div>
 <noscript>游戏需要浏览器启用 JavaScript。</noscript>
-<script src="logbook.js"></script>
-<script src="abyss.js"></script>
+<script src="coast.js"></script>
+<script src="raid.js"></script>
 <script src="vault.js"></script>
 <script src="seascape.js"></script>
 <script src="expedition.js"></script>

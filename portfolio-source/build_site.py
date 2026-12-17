@@ -46,7 +46,7 @@ dimensions[poster_preview]=preview.size
 for old in (ROOT/'assets').glob('poster-preview.*.webp'):
  if old.name!=Path(poster_preview).name: old.unlink()
 
-dimensions['water-world/assets/undertow.webp']=Image.open(ROOT/'water-world/assets/undertow.webp').size
+dimensions['water-world/assets/breakout.webp']=Image.open(ROOT/'water-world/assets/breakout.webp').size
 from home import build_home, featured
 from work_story import catalogue, detail_guide
 from poster_view import render_poster_view

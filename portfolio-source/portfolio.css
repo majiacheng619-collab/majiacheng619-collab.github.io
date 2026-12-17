@@ -1141,3 +1141,15 @@ body .actions a.primary:hover{color:#10243d;background:#fff2d7}
 @media(max-width:379px){
  .feature-pair .commerce-lead{padding-inline:13px}
 }
+.sea-feature{position:relative;display:grid;min-width:0}
+.feature-pair .sea-guide{
+ position:absolute;z-index:1;top:16px;right:18px;display:inline-flex;align-items:center;min-height:44px;
+ gap:6px;padding:0 14px;color:#fff;background:#051e34d6;font-size:14px;border-radius:27px;
+}
+.sea-guide svg{transform:rotate(-35deg)}
+.feature-pair .sea-guide:hover{background:#0d3656}
+@media(max-width:650px){
+ .feature-pair .sea-guide{top:6px;right:7px;font-size:13px;padding:0 10px;gap:4px}
+ .sea-guide svg{width:14px}
+ .island-kind{top:14px}
+}

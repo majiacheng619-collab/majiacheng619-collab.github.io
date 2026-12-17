@@ -1,0 +1,1027 @@
+'use strict';
+// Single authoritative simulation for the browser, the route tests and the portfolio demo.
+// World units correspond to 0.14 metres each. Each round owns its inventory until the exit signal completes.
+const Raid = (() => {
+  const PI = Math.PI,
+    TAU = 2 * PI,
+    limit = 1900;
+  const clamp = (n, l, h) => Math.max(l, Math.min(h, n));
+  const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const bearing = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
+  function random(seed) {
+    return () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+  }
+  const ships = [
+    {
+      name: '鸬鹚',
+      kind: '港务拖船',
+      hp: 110,
+      speed: 112,
+      bays: 4,
+      price: 0,
+      description: '港里借的。慢了点，挨得住两炮。',
+    },
+    {
+      name: '夜隼',
+      kind: '截击艇',
+      hp: 95,
+      speed: 175,
+      bays: 5,
+      price: 1280,
+      description: '追得上快艇，也能甩开追兵。',
+    },
+    {
+      name: '远山',
+      kind: '装甲货轮',
+      hp: 215,
+      speed: 94,
+      bays: 8,
+      price: 2350,
+      description: '双层船壳，适合穿过交叉火力。',
+    },
+  ];
+  const guns = [
+    {
+      name: '单管机枪',
+      power: 10,
+      range: 412,
+      rate: 0.2,
+      mag: 12,
+      reload: 1.7,
+      price: 0,
+      description: '港务处配发，适合贴近扫射。',
+    },
+    {
+      name: '双联机炮',
+      power: 14,
+      range: 475,
+      rate: 0.135,
+      mag: 19,
+      reload: 2.15,
+      price: 740,
+      description: '短点射很准，打完一匣得躲一会儿。',
+    },
+    {
+      name: '长弓舰炮',
+      power: 74,
+      range: 625,
+      rate: 1.05,
+      mag: 3,
+      reload: 2.4,
+      price: 1480,
+      description: '射程远，命中后炸伤附近敌舰。',
+    },
+    {
+      name: '港防重炮',
+      power: 117,
+      range: 595,
+      rate: 0.95,
+      mag: 4,
+      reload: 2.4,
+      price: 1950,
+      description: '炮弹能穿透第一艘船。集齐港钥可用。',
+    },
+  ];
+  const crew = [
+    ['林澈', '轮机长', '修理包多恢复 25 点船体。'],
+    ['以赛亚', '炮手', '换弹时间缩短四分之一。'],
+    ['芙蕾雅', '领航员', '加速提前 3 秒就绪。'],
+  ];
+  const kits = [
+    ['外挂装甲', 420, '额外承受 55 点伤害。'],
+    ['备用修理包', 160, '再带一包，单次修复 45 点。'],
+    ['烟幕罐', 190, '切断追踪 6 秒，能掩护撤离。'],
+  ];
+  const maps = [
+    ['拆船湾', '锈鲸号', '巡逻艇较少，老船坞里有值钱的铜件。', 300],
+    ['断桥航道', '丧钟号', '水雷封住了桥洞。绕开红灯，提防雾里的炮艇。', 265],
+    ['北方封锁线', '白鲨号', '两艘护卫舰贴身护航，旗舰会齐射。', 230],
+  ];
+  const C = typeof module !== 'undefined' ? require('./coast.js') : Coast;
+  const goods = C.goods;
+  const foes = [
+    { name: '快艇', hp: 54, speed: 90, range: 320, damage: 15, gap: 2.6, wind: 1.05 },
+    { name: '炮艇', hp: 105, speed: 63, range: 434, damage: 26, gap: 3.15, wind: 1.35 },
+    { name: '护卫舰', hp: 160, speed: 76, range: 395, damage: 22, gap: 2.3, wind: 1.02 },
+    { name: '旗舰', hp: 350, speed: 55, range: 500, damage: 38, gap: 2.16, wind: 1.4 },
+  ];
+  const value = (items) => items.reduce((s, k) => s + goods[k][1], 0);
+  const price = (s) =>
+    value(s.pack || []) +
+    ships[s.ship].price +
+    guns[s.gun].price +
+    s.kit.reduce((v, on, i) => v + (on ? kits[i][1] : 0), 0);
+  function profile() {
+    return {
+      version: 3,
+      sound: true,
+      cash: 600,
+      ships: [0, 0, 0],
+      guns: [0, 0, 0, 0],
+      kit: [false, false, false],
+      ship: 0,
+      gun: 0,
+      officer: 0,
+      zone: 0,
+      keys: [],
+      pack: [],
+      found: [],
+      stash: [],
+      wins: 0,
+      losses: 0,
+      best: 0,
+      kills: 0,
+      log: [],
+      run: null,
+      last: null,
+      cycle: 0,
+    };
+  }
+  function migrate(p) {
+    if (p?.version !== 2) return p || profile();
+    // Keep the encrypted identity and an inert snapshot for people who saved the campaign.
+    const next = profile();
+    next.sound = p.sound !== false;
+    next.archive = p;
+    return next;
+  }
+  const idx = (n, size) => Number.isInteger(n) && n >= 0 && n < size;
+  function fit(p, kind, i) {
+    if (p.run) return false;
+    if (kind === 'crew' && idx(i, crew.length)) {
+      p.officer = i;
+      return true;
+    }
+    if (kind === 'map' && idx(i, maps.length)) {
+      p.zone = i;
+      return true;
+    }
+    if (kind === 'kit' && idx(i, kits.length)) {
+      const cost = kits[i][1];
+      if (!p.kit[i] && p.cash < cost) return false;
+      p.cash += p.kit[i] ? cost : -cost;
+      p.kit[i] = !p.kit[i];
+      return true;
+    }
+    if (kind !== 'ship' && kind !== 'gun') return false;
+    const list = kind === 'ship' ? ships : guns,
+      bag = p[kind + 's'];
+    if (!idx(i, list.length) || (kind === 'gun' && i === 3 && !p.cycle && p.keys.length < 3)) return false;
+    if (i !== 0 && !bag[i]) {
+      if (p.cash < list[i].price) return false;
+      p.cash -= list[i].price;
+      bag[i]++;
+    }
+    p[kind] = i;
+    return true;
+  }
+  function sell(p, i, keep = false) {
+    if (p.run || !idx(i, p.stash.length)) return false;
+    const k = p.stash[i];
+    if (keep) {
+      if (k !== 4 && k !== 5) return false;
+      p.guns[k - 3]++;
+      p.gun = k - 3;
+    } else p.cash += goods[k][1];
+    p.stash.splice(i, 1);
+    return true;
+  }
+  function sellAll(p) {
+    if (p.run) return false;
+    p.cash += value(p.stash);
+    p.stash = [];
+    return true;
+  }
+  function makeEnemy(r, kind, x, y, phase) {
+    if (!r.zone) {
+      const point = { x, y };
+      C.constrain(point, 49);
+      x = point.x;
+      y = point.y;
+    }
+    const f = foes[kind],
+      z = r.zone;
+    const hp = Math.round((kind === 3 && z ? 290 : f.hp) * (1 + z * 0.19 + Math.min(r.cycle, 5) * 0.13));
+    const e = {
+      kind,
+      x,
+      y,
+      id: r.serial++,
+      dir: PI / 2,
+      angle: phase,
+      hp,
+      max: hp,
+      wait: kind === 3 ? 0.62 : 1.35,
+      aim: null,
+      seen: 0,
+      home: { x, y },
+      hit: 0,
+      v: 0,
+    };
+    r.enemies.push(e);
+    return e;
+  }
+  function drop(r, pos, k) {
+    const b = { x: pos.x, y: pos.y, k, id: r.serial++ };
+    r.loot.push(b);
+    return b;
+  }
+
+  // Board a flybridge or open a waterside locker only while physically alongside.
+  function localSite(r) {
+    if (r.zone !== 0) return null;
+    const site = nearest(r, C.sites);
+    return distance(r, site) <= 142 && !blocked(r, r, site) ? site : null;
+  }
+  function search(r) {
+    const s = localSite(r);
+    if (!s) return '驶入搜查范围再试。';
+    const hold = r.holds[s.id];
+    if (hold.opened) return 'open';
+    if (s.lock && !r.cargo.includes(16)) return '缺海关门卡。旧渡口的值班室有一张。';
+    r.search = { id: s.id, left: s.seconds / (r.lamp ? 2 : 1), span: s.seconds / (r.lamp ? 2 : 1) };
+    return 'searching';
+  }
+  function searchTick(r, input, dt) {
+    if (!r.search) return;
+    const site = localSite(r),
+      q = r.search;
+    if (!site || site.id !== q.id || input.fire || input.x || input.y || r.hit > 0.25) {
+      r.search = null;
+      events(r, 'interrupt', '搜查中断，船上货物未变');
+      return;
+    }
+    if ((q.left -= dt) > 0) return;
+    r.search = null;
+    if (site.lock) {
+      const i = r.cargo.indexOf(16);
+      if (i < 0) {
+        events(r, 'interrupt', '需要海关门卡');
+        return;
+      }
+      r.cargo.splice(i, 1);
+    }
+    r.holds[site.id].opened = true;
+    events(r, 'opened', site.name, site, site.id);
+  }
+  function collect(r, id, index) {
+    const hold = r.holds[id];
+    if (!hold?.opened || localSite(r)?.id !== id || !idx(index, hold.items.length)) return false;
+    if (r.cargo.length >= ships[r.ship].bays) return false;
+    r.cargo.push(hold.items.splice(index, 1)[0]);
+    return true;
+  }
+  function stow(p, index, returning = false) {
+    const src = returning ? p.pack : p.stash,
+      dst = returning ? p.stash : p.pack;
+    if (
+      p.run ||
+      !idx(index, src.length) ||
+      (!returning && (dst.length >= 2 || (!C.usable.includes(src[index]) && src[index] !== 16)))
+    )
+      return false;
+    dst.push(src.splice(index, 1)[0]);
+    return true;
+  }
+  function use(r, i) {
+    const k = r.cargo[i];
+    if (!C.usable.includes(k)) return '无法在海上使用。';
+    if ([9, 17].includes(k) && r.hp >= r.max) return '船体完好。';
+    if (k === 2 && !r.boost) return '推进器已经就绪。';
+    if (k === 20 && r.plate) return '本局已经焊过装甲。';
+    if (k === 13 && r.lamp) return '探照架上已经装了灯。';
+    let swap = -1;
+    if (k === 4 || k === 5) {
+      if (k - 3 === r.gun) return '这门炮已经装在船上。';
+      if (r.gun === 3) return '重炮需要在港内拆卸。';
+      if (r.gun > 0) swap = r.gun + 3;
+      r.gun = k - 3;
+      r.wait = r.pierce = r.reload = 0;
+      r.mag = guns[r.gun].mag;
+    } else if (k === 2) r.boost = 0;
+    else if (k === 7) {
+      r.reload = 0;
+      r.mag = r.pierce = guns[r.gun].mag;
+    } else if (k === 8) r.scan = 35;
+    else if (k === 9 || k === 17) r.hp = Math.min(r.max, r.hp + (k === 9 ? 25 : 50));
+    else if (k === 10) r.diesel += 25;
+    else if (k === 12) {
+      r.cloud += 6;
+      for (const e of r.enemies) {
+        e.seen = 0;
+        e.aim = null;
+      }
+    } else if (k === 13) r.lamp = true;
+    else if (k === 20) {
+      r.hp += 40;
+      r.max += 40;
+      r.plate = true;
+    } else if (k === 21) r.fix++;
+    else if (k === 22) r.smoke++;
+    if (swap >= 0) r.cargo[i] = swap;
+    else r.cargo.splice(i, 1);
+    return '';
+  }
+  function loadFactor(r) {
+    const weight = C.mass(r.cargo),
+      threshold = C.limits[r.ship];
+    return Math.max(0.68, 1 - 0.22 * Math.max(0, weight / threshold - 0.5));
+  }
+  function bay(r, rnd) {
+    r.gates[0] = { ...C.point(253, 945), name: '西堤', time: 6 };
+    r.rocks = C.reefs.map((a) => ({ ...a }));
+    // The three coastlines always have different layouts. Only the bay has shore parties.
+    for (const s of C.sites) {
+      const items = [...s.always, s.pool[Math.floor(rnd() * s.pool.length)]];
+      if (s.area && rnd() > 0.75) items.push(s.pool[Math.floor(rnd() * s.pool.length)]);
+      r.holds.push({ items, opened: false });
+    }
+    for (const [x, y, k] of [
+      [392, 598, 1],
+      [912, 676, 0],
+      [831, 203, 1],
+      [623, 470, 0],
+      [380, 211, 0],
+      [278, 511, 1],
+    ]) {
+      const a = C.point(x, y);
+      makeEnemy(r, k, a.x, a.y, rnd() * 6.28);
+    }
+    for (const [x, y, k] of [
+      [501, 896, 0],
+      [967, 794, 9],
+      [486, 355, 13],
+      [704, 714, 21],
+      [785, 598, 10],
+      [365, 770, 0],
+      [984, 408, 7],
+    ]) {
+      drop(r, C.point(x, y), k);
+    }
+    return r;
+  }
+
+  function launch(p, seed) {
+    if (p.run) return p.run;
+    const { ship, gun, kit, zone, officer, cycle } = p;
+    if ((ship && !p.ships[ship]) || (gun && !p.guns[gun])) throw Error('出港装备已变更');
+    const max = ships[ship].hp + (kit[0] ? 55 : 0);
+    const r = {
+      seed,
+      serial: 1,
+      zone,
+      ship,
+      gun,
+      officer,
+      stake: price(p),
+      cycle,
+      hp: max,
+      max,
+      x: 0,
+      y: 1220,
+      dir: -PI / 2,
+      vx: 0,
+      vy: 0,
+      gunDir: -PI / 2,
+      kit: [...kit],
+      fix: kit[1] ? 2 : 1,
+      smoke: kit[2] ? 1 : 0,
+      cloud: 0,
+      boost: 0,
+      dash: 0,
+      seconds: 0,
+      mag: guns[gun].mag,
+      wait: 0,
+      reload: 0,
+      hit: 0,
+      cargo: p.pack.splice(0),
+      kills: 0,
+      holds: [],
+      search: null,
+      scan: 0,
+      diesel: 0,
+      pierce: 0,
+      lamp: false,
+      plate: false,
+      hold: 0,
+      alarm: 0,
+      arrivals: 0,
+      mines: [],
+      contract: 0,
+      exit: -1,
+      lock: -1,
+      mark: 'flag',
+      enemies: [],
+      shots: [],
+      rocks: [],
+      loot: [],
+      gates: [
+        { x: -1380, y: 1140, name: '西堤', time: 6 },
+        { x: 1240, y: -1050, name: '北灯塔', time: 4 },
+      ],
+    };
+    // Pay for loss up front. An interrupted browser session resumes this exact field.
+    if (ship) p.ships[ship]--;
+    if (gun) p.guns[gun]--;
+    p.ship = p.gun = 0;
+    p.kit = [false, false, false];
+    p.last = null;
+    p.run = r;
+    const rnd = random(seed),
+      side = rnd() > 0.5 ? 1 : -1;
+    const boss = { x: Math.round((rnd() - 0.5) * 620), y: -940 - Math.floor(rnd() * 290) };
+    makeEnemy(r, 3, boss.x, boss.y, 1.5);
+    for (let j = 0; j < zone; j++) makeEnemy(r, 2, boss.x + (j ? 1 : -1) * 235, boss.y + 225, rnd() * 6);
+    makeEnemy(r, 0, side * 75, 825, 1.5);
+    drop(r, { x: -side * 48, y: 986 }, 1);
+    if (!zone) return bay(r, rnd);
+    const obstacle = (x, y, k, size) => r.rocks.push({ x, y, k, size });
+    obstacle(-345, 874, 2, 110);
+    obstacle(371, 590, 1, 135);
+    obstacle(-side * 310, -270, 5, 133);
+    obstacle(side * 440, -560, zone === 2 ? 7 : 6, 128);
+    obstacle(-862, 1230, 4, 102);
+    const free = (x, y, margin) =>
+      [r, ...r.gates, ...r.rocks, ...r.enemies, ...r.loot].every(
+        (o) => distance(o, { x, y }) > (o.size || 70) + margin,
+      );
+    for (let i = 0; i < 185 && r.rocks.length < 18; i++) {
+      const x = rnd() * 3170 - 1585,
+        y = rnd() * 3100 - 1550;
+      if (free(x, y, 300) && !(Math.abs(x) < 330 && y > 450))
+        obstacle(x, y, [0, 1, 2, 4, 5, 6, 7][Math.floor(rnd() * 7)], 87 + rnd() * 54);
+    }
+    for (let i = 0; i < 4 + zone * 2; i++) {
+      const a = i * 2.399 + side * 0.55,
+        d = i === 0 ? 455 : 800 + rnd() * 645;
+      let x = Math.cos(a) * d,
+        y = Math.sin(a) * d;
+      if (!free(x, y, 222) || y > 825) {
+        x = rnd() * 2650 - 1325;
+        y = rnd() * 1460 - 880;
+      }
+      if (free(x, y, 131)) makeEnemy(r, i % 2 || zone === 2 ? 1 : 0, x, y, a);
+    }
+    for (const o of r.rocks) {
+      const a = rnd() * TAU;
+      const loot = rnd(),
+        k = loot < 0.065 + zone * 0.035 ? 3 : loot < 0.19 ? 8 : loot < 0.54 ? 2 : 0;
+      drop(r, { x: o.x + Math.cos(a) * (o.size + 66), y: o.y + Math.sin(a) * (o.size + 66) }, k);
+    }
+    // The bridge channel runs west to east. The ice convoy sails south.
+    if (zone === 1) {
+      for (let j = -3; j <= 3; j++) {
+        const o = { x: j * 395 + rnd() * 126, y: j % 2 ? 95 : -140 };
+        if (!r.rocks.some((a) => distance(a, o) < a.size + 90)) r.mines.push(o);
+      }
+      r.gates[0].name = '雾角';
+      r.gates[1].name = '南船闸';
+    }
+    if (zone === 2) {
+      r.gates[0].name = '东码头';
+      r.gates[1].name = '冰架湾';
+      for (const o of r.rocks) if (o.k === 4 || o.k === 5) o.k = 7;
+    }
+    for (let i = 0; i < zone; i++) {
+      for (const o of [
+        r,
+        ...r.gates,
+        ...r.mines,
+        ...r.rocks,
+        ...r.loot,
+        ...r.enemies,
+        ...r.enemies.map((e) => e.home),
+      ]) {
+        [o.x, o.y] = [-o.y, o.x];
+        if (o.dir !== undefined) o.dir += PI / 2;
+        if (o.angle !== undefined) o.angle += PI / 2;
+      }
+    }
+    return r;
+  }
+  function aimPoint(r) {
+    if (typeof r.mark === 'number') return C.sites[r.mark];
+    if (r.mark === 'exit0' || r.mark === 'exit1') return r.gates[Number(r.mark.slice(-1))];
+    return r.enemies.find((e) => e.kind === 3) || r.loot.find((o) => o.k === 6) || nearest(r, r.gates);
+  }
+  function nearest(o, list) {
+    let best,
+      d = Infinity;
+    for (const a of list) {
+      const v = distance(o, a);
+      if (v < d) {
+        d = v;
+        best = a;
+      }
+    }
+    return best;
+  }
+  function toExit(r) {
+    r.mark = 'exit' + r.gates.indexOf(nearest(r, r.gates));
+  }
+  const events = (r, type, msg = '', o = r, val = 0) => {
+    r.fx?.push({ type, msg, x: o.x, y: o.y, val });
+  };
+  function mark(r, tag) {
+    r.mark = tag;
+  }
+  function gear(r, type) {
+    if (type === 'boost' && r.boost <= 0) {
+      r.boost = r.officer === 2 ? 6 : 9;
+      r.dash = 1.35;
+      events(r, 'boost', '推进器全开');
+      return true;
+    }
+    if (type === 'fix' && r.fix && r.hp < r.max) {
+      r.fix--;
+      const v = Math.min(r.max - r.hp, r.officer === 0 ? 70 : 45);
+      r.hp += v;
+      events(r, 'heal', '船体 +' + v);
+      return true;
+    }
+    if (type === 'smoke' && r.smoke && r.cloud <= 0) {
+      r.smoke--;
+      r.cloud = 6;
+      for (const e of r.enemies) {
+        e.seen = 0;
+        e.aim = null;
+        e.wait = Math.max(e.wait, 1.4);
+      }
+      events(r, 'smoke', '烟幕已放出');
+      return true;
+    }
+    return false;
+  }
+  function toss(r, i) {
+    if (!idx(i, r.cargo.length)) return false;
+    const k = r.cargo.splice(i, 1)[0],
+      b = drop(
+        r,
+        {
+          x: clamp(r.x - 125 * Math.cos(r.dir), -limit, limit),
+          y: clamp(r.y - 125 * Math.sin(r.dir), -limit, limit),
+        },
+        k,
+      );
+    b.noPick = r.seconds + 4;
+    if (!r.zone) C.constrain(b, 16);
+    if (k === 6) r.alarm = 0;
+    return true;
+  }
+  function take(r, o) {
+    if (!r.loot.includes(o)) return false;
+    let message = '';
+    if (r.cargo.length >= ships[r.ship].bays) {
+      const low = r.cargo.reduce(
+        (i, k, j) => (k === 6 || k === 16 ? i : i === -1 || goods[k][1] < goods[r.cargo[i]][1] ? j : i),
+        -1,
+      );
+      if (low === -1) return false;
+      if (goods[r.cargo[low]][1] >= goods[o.k][1]) return false;
+      message = '换下' + goods[r.cargo[low]][0] + '，';
+      toss(r, low);
+    }
+    r.loot.splice(r.loot.indexOf(o), 1);
+    r.cargo.push(o.k);
+    if (o.k === 6) {
+      toExit(r);
+      r.alarm = 4;
+    }
+    events(r, 'loot', message + goods[o.k][0] + ' +' + goods[o.k][1], o, o.k);
+    return true;
+  }
+  // Closest point on a finite segment, also used to stop high-speed shells crossing cover.
+  function segment(a, b, o) {
+    const x = b.x - a.x,
+      y = b.y - a.y,
+      t = clamp(((o.x - a.x) * x + (o.y - a.y) * y) / (x * x + y * y || 1), 0, 1);
+    return Math.hypot(a.x + x * t - o.x, a.y + y * t - o.y);
+  }
+  const blocked = (r, a, b) =>
+    (!r.zone && C.clips(a, b)) || r.rocks.some((o) => segment(a, b, o) < o.size * 0.8);
+  function visible(r, e) {
+    return r.scan > 0 || distance(r, e) < (r.zone === 1 ? 550 : 920) || e.aim || e.kind === 3 || e.hit > 0;
+  }
+  function target(r) {
+    const valid = (e) => distance(r, e) <= guns[r.gun].range && visible(r, e) && !blocked(r, r, e);
+    return r.enemies.find((e) => e.id === r.lock && valid(e)) || nearest(r, r.enemies.filter(valid));
+  }
+  function move(r, o, dx, dy, rad) {
+    o.x = clamp(o.x + dx, -limit, limit);
+    o.y = clamp(o.y + dy, -limit, limit);
+    if (!r.zone) C.constrain(o, rad);
+    for (const rock of r.rocks) {
+      const d = distance(o, rock),
+        min = rad + rock.size * 0.79;
+      if (d < min) {
+        const a = bearing(rock, o);
+        o.x = rock.x + Math.cos(a) * min;
+        o.y = rock.y + Math.sin(a) * min;
+      }
+    }
+  }
+  function turn(a, b, n) {
+    return a + clamp(Math.atan2(Math.sin(b - a), Math.cos(b - a)), -n, n);
+  }
+  function count(o, key, dt) {
+    o[key] = Math.max(0, o[key] - dt);
+  }
+  function player(r, dt, input) {
+    for (const k of ['boost', 'dash', 'wait', 'cloud', 'hit', 'diesel', 'scan']) count(r, k, dt);
+    const w = guns[r.gun];
+    if (r.reload) {
+      count(r, 'reload', dt);
+      if (!r.reload) {
+        r.mag = w.mag;
+        events(r, 'loaded');
+      }
+    }
+    const x = input.x || 0,
+      y = input.y || 0,
+      m = Math.hypot(x, y);
+    if (m) r.dir = turn(r.dir, Math.atan2(y, x), dt * (r.ship === 2 ? 4 : 6));
+    const v =
+      ships[r.ship].speed *
+      loadFactor(r) *
+      (r.diesel > 0 ? 1.2 : 1) *
+      (r.cargo.includes(6) ? 0.86 : 1) *
+      (r.dash ? 2.1 : 1) *
+      Math.min(1, m);
+    const f = 1 - Math.exp(-dt * 6);
+    r.vx += (Math.cos(r.dir) * v - r.vx) * f;
+    r.vy += (Math.sin(r.dir) * v - r.vy) * f;
+    move(r, r, r.vx * dt, r.vy * dt, 27);
+    for (const o of r.loot.slice()) if (distance(r, o) < 98 && !(r.seconds < o.noPick)) take(r, o);
+    const e = target(r);
+    if (e) r.gunDir = bearing(r, e);
+    if (input.fire && e && r.mag && !r.wait && !r.reload) {
+      const lead = distance(r, e) / 1060;
+      const a = bearing(r, {
+        x: e.x + Math.cos(e.dir) * e.v * lead * 0.87,
+        y: e.y + Math.sin(e.dir) * e.v * lead * 0.87,
+      });
+      r.wait = w.rate;
+      r.mag--;
+      if (!r.mag) r.reload = w.reload * (r.officer === 1 ? 0.75 : 1);
+      r.shots.push({
+        x: r.x,
+        y: r.y,
+        a,
+        ttl: w.range + 46,
+        hit: -1,
+        power: r.pierce > 0 ? Math.round(w.power * 1.55) : w.power,
+      });
+      if (r.pierce > 0) r.pierce--;
+      events(r, 'fire', '', r, r.gun);
+    }
+  }
+  function hitPlayer(r, power, source) {
+    r.hp = Math.max(0, r.hp - power);
+    r.hit = 0.4;
+    r.cause = source;
+    events(r, 'damage', '−' + power, r, power);
+  }
+  function enemy(r, e, dt) {
+    count(e, 'hit', dt);
+    count(e, 'seen', dt);
+    count(e, 'wait', dt);
+    const spec = foes[e.kind],
+      boss = e.kind === 3,
+      d = distance(e, r),
+      toward = bearing(e, r);
+    const line = !blocked(r, e, r);
+    if (!r.cloud && line && d < (r.zone === 1 ? 510 : 615) + (boss ? 95 : 0)) e.seen = 7;
+    const chase = e.seen > 0 && !r.cloud;
+    e.angle += dt * 0.46;
+    let dir = bearing(e, { x: e.home.x + 110 * Math.cos(e.angle), y: e.home.y + 110 * Math.sin(e.angle) });
+    if (chase) {
+      const orbit = e.id % 2 ? 1 : -1;
+      dir = toward + orbit * (d < 130 ? 2.65 : d > spec.range * 0.87 ? 0.18 : 1.36);
+      if (!line) dir = toward + orbit * 1.07;
+    }
+    e.dir = turn(e.dir, dir, dt * 2.1);
+    e.v = spec.speed * (e.aim ? 0.17 : chase ? 1.0 : 0.44);
+    move(r, e, Math.cos(e.dir) * e.v * dt, Math.sin(e.dir) * e.v * dt, boss ? 44 : 25);
+    if (e.aim) {
+      const a = e.aim;
+      a.left -= dt;
+      if (a.left <= 0) {
+        const pos = a.spots.find((p) => distance(p, r) < a.radius + 12 && !blocked(r, e, p));
+        if (pos)
+          hitPlayer(
+            r,
+            (boss && r.zone ? 32 : spec.damage) + r.zone * 3 + Math.min(10, r.cycle * 2),
+            boss ? maps[r.zone][1] : spec.name,
+          );
+        for (const p of a.spots) events(r, 'splash', '', p, a.radius);
+        e.aim = null;
+        e.wait = spec.gap * (1 - r.zone * 0.077);
+      }
+    } else if (chase && line && d < spec.range && !e.wait) {
+      const x = r.x + r.vx * 0.38,
+        y = r.y + r.vy * 0.38;
+      const spots = [{ x, y }];
+      if (boss)
+        for (let i = 0; i <= r.zone; i++) {
+          const a = toward + PI * 0.5 + i * PI * 0.666;
+          spots.push({ x: x + Math.cos(a) * 145, y: y + Math.sin(a) * 145 });
+        }
+      const time = spec.wind * (1 - r.zone * 0.05);
+      e.aim = { spots, left: time, total: time, radius: boss ? 94 : 70 };
+      events(r, 'aim', '', e);
+    }
+  }
+  function damage(r, e, n) {
+    if (e.hp <= 0) return;
+    e.hp -= n;
+    e.hit = 0.16;
+    e.seen = 10;
+    events(r, 'hit', String(n), e, n);
+    if (e.hp > 0) return;
+    r.kills++;
+    r.enemies.splice(r.enemies.indexOf(e), 1);
+    const boss = e.kind === 3;
+    events(r, 'kill', boss ? '旗舰已沉！靠近橙色箱子取港钥' : '击沉' + foes[e.kind].name, e, boss ? 1 : 0);
+    if (boss) {
+      drop(r, e, 6);
+      r.mark = 'flag';
+    } else {
+      const roll = random((r.seed ^ Math.imul(7654321, e.id)) >>> 0)();
+      drop(
+        r,
+        e,
+        e.kind === 2 ? (roll < 0.55 ? 5 : 3) : e.kind === 1 ? (roll < 0.63 ? 4 : 8) : roll < 0.2 ? 4 : 9,
+      );
+    }
+  }
+  function ordnance(r, dt) {
+    const gun = guns[r.gun];
+    r.shots = r.shots.filter((p) => {
+      const prev = { x: p.x, y: p.y },
+        d = dt * 1060;
+      p.x += d * Math.cos(p.a);
+      p.y += d * Math.sin(p.a);
+      p.ttl -= d;
+      if (blocked(r, prev, p)) {
+        events(r, 'splash', '', p, 16);
+        return false;
+      }
+      for (const e of r.enemies.slice()) {
+        if (p.hit === e.id || segment(prev, p, e) > (e.kind === 3 ? 54 : 36)) continue;
+        damage(r, e, p.power);
+        if (r.gun === 2) {
+          for (const other of r.enemies.slice())
+            if (other !== e && distance(other, e) < 162) damage(r, other, 40);
+          events(r, 'splash', '', e, 99);
+        }
+        if (r.gun === 3 && p.hit === -1) {
+          p.hit = e.id;
+          continue;
+        }
+        return false;
+      }
+      return p.ttl > 0;
+    });
+  }
+  function pursuers(r, dt) {
+    if (!r.cargo.includes(6)) return;
+    count(r, 'alarm', dt);
+    if (!r.alarm) {
+      r.alarm = 15;
+      const a = r.dir + PI + (r.arrivals % 2 ? 1 : -1) * 1.03;
+      if (r.arrivals < 6 && r.enemies.length < 16)
+        makeEnemy(
+          r,
+          r.arrivals++ % 2,
+          clamp(r.x + Math.cos(a) * 423, -limit, limit),
+          clamp(r.y + Math.sin(a) * 423, -limit, limit),
+          a,
+        );
+      for (const e of r.enemies) if (!r.cloud && distance(e, r) < 940) e.seen = 10;
+      events(r, 'ping', '港钥发报，追兵正在靠近');
+    }
+  }
+  function settle(p, won, reason) {
+    const r = p.run;
+    if (!r) return null;
+    const key = won && r.cargo.includes(6),
+      fresh = key && !p.keys.includes(r.zone);
+    if (won) {
+      if (r.ship) p.ships[r.ship]++;
+      if (r.gun) p.guns[r.gun]++;
+      p.ship = r.ship;
+      p.gun = r.gun;
+      p.kit = [r.kit[0], r.kit[1] && r.fix === 2, !!r.smoke];
+      p.found = [...new Set([...p.found, ...r.cargo])];
+      p.stash.push(...r.cargo);
+      p.cash += 2 * r.contract;
+      p.wins++;
+      p.best = Math.max(p.best, value(r.cargo) + 2 * r.contract);
+      if (fresh) p.keys.push(r.zone);
+    } else p.losses++;
+    p.kills += r.kills;
+    const result = {
+      won,
+      reason,
+      zone: r.zone,
+      ship: r.ship,
+      gun: r.gun,
+      kit: r.kit,
+      cargo: r.cargo,
+      contract: r.contract,
+      fresh,
+      grand: fresh && p.keys.length === 3,
+      stake: r.stake,
+      kills: r.kills,
+      seconds: Math.floor(r.seconds),
+    };
+    p.last = result;
+    p.log.unshift(result);
+    p.log.length = Math.min(8, p.log.length);
+    p.run = null;
+    return result;
+  }
+  function tick(p, input, dt) {
+    const r = p.run;
+    if (!r) return null;
+    r.seconds += dt;
+    if (r.seconds >= maps[r.zone][3]) return settle(p, false, '封锁合拢');
+    player(r, dt, input);
+    for (const mine of r.mines.slice()) {
+      if (distance(r, mine) < 97) {
+        hitPlayer(r, 36, '水雷');
+        events(r, 'splash', '', mine, 137);
+        r.mines.splice(r.mines.indexOf(mine), 1);
+        if (!r.hp) return settle(p, false, '水雷');
+      }
+    }
+    ordnance(r, dt);
+    pursuers(r, dt);
+    for (const e of r.enemies) {
+      enemy(r, e, dt);
+      if (!r.hp) return settle(p, false, r.cause);
+    }
+    searchTick(r, input, dt);
+    const exit = r.gates.findIndex((g) => distance(g, r) < 162);
+    if (r.exit !== exit) {
+      r.hold = 0;
+      r.exit = exit;
+      if (exit >= 0) events(r, 'exit', '留在绿圈里，等待接应');
+    }
+    if (exit >= 0) {
+      r.hold += dt;
+      if (r.hold >= r.gates[exit].time) return settle(p, true, r.gates[exit].name);
+    }
+    return null;
+  }
+  // The broker offers to buy this entire haul at double price on the next coast.
+  // Re-embark only from the results screen, before any warehouse change.
+  function transfer(p, seed) {
+    const o = p.last;
+    if (p.run || !o?.won || o.contract || !o.cargo.length || o.grand) return false;
+    const start = p.stash.length - o.cargo.length;
+    if (start < 0 || !o.cargo.every((k, i) => p.stash[start + i] === k)) return false;
+    p.stash.length = start;
+    p.zone = (o.zone + 1) % 3;
+    const r = launch(p, seed);
+    r.contract = value(o.cargo);
+    toExit(r);
+    for (const gate of r.gates) {
+      // Brokers use marked cargo boxes. A blockade cutter is waiting offshore.
+      const toward = bearing(gate, r);
+      makeEnemy(r, 2, gate.x + Math.cos(toward) * 231, gate.y + Math.sin(toward) * 231, toward);
+    }
+    return true;
+  }
+  function nextCycle(p) {
+    if (p.run || p.keys.length !== 3) return false;
+    p.cycle++;
+    p.keys = [];
+    p.zone = 0;
+    return true;
+  }
+
+  // Old campaign payloads are inert. Only validated live fields can reach the UI.
+  function valid(p) {
+    const num = (n) => Number.isFinite(n) && Math.abs(n) < 1e10;
+    const nat = (n) => num(n) && Number.isSafeInteger(n) && n >= 0;
+    const object = (o) => o !== null && typeof o === 'object' && !Array.isArray(o);
+    const list = (a, fn, max = 50000) => Array.isArray(a) && a.length <= max && a.every(fn);
+    const all = (o, fields) => object(o) && fields.split(' ').every((k) => num(o[k]));
+    const pos = (o) => all(o, 'x y');
+    const cargo = (a) => list(a, (n) => idx(n, goods.length));
+    const kits = (a) => list(a, (k) => typeof k === 'boolean', 3) && a.length === 3;
+    const outfit = (o) =>
+      object(o) &&
+      idx(o.ship, ships.length) &&
+      idx(o.gun, guns.length) &&
+      idx(o.zone, maps.length) &&
+      kits(o.kit);
+    const log = (o) =>
+      outfit(o) && all(o, 'stake seconds kills contract') && typeof o.reason === 'string' && cargo(o.cargo);
+    if (!object(p)) return false;
+    if (p.version === 2)
+      return (
+        object(p.main) && Array.isArray(p.main.history) && nat(p.main.lives) && typeof p.sound === 'boolean'
+      );
+    if (
+      p.version !== 3 ||
+      (p.plan != null && !idx(p.plan, C.sites.length)) ||
+      !outfit(p) ||
+      !idx(p.officer, crew.length) ||
+      !all(p, 'cash wins losses best kills cycle') ||
+      !list(p.ships, nat, 3) ||
+      p.ships.length !== 3 ||
+      !list(p.guns, nat, 4) ||
+      p.guns.length !== 4 ||
+      (p.ship && !p.ships[p.ship]) ||
+      (p.gun && !p.guns[p.gun]) ||
+      !list(p.keys, (k) => idx(k, 3), 3) ||
+      !cargo(p.pack) ||
+      p.pack.length > 2 ||
+      !cargo(p.found) ||
+      !cargo(p.stash) ||
+      !list(p.log, log, 8) ||
+      (p.last && !log(p.last))
+    )
+      return false;
+    if (p.run === null) return true;
+    const r = p.run;
+    return (
+      outfit(r) &&
+      idx(r.officer, crew.length) &&
+      all(
+        r,
+        'x y dir vx vy gunDir serial hp max fix smoke cloud dash boost seconds mag hit wait reload kills hold alarm arrivals exit lock stake cycle seed',
+      ) &&
+      (['flag', 'exit0', 'exit1'].includes(r.mark) || (!r.zone && idx(r.mark, C.sites.length))) &&
+      cargo(r.cargo) &&
+      all(r, 'scan diesel pierce') &&
+      list(r.holds, (h) => object(h) && typeof h.opened === 'boolean' && cargo(h.items), C.sites.length) &&
+      r.holds.length === (r.zone ? 0 : C.sites.length) &&
+      (!r.search || (all(r.search, 'id span left') && idx(r.search.id, C.sites.length))) &&
+      list(r.gates, (g) => all(g, 'x y time') && typeof g.name === 'string', 2) &&
+      r.gates.length === 2 &&
+      list(r.mines, pos, 12) &&
+      nat(r.contract) &&
+      list(r.rocks, (o) => all(o, 'x y size') && idx(o.k, 9), 50) &&
+      list(r.loot, (o) => all(o, 'x y id') && idx(o.k, goods.length), 100) &&
+      list(r.shots, (s) => all(s, 'x y a ttl hit power'), 40) &&
+      list(
+        r.enemies,
+        (e) =>
+          all(e, 'x y id dir angle hp max wait seen hit v') &&
+          idx(e.kind, 4) &&
+          pos(e.home) &&
+          (!e.aim || (all(e.aim, 'left total radius') && list(e.aim.spots, pos, 5))),
+        30,
+      )
+    );
+  }
+  return {
+    limit,
+    random,
+    distance,
+    bearing,
+    ships,
+    guns,
+    kits,
+    foes,
+    goods,
+    crew,
+    maps,
+    profile,
+    migrate,
+    valid,
+    fit,
+    sell,
+    sellAll,
+    localSite,
+    search,
+    collect,
+    use,
+    stow,
+    loadFactor,
+    value,
+    price,
+    launch,
+    tick,
+    settle,
+    gear,
+    toss,
+    take,
+    visible,
+    blocked,
+    target,
+    mark,
+    toExit,
+    aimPoint,
+    nearest,
+    transfer,
+    nextCycle,
+  };
+})();
+if (typeof module !== 'undefined') module.exports = Raid;

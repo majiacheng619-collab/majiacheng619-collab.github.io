@@ -1,6 +1,6 @@
 'use strict';
 const Seascape = (() => {
-  const A = Abyss,
+  const A = Raid,
     pi = Math.PI,
     tau = 2 * pi,
     cyan = '#76ebe2',
@@ -9,13 +9,15 @@ const Seascape = (() => {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const images = {};
   const ready = Promise.all(
-    ['sea', 'shore', 'ships', 'scene-art', 'portrait'].map((key) => {
-      const tex = (images[key] = new Image());
-      tex.src = getComputedStyle(document.querySelector('#textures .' + key))
-        .backgroundImage.slice(4, -1)
-        .replace(/^["']|["']$/g, '');
-      return tex.decode().catch(() => {});
-    }),
+    ['sea', 'shore', 'ships', 'scene-art', 'portrait', 'equipment', 'bay', 'freight', 'docks'].map(
+      (key) => {
+        const tex = (images[key] = new Image());
+        tex.src = getComputedStyle(document.querySelector('#textures .' + key))
+          .backgroundImage.slice(4, -1)
+          .replace(/^["']|["']$/g, '');
+        return tex.decode().catch(() => {});
+      },
+    ),
   );
   const rand = A.random(27183),
     spray = Array.from({ length: 228 }, () => [rand(), rand(), rand()]);
@@ -237,516 +239,623 @@ const Seascape = (() => {
       }
     }
   }
-  function tone(r, o) {
-    const s = r.s;
-    if (o.id === A.target(r).id) return gold;
-    if (s.relays.includes(o.id)) return '#aceaa3';
-    if (A.used(s, o) && o.k !== 0) return '#8e9aab';
-    return o.k === 0 ? cyan : o.k === 9 ? '#ffe698' : '#afc7ce';
-  }
-  function locator(c, r, o, x, y, t, size, unit) {
-    const s = r.s,
-      isGoal = o.id === A.target(r).id;
-    const ink = tone(r, o);
-    if (o.k < 8) {
-      glow(c, x, y, size * 0.89, '#208e9652');
-      c.save();
-      c.translate(x, y + size * 0.12);
-      c.scale(1, 0.61);
-      for (let i = 0; i < 3; i++) {
-        const a = (t * 0.23 + i / 3) % 1;
-        circle(c, 0, 0, size * (0.32 + a * 0.32), 'rgba(222,251,244,' + 0.36 * (1 - a) + ')', 1.8);
-      }
-      c.restore();
-      c.shadowColor = '#001225cb';
-      c.shadowBlur = 9;
-      c.shadowOffsetY = 6;
-      structure(c, o.k, x, y - size * 0.09, size);
-      c.shadowColor = 'transparent';
-      c.shadowOffsetY = c.shadowBlur = 0;
-      if ([0, 3, 6].includes(o.k)) {
-        const ox = x + size * (o.k === 0 ? 0.06 : -0.014),
-          oy = y - size * (o.k === 0 ? 0.41 : 0.46);
-        if (o.k === 3 || s.relays.includes(o.id)) {
-          const a = t * 0.51;
-          c.save();
-          c.translate(ox, oy);
-          c.rotate(a);
-          const g = c.createLinearGradient(0, 0, 360, 0);
-          g.addColorStop(0, '#ffd89092');
-          g.addColorStop(1, '#ffce8700');
-          line(
-            c,
-            [
-              [0, 0],
-              [360, -52],
-              [360, 52],
-            ],
-            null,
-            0,
-            g,
-          );
-          c.restore();
-        }
-        glow(c, ox, oy, 26 + Math.sin(t * 3) * 8, '#ffaf4db5');
-        circle(c, ox, oy, 3, null, 0, '#fffcd4');
-        if (o.k === 0) {
-          const count = s.works.reduce((a, b) => a + b, 0);
-          for (let i = 0; i < count; i++) {
-            const a = 0.38 + i * 0.57;
-            const dx = x + Math.cos(a) * size * 0.55,
-              dy = y + Math.sin(a) * size * 0.42;
-            line(
-              c,
-              [
-                [x + Math.cos(a) * size * 0.4, y + Math.sin(a) * size * 0.3],
-                [dx, dy],
-              ],
-              '#c98854',
-              7,
-            );
-            structure(c, [6, 4, 3][i % 3], dx, dy, size * 0.25);
-          }
-        }
-      }
-      if (o.k === 2) {
-        const ox = x - size * 0.21,
-          oy = y - size * 0.09;
-        for (let i = 0; i < 13; i++) {
-          const a = (t * 0.22 + i / 13) % 1;
-          circle(
-            c,
-            ox - a * 95 + Math.cos(a * 11) * 9,
-            oy - a * 195,
-            8 + 39 * a,
-            null,
-            0,
-            'rgba(3,13,20,' + 0.42 * (1 - a) + ')',
-          );
-        }
-        glow(c, ox, oy, 32 + Math.sin(t * 6) * 9, '#ff5c1fe8');
-        for (const [a, b] of spray.slice(0, 18)) {
-          const k = (b + t * 0.92) % 1;
-          circle(c, ox + 13 * (a - 0.5) - k * 28, oy - 64 * k, 2 * (1 - k), null, 0, '#ffae55');
-        }
-      }
-      if (isGoal || o.k === 0 || o.k === 3 || A.distance(s, o) < 450 || unit > 0.81) {
-        const pos = y + size * 0.42;
-        label(
-          c,
-          (isGoal ? '◆  ' : '') + o.name,
-          x,
-          pos,
-          Math.max(13, 13 / unit),
-          isGoal ? gold : o.k === 0 ? cyan : '#fdf8e9',
-        );
-      }
-    } else {
-      y += Math.sin(t * 2 + o.i) * 3;
-      if (o.k === 9) ship(c, 4, x, y, -0.6, size, t, 0);
-      else structure(c, 8, x, y, size);
-      if (o.k !== 8) {
-        diamond(c, x, y - size * 0.61, 8 / unit, ink);
-        label(c, o.name, x, y + size * 0.66, 11 / unit, ink);
-      }
-    }
-    if (isGoal || o.id === s.route?.id) {
-      const rad = o.radius + 36;
-      c.save();
-      c.setLineDash([8 / unit, 7 / unit]);
-      c.lineDashOffset = -t * 13;
-      circle(c, x, y, rad, isGoal ? '#ffbd79d6' : cyan, 1.4 / unit);
-      c.restore();
-      diamond(c, x, y - size * 0.63 - 10, 10 / unit, isGoal ? gold : cyan);
-    }
-  }
-  function chart(canvas, r, center, zoom = 1, small = false) {
-    const c = canvas.getContext('2d'),
-      w = canvas.width,
-      h = canvas.height,
-      s = r.s;
-    const k = small ? w / 2360 : (Math.min(w, h) * zoom) / 6900;
-    const px = (x) => w * 0.5 + (x - center.x) * k,
-      py = (y) => h * 0.5 + (y - center.y) * k;
-    const inv = (x, y) => A.point(center.x + ((x - 0.5) * w) / k, center.y + ((y - 0.5) * h) / k);
-    c.clearRect(0, 0, w, h);
-    c.fillStyle = '#061a26';
-    c.fillRect(0, 0, w, h);
-    const nw = inv(0, 0),
-      se = inv(1, 1),
-      goal = A.target(r);
-    for (let x = A.coord(nw.x); x <= A.coord(se.x); x++)
-      for (let y = A.coord(nw.y); y <= A.coord(se.y); y++) {
-        const zone = A.area(r, x, y),
-          dx = px(x * A.span),
-          dy = py(y * A.span),
-          width = A.span * k;
-        const known = s.visited.includes(zone.key);
-        c.fillStyle = known ? '#104050' : '#092330';
-        c.fillRect(dx - width / 2, dy - width / 2, width, width);
-        c.strokeStyle = '#76b6c955';
-        c.lineWidth = 1.5;
-        c.strokeRect(dx - width / 2, dy - width / 2, width, width);
-        if (!small && width > 220)
-          label(
-            c,
-            zone.name + '  ' + A.sectorName(x, y),
-            dx - width / 2 + 12,
-            dy - width / 2 + 25,
-            23,
-            known ? '#8ac6ca' : '#688897',
-            'left',
-          );
-        for (const front of zone.storms) {
-          const m = A.stormAt(front, s.seconds);
-          circle(c, px(m.x), py(m.y), m.radius * k, '#ff805989', 1, '#f786542d');
-        }
-        for (const o of zone.items) {
-          if (
-            o.k === 8 ||
-            (o.k >= 9 && (A.used(s, o) || !A.revealed(s, o))) ||
-            (!known && o.id !== goal.id && o.k !== 0 && o.k !== 3)
-          )
-            continue;
-          const ox = px(o.x),
-            oy = py(o.y);
-          if (o.k < 8 && !small && width >= 205) {
-            const sz = clamp(width * 0.19, 43, 118);
-            structure(c, o.k, ox, oy, sz);
-            if (o.k === 0 || o.id === goal.id || width > 475)
-              label(c, o.name, ox, oy + sz * 0.57, width < 500 ? 27 : 25, tone(r, o));
-          } else circle(c, ox, oy, small ? (o.k === 0 ? 8 : 4) : 6, null, 0, tone(r, o));
-          if (s.relays.includes(o.id)) circle(c, ox, oy, 16, '#bff795', 3);
-        }
-      }
-    const target = s.route || goal,
-      tx = px(target.x),
-      ty = py(target.y);
+
+  const range = A.limit,
+    lootTints = Coast.colors;
+  const clear = '#7bffc4';
+  function box(c, k, x, y, w) {
+    const k0 = A.goods[k][2],
+      side = k0 < 9 ? 3 : 4;
+    const tex = k0 < 9 ? images.equipment : images.freight;
+    if (!tex?.naturalWidth) return;
+    const cell = k0 < 9 ? k0 : k0 - 9,
+      u = tex.naturalWidth / side;
     c.save();
-    c.setLineDash([9, 7]);
-    line(
-      c,
-      [
-        [px(s.x), py(s.y)],
-        [tx, ty],
-      ],
-      '#ffcf90b5',
-      2,
+    c.globalCompositeOperation = 'lighten';
+    c.translate(x, y);
+    c.beginPath();
+    c.roundRect(-w / 2, -w / 2, w, w, 6);
+    c.clip();
+    c.drawImage(
+      tex,
+      (cell % side) * u + 2,
+      Math.floor(cell / side) * u + 2,
+      u - 4,
+      u - 4,
+      -w / 2,
+      -w / 2,
+      w,
+      w,
     );
     c.restore();
-    if (s.route) circle(c, tx, ty, small ? 10 : 17, cyan, 2.5);
-    const dx = px(goal.x) - w / 2,
-      dy = py(goal.y) - h / 2,
-      limit = small ? Math.max(1, Math.hypot(dx, dy) / (w * 0.418)) : 1;
-    diamond(c, w * 0.5 + dx / limit, h * 0.5 + dy / limit, small ? 9 : 20, gold);
-    for (const f of s.foes) arrow(c, px(f.x), py(f.y), f.angle, 10, danger);
-    circle(c, px(s.x), py(s.y), small ? 27 : 24, '#66f9ed82', 1, '#6affed28');
-    arrow(c, px(s.x), py(s.y), s.angle, small ? 15 : 18, '#fff');
-    if (small) {
-      circle(c, w * 0.5, h * 0.5, w * 0.32, '#abfcff30');
-      circle(c, w * 0.5, h * 0.5, w * 0.465, '#bbfbff77', 2);
-      label(c, 'N', w * 0.5, 18, 22);
-    }
-    return inv;
   }
-  const clamp = A.clamp;
-  function view(canvas) {
-    const c = canvas.getContext('2d', { alpha: false }),
-      trail = [],
-      events = [];
-    let w,
-      h,
-      ratio,
-      x,
-      y,
-      unit,
-      cx,
-      cy,
-      camX,
-      camY,
-      step = 0,
-      shade,
-      zoom = 1,
-      goalZoom = 1;
-    function inverse(a, b) {
-      return A.point((a - cx) / unit + camX, (b - cy) / unit + camY);
-    }
-    function screen(a, b) {
-      return [(a - camX) * unit + cx, (b - camY) * unit + cy];
-    }
-    function resize() {
-      w = canvas.clientWidth;
-      h = canvas.clientHeight;
-      ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt(2400000 / (w * h)));
-      canvas.width = Math.round(w * ratio);
-      canvas.height = Math.round(h * ratio);
-      cx = w * 0.5;
-      cy = h * (w < 740 ? 0.455 : 0.495);
-      shade = c.createRadialGradient(cx, cy, Math.min(w, h) * 0.19, cx, cy, Math.hypot(w, h) * 0.55);
-      shade.addColorStop(0, '#01141d00');
-      shade.addColorStop(0.75, '#02121a38');
-      shade.addColorStop(1, '#010f1add');
-    }
-    function paint(r, dt, joy) {
-      const s = r.s,
-        still = reduced.matches,
-        t = still ? 0 : s.seconds;
-      if (w !== canvas.clientWidth || h !== canvas.clientHeight) resize();
-      zoom += (goalZoom - zoom) * (still ? 1 : Math.min(1, dt * 9));
-      unit = clamp(Math.min(w / 770, h / 740), 0.49, 1.17) * zoom;
-      const a =
-        camX === undefined || !dt || still || Math.hypot(camX - s.x, camY - s.y) > 500
-          ? 1
-          : 1 - Math.exp(-7 * dt);
-      camX = (camX ?? s.x) + (s.x - (camX ?? s.x)) * a;
-      camY = (camY ?? s.y) + (s.y - (camY ?? s.y)) * a;
-      const nw = inverse(0, 0),
-        se = inverse(w, h),
-        l = nw.x,
-        b = se.y;
-      c.setTransform(unit * ratio, 0, 0, unit * ratio, -nw.x * unit * ratio, -nw.y * unit * ratio);
-      texture(c, l, nw.y, se.x, b, t, 1160, t * 1.9);
-      c.globalAlpha = 0.24;
-      texture(c, l, nw.y, se.x, b, t, 765, -t * 6);
+  function chart(canvas, r, mini = false) {
+    const c = canvas.getContext('2d'),
+      w = canvas.width,
+      h = canvas.height;
+    const u = w / (mini ? 2440 : 2 * range + 440),
+      z = mini ? 2 : 1;
+    const project = (o) => [w / 2 + (o.x - (mini ? r.x : 0)) * u, h / 2 + (o.y - (mini ? r.y : 0)) * u];
+    c.fillStyle = '#05212c';
+    c.fillRect(0, 0, w, h);
+    c.save();
+    if (!r.zone && images.bay.naturalWidth) {
+      const [x, y] = project({ x: -range, y: -range });
+      c.globalAlpha = mini ? 0.52 : 0.9;
+      c.drawImage(images.bay, x, y, range * 2 * u, range * 2 * u);
       c.globalAlpha = 1;
-      c.fillStyle = ['#0594b221', '#78c2ea29', '#bc543928', '#19123945', '#40b29919', '#7b939929'][
-        r.sea.kind
-      ];
-      c.fillRect(l, nw.y, se.x - l, b - nw.y);
-      for (const [i, j, z] of spray) {
-        const px = l + ((((i * (se.x - l) + t * 4 - l * 0.7) % (se.x - l)) + (se.x - l)) % (se.x - l));
-        const py = nw.y + ((((j * (b - nw.y) - nw.y * 0.8) % (b - nw.y)) + (b - nw.y)) % (b - nw.y));
-        const f = Math.sin(z * 156 + t * 2.5) * 0.5 + 0.5;
-        c.globalAlpha = f * 0.43;
-        line(
-          c,
-          [
-            [px - 7 * f, py + 1],
-            [px, py - 1],
-            [px + 9 * f, py + 2],
-          ],
-          '#bbf7f7',
-          0.9 + z,
-        );
-      }
-      c.globalAlpha = 1;
-      for (const k of r.storms) {
-        const o = A.stormAt(k, s.seconds),
-          rad = o.radius;
-        if (A.distance(s, o) > Math.hypot(w, h) / unit + rad) continue;
-        glow(c, o.x, o.y, rad * 1.15, '#071024f5');
-        c.save();
-        c.translate(o.x, o.y);
-        for (let j = 0; j < 34; j++) {
-          c.rotate(0.414);
-          c.beginPath();
-          c.arc(0, 0, rad * (1 - j / 38), t * 0.37, t * 0.37 + 2.48);
-          c.strokeStyle = '#8cafce2d';
-          c.lineWidth = 4 + j * 0.28;
-          c.stroke();
-        }
-        c.setLineDash([10, 10]);
-        circle(c, 0, 0, rad, '#ff805595', 2);
-        c.restore();
-        label(c, '风暴区', o.x, o.y - rad * 0.8, 13 / unit, '#ffad8b');
-      }
-      if (r.ping) {
-        const f = (s.seconds - r.ping.at) / 2.5;
-        if (f >= 1) r.ping = null;
-        else {
-          c.globalAlpha = 1 - f;
-          circle(c, r.ping.x, r.ping.y, r.ping.radius * f, cyan, 3, '#16faff16');
-          c.globalAlpha = 1;
-        }
-      }
-      const target = s.route || A.target(r);
-      c.save();
-      c.setLineDash([9 / unit, 10 / unit]);
-      c.lineDashOffset = -t * 24;
+    }
+    if (mini) {
+      circle(c, w / 2, h / 2, w * 0.49, '#9dd8cd81', 3);
+      c.clip();
+      for (let i = 1; i < 4; i++) circle(c, w / 2, h / 2, i * w * 0.125, '#82aeb85a', 1);
+      const a = r.seconds * 1.5;
       line(
         c,
         [
-          [s.x, s.y],
-          [target.x, target.y],
+          [w / 2, h / 2],
+          [w / 2 + Math.cos(a) * w * 0.5, h / 2 + Math.sin(a) * w * 0.5],
         ],
-        s.route ? '#ffce8bd6' : '#d8ffff69',
-        1.65 / unit,
+        '#75e6da83',
+        2,
       );
-      c.restore();
-      if (!target.id) circle(c, target.x, target.y, 16 / unit, cyan, 1.8 / unit);
-      for (const o of r.near) {
-        if (o.x < l - o.size || o.x > se.x + o.size || o.y < nw.y - o.size || o.y > b + o.size) continue;
-        if (o.k >= 8 && (!A.revealed(s, o) || A.used(s, o))) continue;
-        locator(c, r, o, o.x, o.y, t, o.size, unit);
-      }
-      if (!still && r.speed > 11 && s.seconds > step) {
-        step = s.seconds + 0.044;
-        trail.push({
-          x: s.x - 47 * Math.cos(s.angle),
-          y: s.y - 47 * Math.sin(s.angle),
-          a: s.angle,
-          born: s.seconds,
-          p: r.speed,
-        });
-      }
-      while (trail.length && s.seconds - trail[0].born > 2.4) trail.shift();
-      for (const v of trail) {
-        const age = (s.seconds - v.born) / 2.4,
-          span = 16 + age * 55;
-        c.globalAlpha = (1 - age) * 0.56;
-        for (const d of [-1, 1]) {
-          const px = v.x - Math.sin(v.a) * span * d,
-            py = v.y + Math.cos(v.a) * span * d;
-          const k = Math.cos(v.born * 97) * 4;
-          const ex = px + Math.cos(v.a) * 15,
-            ey = py + Math.sin(v.a) * 15;
-          line(
-            c,
-            [
-              [px + k, py + k],
-              [ex, ey],
-            ],
-            '#d0fbffbb',
-            1.5 + 2 * age,
-          );
-          for (let j = 0; j < 6; j++) {
-            const e = v.born * 92 + j * 1.9;
-            circle(
-              c,
-              px + Math.cos(e) * 9,
-              py + Math.sin(e * 1.7) * 10,
-              0.9 + Math.sin(e) * 0.6 + age,
-              null,
-              0,
-              '#e7ffff',
-            );
-          }
-        }
+    } else {
+      for (let i = -3; i <= 3; i++) {
         line(
           c,
           [
-            [v.x, v.y],
-            [v.x + Math.cos(v.a) * 13, v.y + Math.sin(v.a) * 13],
+            [w / 2 + i * 500 * u, 0],
+            [w / 2 + i * 500 * u, h],
           ],
-          '#9ae1db70',
-          12 + age * 16,
+          '#9ad1f11c',
+          1.5,
+        );
+        line(
+          c,
+          [
+            [0, h / 2 + i * 500 * u],
+            [w, h / 2 + i * 500 * u],
+          ],
+          '#9ad1f11c',
+          1.5,
+        );
+      }
+      const a = w / 2 - range * u;
+      c.lineWidth = 1.6;
+      c.strokeStyle = '#88c5dc77';
+      c.strokeRect(a, a, w - 2 * a, h - 2 * a);
+      label(c, '北', w / 2, 20, 18, '#9bced8');
+    }
+    for (const o of r.rocks) {
+      const [x, y] = project(o);
+      if (mini) circle(c, x, y, o.size * u, null, 0, '#7591968c');
+      else structure(c, o.k, x, y, 2.1 * o.size * u);
+    }
+    if (!r.zone) {
+      for (const s of Coast.sites) {
+        const [x, y] = project(s),
+          used = r.holds[s.id].items.length === 0,
+          mark = r.mark === s.id;
+        const color = used ? '#64838c' : s.lock ? '#ffe188' : '#8be4ff';
+        const size = mini ? 4 : 8;
+        c.fillStyle = color;
+        c.strokeStyle = '#00212e';
+        c.lineWidth = 2;
+        c.fillRect(x - size, y - size, 2 * size, 2 * size);
+        c.strokeRect(x - size, y - size, 2 * size, 2 * size);
+        if (mark) circle(c, x, y, mini ? 9 : 18, '#fff', 3);
+      }
+      if (!mini)
+        for (let i = 0; i < Coast.areas.length; i++) {
+          const [x, y] = project(Coast.labels[i]);
+          label(c, Coast.areas[i][0], x, y, 24, '#fff5da');
+        }
+    }
+    for (const o of r.mines) circle(c, ...project(o), Math.max(4, u * 97), '#fb745d', 2, '#ff4e3440');
+    for (const o of r.loot)
+      if (o.k !== 6) diamond(c, ...project(o), mini ? 4 : 6, lootTints[A.goods[o.k][3]]);
+    c.setLineDash([10, 8]);
+    line(
+      c,
+      [project(r), project(A.aimPoint(r))],
+      r.mark === 'flag' ? gold : typeof r.mark === 'number' ? '#8be4ff' : clear,
+      2,
+    );
+    c.setLineDash([]);
+    for (const [i, o] of r.gates.entries()) {
+      const [x, y] = project(o);
+      circle(c, x, y, 162 * u, clear, 3, '#3ae8a831');
+      if (!mini) label(c, o.name + ' · ' + o.time + '秒', x, y + 50, 22, clear);
+    }
+    for (const e of r.enemies) {
+      if (!A.visible(r, e)) continue;
+      arrow(c, ...project(e), e.dir, mini ? 8 : 12, danger);
+    }
+    if (!r.cargo.includes(6)) {
+      const flag = r.enemies.find((e) => e.kind === 3),
+        o = flag || r.loot.find((o) => o.k === 6);
+      if (o) {
+        const [x, y] = project(o);
+        diamond(c, x, y, mini ? 13 : 19, gold);
+        if (!mini) label(c, flag ? A.maps[r.zone][1] : '港钥', x, y - 28, 22, gold);
+      }
+    }
+    const [x, y] = project(r);
+    circle(c, x, y, A.guns[r.gun].range * u, '#82e9ed57', 1.5);
+    arrow(c, x, y, r.dir, mini ? 14 : 20, '#eefcf6');
+    c.restore();
+  }
+  function view(canvas) {
+    const c = canvas.getContext('2d', { alpha: false });
+    let w = 0,
+      h = 0,
+      ratio,
+      unit,
+      cx,
+      cy,
+      X,
+      Y,
+      shade,
+      flash = 0;
+    const fx = [],
+      trail = [];
+    const inverse = (x, y) => ({ x: (x - cx) / unit + X, y: (y - cy) / unit + Y });
+    const screen = (o) => [cx + (o.x - X) * unit, cy + (o.y - Y) * unit];
+    function resize() {
+      w = canvas.clientWidth;
+      h = canvas.clientHeight;
+      ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt(2200000 / (w * h)));
+      canvas.width = Math.round(w * ratio);
+      canvas.height = Math.round(h * ratio);
+      cx = w / 2;
+      cy = h * (h > w * 1.12 ? 0.493 : 0.52);
+      unit = Math.min(1.06, Math.max(0.365, Math.min(w / 895, h / 931)));
+      shade = c.createRadialGradient(cx, cy, Math.min(w, h) * 0.14, cx, cy, Math.hypot(w, h) * 0.6);
+      shade.addColorStop(0, '#01152100');
+      shade.addColorStop(0.68, '#02121a25');
+      shade.addColorStop(1, '#00141cdc');
+    }
+    function burst(event) {
+      const { type } = event;
+      if (type === 'damage' || type === 'kill') flash = 0.22;
+      if (['fire', 'hit', 'damage', 'loot', 'splash', 'heal', 'kill', 'ping'].includes(type)) {
+        const life = { fire: 0.095, hit: 0.36, kill: 1.52, splash: 0.65, damage: 0.74 }[type] || 1.1;
+        fx.push({ ...event, age: 0, life });
+      }
+    }
+    function reset() {
+      fx.length = trail.length = 0;
+      X = Y = undefined;
+      flash = 0;
+    }
+    function drawEffects(r, dt) {
+      for (let i = fx.length - 1; i >= 0; i--) {
+        const e = fx[i],
+          u = e.age / e.life;
+        e.age += dt;
+        if (u >= 1) {
+          fx.splice(i, 1);
+          continue;
+        }
+        const x = e.x,
+          y = e.y;
+        c.save();
+        c.globalAlpha = 1 - u * u;
+        if (e.type === 'fire') {
+          const a = r.gunDir,
+            d = 53;
+          glow(c, x + Math.cos(a) * d, y + Math.sin(a) * d, 44, '#ffbf66fc');
+          circle(c, x + Math.cos(a) * d, y + Math.sin(a) * d, 9, null, 0, '#fffad6');
+        } else if (e.type === 'kill') {
+          glow(c, x, y, 195 * (1 - u * 0.4), '#ff872ad9');
+          for (let j = 0; j < 32; j++) {
+            const a = j * 2.399,
+              d = (1 - (1 - u) ** 3) * (28 + (j % 8) * 16);
+            const size = (1 - u) * (j % 2 ? 24 : 12);
+            circle(
+              c,
+              x + Math.cos(a) * d,
+              y + Math.sin(a) * d - u * 70,
+              size,
+              null,
+              0,
+              ['#ff762d', '#ffcc71', '#fff', '#334146'][j % 4],
+            );
+          }
+          circle(c, x, y, 160 * u, '#ffcc9c91', 3);
+        } else if (e.type === 'splash') {
+          for (let j = 0; j < 19; j++) {
+            const a = j * 2.37,
+              d = e.val * u * (0.46 + (j % 5) * 0.19);
+            circle(
+              c,
+              x + d * Math.cos(a),
+              y + Math.sin(a) * d - Math.sin(u * pi) * (j % 8) * 10,
+              3 + (j % 6),
+              null,
+              0,
+              '#d2fcfbcb',
+            );
+          }
+          circle(c, x, y, e.val * u, '#dbf8f7ad', 3);
+        } else if (e.type === 'ping') {
+          circle(c, x, y, 550 * u, '#ff9051bb', 5);
+        } else {
+          const v =
+            e.type === 'damage' ? danger : e.type === 'loot' ? gold : e.type === 'heal' ? clear : '#fff4cf';
+          if (e.type === 'hit') glow(c, x, y, 56, '#ffad56c0');
+          label(
+            c,
+            e.msg,
+            x + (e.type === 'hit' ? 52 : 0) / unit,
+            y - (44 + 35 * u) / unit,
+            (e.type === 'damage' ? 19 : 13) / unit,
+            v,
+          );
+        }
+        c.restore();
+      }
+    }
+    function gate(o, i, r, t) {
+      c.save();
+      c.translate(o.x, o.y);
+      circle(c, 0, 0, 162, clear, 3 / unit, '#54fac82c');
+      circle(c, 0, 0, 151 - ((t * 27) % 100), '#adffdf4d', 3);
+      for (let j = 0; j < 8; j++) {
+        const a = (j * pi) / 4;
+        glow(c, 162 * Math.cos(a), 162 * Math.sin(a), 25, '#4df8bdce');
+        circle(c, 162 * Math.cos(a), 162 * Math.sin(a), 5, null, 0, '#d5ffdc');
+      }
+      structure(c, 3, 0, -235, 152);
+      if (r.exit === i) {
+        c.beginPath();
+        c.arc(0, 0, 150, -pi / 2, -pi / 2 + (tau * r.hold) / o.time);
+        c.strokeStyle = clear;
+        c.lineWidth = 7 / unit;
+        c.stroke();
+      }
+      label(c, o.name + ' · 撤离', 0, -178, 14 / unit, clear);
+      c.restore();
+    }
+    function pin(o, name, col, r, dy = 0) {
+      let [x, y] = screen(o);
+      y += dy;
+      const a = Math.atan2(y - cy, x - cx);
+      const top = h < 490 ? 70 : 107,
+        bot = h - (h < 520 ? 82 : w < 800 ? 155 : 118);
+      const edge = x < 42 || x > w - 42 || y < top || y > bot;
+      if (edge) {
+        const k = Math.min(
+          Math.abs((w / 2 - 29) / (x - cx || 0.0001)),
+          Math.abs(((y > cy ? bot : top) - cy) / (y - cy || 0.0001)),
+        );
+        x = cx + (x - cx) * k;
+        y = cy + (y - cy) * k;
+        arrow(c, x, y, a, 11, col);
+        const tx = Math.max(42, Math.min(w - 42, x)),
+          ty = y + (y < cy ? 17 : -30);
+        label(c, name, tx, ty, 12, col);
+        label(c, Math.round(A.distance(o, r) * 0.14) + ' m', tx, ty + 14, 11, '#f2f3eb');
+      }
+    }
+    function paint(r, dt, joy) {
+      if (w !== canvas.clientWidth || h !== canvas.clientHeight) resize();
+      const t = reduced.matches ? 0 : r.seconds,
+        lock = A.target(r);
+      flash = Math.max(0, flash - dt);
+      const shake = reduced.matches ? 0 : flash * 17;
+      X = r.x + Math.sin(t * 135) * shake;
+      Y = r.y + Math.cos(t * 184) * shake;
+      const l = inverse(0, 0),
+        b = inverse(w, h),
+        on = (o, s = 230) => o.x > l.x - s && o.x < b.x + s && o.y > l.y - s && o.y < b.y + s;
+      c.setTransform(unit * ratio, 0, 0, unit * ratio, -l.x * unit * ratio, -l.y * unit * ratio);
+      texture(c, l.x, l.y, b.x, b.y, t, 1100, t * 2);
+      if (!r.zone && images.bay.naturalWidth) c.drawImage(images.bay, -range, -range, range * 2, range * 2);
+      c.globalAlpha = r.zone ? 0.21 : 0.14;
+      texture(c, l.x, l.y, b.x, b.y, t, 879, -t * 7);
+      c.globalAlpha = 1;
+      c.fillStyle = ['#0a73801a', '#95cde535', '#1713343a'][r.zone];
+      c.fillRect(l.x, l.y, b.x - l.x, b.y - l.y);
+      c.save();
+      c.strokeStyle = '#ff945a9c';
+      c.lineWidth = 5;
+      c.setLineDash([24, 14]);
+      c.strokeRect(-range, -range, range * 2, range * 2);
+      c.beginPath();
+      c.rect(l.x - 1, l.y - 1, b.x - l.x + 2, b.y - l.y + 2);
+      c.rect(-range, -range, range * 2, range * 2);
+      c.fillStyle = '#040d19a3';
+      c.fill('evenodd');
+      c.restore();
+      for (let i = 0; i < spray.length; i++) {
+        const [a, b, z] = spray[i],
+          x = l.x + (((((a * w) / unit - l.x * 0.9 + t * 6) % (w / unit)) + w / unit) % (w / unit)),
+          y = l.y + (((((b * h) / unit - l.y * 0.9) % (h / unit)) + h / unit) % (h / unit));
+        const m = Math.max(0, Math.sin(z * 171 + t * 2.6));
+        c.globalAlpha = 0.41 * m;
+        line(
+          c,
+          [
+            [x - 11 * m, y + 3],
+            [x, y],
+            [x + m * 5, y + 1],
+          ],
+          '#d7fffa',
+          1.8,
         );
       }
       c.globalAlpha = 1;
-      if (s.lives > 0 || s.job) {
-        const angle = s.angle,
-          dx = Math.cos(angle),
-          dy = Math.sin(angle);
-        const n = s.job ? 1 : Math.min(3, Math.ceil(s.lives / 55));
-        for (let i = 0; i < n; i++) {
-          const v = (r.escort[i] ||= { x: s.x - dx * 140, y: s.y - dy * 140, angle });
-          const side = i === 1 ? -80 : i === 2 ? 80 : 0,
-            off = i === 0 ? 135 : 195;
-          const tx = s.x - dx * off - dy * side,
-            ty = s.y - dy * off + dx * side;
-          const alpha = Math.hypot(v.x - tx, v.y - ty) > 450 ? 1 : Math.min(1, dt * 3.9);
-          v.x += (tx - v.x) * alpha;
-          v.y += (ty - v.y) * alpha;
-          v.angle += Math.atan2(Math.sin(angle - v.angle), Math.cos(angle - v.angle)) * alpha;
-          ship(c, s.job ? 5 : 4, v.x, v.y, v.angle, s.job ? 133 : 75, t, r.speed);
+      for (const [i, o] of r.gates.entries()) if (on(o, 340)) gate(o, i, r, t);
+      for (const o of r.rocks)
+        if (on(o)) {
+          c.save();
+          glow(c, o.x, o.y, o.size * 1.72, '#4cb5b486');
+          for (let j = 0; j < 3; j++)
+            circle(c, o.x, o.y, o.size * (0.86 + 0.34 * ((t * 0.3 + j / 3) % 1)), '#c5e9e83b', 2);
+          c.shadowBlur = 16;
+          c.shadowColor = '#000d19';
+          c.shadowOffsetY = 7;
+          structure(c, o.k, o.x, o.y - o.size * 0.22, o.size * 2.1);
+          c.restore();
+          if (o.k === 2) {
+            glow(c, o.x - 31, o.y - 45, 43 + 8 * Math.sin(t * 4), '#ff6811d8');
+            for (let j = 0; j < 12; j++) {
+              const f = (j / 12 + t * 0.17) % 1;
+              circle(
+                c,
+                o.x - f * 90 - 25,
+                o.y - 45 - f * 164,
+                7 + f * 27,
+                null,
+                0,
+                'rgba(18,24,29,' + 0.48 * (1 - f) + ')',
+              );
+            }
+          }
         }
-      }
-      for (const f of s.foes) {
-        ship(c, 3, f.x, f.y, f.angle, 117, t, 100);
-        label(c, f.boss ? '封锁舰' : '猎船', f.x, f.y - 75, 13 / unit, '#feb8a6');
-        c.fillStyle = '#3c201e';
-        c.fillRect(f.x - 43, f.y - 59, 86, 6);
-        c.fillStyle = danger;
-        c.fillRect(f.x - 43, f.y - 59, (86 * f.hp) / f.total, 6);
-        if (f.aim) {
-          circle(c, f.aim.x, f.aim.y, 102, danger, 2, '#ff5a364c');
-          circle(c, f.aim.x, f.aim.y, (102 * f.timer) / 1.25, '#ffbc8e', 3);
-        }
-      }
-      const length = Math.max(120, Math.min(168, 102 / unit));
-      ship(c, s.ship, s.x, s.y, s.angle, length, t, r.speed, true);
-      if (s.quiet) circle(c, s.x, s.y, length * 0.61, '#67e8df77', 2);
-      if (s.foes.length) {
-        c.fillStyle = '#091c24';
-        c.fillRect(s.x - 50, s.y + length * 0.58, 100, 6);
-        c.fillStyle = cyan;
-        c.fillRect(s.x - 50, s.y + length * 0.58, (100 * s.hull) / A.stats(s).hp, 6);
-      }
-      for (let i = events.length - 1; i >= 0; i--) {
-        const e = events[i],
-          f = (s.seconds - e.born) / e.life;
-        if (f >= 1) {
-          events.splice(i, 1);
-          continue;
-        }
-        if (e.type === 'salvo') {
-          const x = e.x + (e.to.x - e.x) * f,
-            y = e.y + (e.to.y - e.y) * f;
-          glow(c, x, y, 19, '#ffa54dfa');
-          circle(c, x, y, 4, null, 1, '#fff4cd');
-        } else if (e.type === 'loot') {
-          label(c, e.text, e.x, e.y - (58 + 42 * f) / unit, 14 / unit, cyan);
-        } else {
-          c.globalAlpha = 1 - f;
-          glow(c, e.x, e.y, 80, '#ff7a28');
-          circle(c, e.x, e.y, 83 * f, '#ffc887', 4);
-          for (let n = 0; n < 16; n++)
-            circle(
+      if (!r.zone)
+        for (const site of Coast.sites)
+          if (on(site, 150)) {
+            const { x, y, id } = site,
+              marked = id === r.mark,
+              inside = A.distance(r, site) <= 142;
+            const hold = r.holds[id],
+              used = hold.items.length === 0;
+            const tint = used ? '#839da6' : site.lock ? '#ffcf68' : '#92e8ff';
+            c.save();
+            c.translate(x, y);
+            if (inside || marked) {
+              c.setLineDash([10, 10]);
+              circle(c, 0, 0, 142, tint, 1.35 / unit, '#1884ba23');
+              c.setLineDash([]);
+            }
+            c.globalAlpha = used ? 0.52 : 1;
+            for (let j = 0; j < 2; j++) circle(c, 0, 0, 48 + ((t * 11 + j * 18) % 36), tint + '4d', 2);
+            const port = images.docks,
+              cell = [0, 8, 2, 3, 0, 3, 4, 8, 5, 6, 7, 4, 1, 7, 6][id];
+            if (port.naturalWidth) {
+              c.shadowColor = '#001019';
+              c.shadowBlur = 7;
+              c.shadowOffsetY = 5;
+              const row = Math.floor(cell / 3),
+                sy = [0, 414, 794][row],
+                sh = [406, 368, 416][row];
+              c.drawImage(port, (cell % 3) * 418 + 2, sy, 414, sh, -66, -66, 132, (132 * sh) / 414);
+              c.shadowBlur = 0;
+              c.shadowOffsetY = 0;
+            }
+            const amp = Math.sin(t * 3 + id);
+            glow(c, 18, -25, 28 + amp * 5, tint + 'c1');
+            circle(c, 18, -25, 4, null, 0, '#fffbd1');
+            if (r.search?.id === id) {
+              c.beginPath();
+              c.arc(0, 0, 72, -pi / 2, tau * (1 - r.search.left / r.search.span) - pi / 2);
+              c.lineWidth = 5 / unit;
+              c.strokeStyle = tint;
+              c.stroke();
+            }
+            if (!used || inside) {
+              const show = marked || inside || A.distance(r, site) < 550;
+              if (show) {
+                const size = 12 / unit;
+                label(c, used ? '已搜空' : site.name, 0, 63 + size, size, tint);
+                if (!hold.opened && site.lock) label(c, '需门卡', 0, 63 + size * 2.43, size, '#ffcf68');
+              } else diamond(c, 0, 0, 7 / unit, tint);
+            }
+            c.restore();
+          }
+      for (const o of r.mines)
+        if (on(o)) {
+          circle(c, o.x, o.y, 97, '#ff7f65a3', 1.4 / unit, '#d2402136');
+          for (let i = 0; i < 8; i++) {
+            const a = (i * pi) / 4;
+            line(
               c,
-              e.x + spray[n][0] * 110 * f - 55 * f,
-              e.y + spray[n][1] * 112 * f - 56 * f,
-              5 * (1 - f),
-              null,
-              0,
-              '#ffe89b',
+              [
+                [o.x, o.y],
+                [o.x + 32 * Math.cos(a), o.y + 32 * Math.sin(a)],
+              ],
+              '#0b111a',
+              6,
             );
-          c.globalAlpha = 1;
+          }
+          circle(c, o.x, o.y, 23, '#899ea4', 2, '#292e30');
+          glow(c, o.x, o.y, 26 + 10 * Math.sin(5 * t), '#ff3d18ef');
+          circle(c, o.x, o.y, 7, null, 0, '#ffe6b9');
+          label(c, '水雷', o.x, o.y + 52, 12 / unit, '#ff977d');
         }
+      for (const o of r.loot)
+        if (on(o, 90)) {
+          const k = o.k,
+            col = lootTints[A.goods[k][3]],
+            s = k === 6 ? 83 : 63,
+            x = o.x,
+            y = o.y + Math.sin(o.id + t * 2.36) * 5;
+          glow(c, x, y, s * 1.24, col + '69');
+          circle(c, x, y, s * 0.55, col + 'a7', 2);
+          box(c, k, x, y, s);
+          if (k === 6 || A.distance(o, r) < 450) {
+            label(c, A.goods[k][0] + ' ' + A.goods[k][1], x, y + s * 0.58 + 10 / unit, 12 / unit, col);
+          } else diamond(c, x, y - s * 0.78, 6 / unit, col);
+        }
+      const gun = A.guns[r.gun];
+      c.save();
+      c.setLineDash([10, 16]);
+      circle(c, r.x, r.y, gun.range, '#e3ffff4d', 1.2 / unit);
+      c.restore();
+      if (lock) {
+        c.save();
+        c.setLineDash([6, 8]);
+        line(
+          c,
+          [
+            [r.x, r.y],
+            [lock.x, lock.y],
+          ],
+          '#ffde8370',
+          1.45 / unit,
+        );
+        c.restore();
       }
+      for (const e of r.enemies)
+        if (e.aim) {
+          const a = e.aim;
+          for (const p of a.spots) {
+            line(
+              c,
+              [
+                [e.x, e.y],
+                [p.x, p.y],
+              ],
+              '#ff695764',
+              2 / unit,
+            );
+            circle(c, p.x, p.y, a.radius, '#ff8262', 1.7 / unit, '#ff472d47');
+            circle(c, p.x, p.y, (a.radius * a.left) / a.total, '#ffc5a5', 1.6 / unit);
+            if (a.left < 0.25)
+              glow(c, p.x + (e.x - p.x) * a.left * 4, p.y + (e.y - p.y) * a.left * 4, 23, '#ff6c22fa');
+          }
+        }
+      for (const e of r.enemies)
+        if (on(e) && A.visible(r, e)) {
+          const boss = e.kind === 3,
+            s = [127, 150, 166, 218][e.kind];
+          if (e.hit > 0) glow(c, e.x, e.y, s, '#fa564d98');
+          ship(c, [3, 5, 1, 5][e.kind], e.x, e.y, e.dir, s, t, e.v);
+          const v = e === lock ? gold : danger;
+          if (e === lock) {
+            const radius = s * 0.61;
+            c.beginPath();
+            for (let i = 0; i < 4; i++) {
+              const a = (i * pi) / 2 + 0.42;
+              c.moveTo(e.x + Math.cos(a) * radius, e.y + Math.sin(a) * radius);
+              c.arc(e.x, e.y, radius, a, a + 0.74);
+            }
+            c.strokeStyle = v;
+            c.lineWidth = 2.3 / unit;
+            c.stroke();
+          }
+          const width = (boss ? 85 : 52) / unit,
+            y = e.y - s * 0.61 - 6 / unit;
+          c.fillStyle = '#01131e';
+          c.fillRect(e.x - width / 2 - 1, y - 1, width + 2, 6 / unit);
+          c.fillStyle = v;
+          c.fillRect(e.x - width / 2, y, (width * e.hp) / e.max, 4 / unit);
+          label(
+            c,
+            (e === lock ? '⌖ ' : '') + (boss ? A.maps[r.zone][1] : A.foes[e.kind].name),
+            e.x,
+            y - 11 / unit,
+            13 / unit,
+            v,
+          );
+        }
+      const v = Math.hypot(r.vx, r.vy);
+      if (v > 28 && !reduced.matches && (!trail.length || A.distance(trail.at(-1), r) > 8))
+        trail.push({ x: r.x, y: r.y, time: t, dir: r.dir });
+      while (trail.length && (t - trail[0].time > 1.65 || trail.length > 50)) trail.shift();
+      for (const o of trail) {
+        const f = (t - o.time) / 1.65;
+        for (const s of [-1, 1])
+          circle(
+            c,
+            o.x + Math.sin(o.dir) * s * (15 + f * 47),
+            o.y - Math.cos(o.dir) * s * (15 + f * 47),
+            6 + f * 6,
+            null,
+            0,
+            'rgba(200,242,242,' + 0.35 * (1 - f) + ')',
+          );
+      }
+      if (r.cloud)
+        for (let i = 0; i < 16; i++) {
+          const a = i * 2.39 + t * 0.74;
+          glow(c, r.x + Math.cos(a) * (i % 6) * 26, r.y + Math.sin(a) * (i % 6) * 26, 108, '#cedcdc82');
+        }
+      if (r.dash) glow(c, r.x, r.y, 155, '#62ffff5f');
+      const len = [178, 186, 205][r.ship];
+      ship(c, r.ship, r.x, r.y, r.dir, len, t, v, true);
+      if (r.cargo.includes(6)) glow(c, r.x, r.y, 32 + 15 * Math.sin(t * 7), '#ff762afe');
+      const nose = [r.x + Math.cos(r.dir) * len * 0.65, r.y + Math.sin(r.dir) * len * 0.65];
+      arrow(c, ...nose, r.dir, 8 / unit, '#c4fff6');
+      for (const p of r.shots) {
+        const ln = r.gun >= 2 ? 50 : 33;
+        line(
+          c,
+          [
+            [p.x - Math.cos(p.a) * ln, p.y - Math.sin(p.a) * ln],
+            [p.x, p.y],
+          ],
+          '#ffb554ed',
+          4 / unit,
+        );
+        glow(c, p.x, p.y, 21, '#fff1a1ed');
+        circle(c, p.x, p.y, 3.1 / unit, null, 0, '#fffee5');
+      }
+      drawEffects(r, dt);
       c.setTransform(ratio, 0, 0, ratio, 0, 0);
       c.fillStyle = shade;
       c.fillRect(0, 0, w, h);
-      if (r.storm || r.sea.kind === 1 || r.sea.kind === 3 || !s.history.length)
-        rain(c, t, w, h, r.storm ? 0.54 : 0.16, r.sea.kind === 1);
-      if (r.flare > 0 && !still) {
-        c.fillStyle = 'rgba(248,74,39,' + r.flare * 0.57 + ')';
+      if (r.zone === 1) {
+        for (let i = 0; i < 24; i++) {
+          const [a, b, z] = spray[i];
+          glow(c, w * a + 62 * Math.cos(t * 0.2 + z * 55), h * b, Math.min(w, h) * 0.56, '#c0dbed20');
+        }
+      }
+      if (r.zone === 2) rain(c, t, w, h, 0.18, true);
+      if (r.hit || r.hp < 0.28 * r.max) {
+        const shade = c.createRadialGradient(cx, cy, h * 0.19, cx, cy, Math.hypot(w, h) * 0.54);
+        shade.addColorStop(0, '#e1442800');
+        shade.addColorStop(1, 'rgba(239,65,27,' + (r.hit + 0.17) + ')');
+        c.fillStyle = shade;
         c.fillRect(0, 0, w, h);
       }
-      const [xx, yy] = screen(target.x, target.y),
-        dx = xx - cx,
-        dy = yy - cy;
-      const k = Math.min(
-        (cx - 36) / Math.max(1, Math.abs(dx)),
-        (dy < 0 ? cy - 124 : h - cy - (w <= 750 && h > w ? 209 : 154)) / Math.max(1, Math.abs(dy)),
-      );
-      if (k > 0 && k < 1) {
-        const x = cx + k * dx,
-          y = cy + k * dy;
-        circle(c, x, y, 16, '#ffd59f98', 1, '#051a24c9');
-        arrow(c, x, y, Math.atan2(dy, dx), 10, gold);
-        label(c, Math.round(A.distance(s, target)) + ' m', x, y + 27, 12, gold);
-      }
+      for (const e of r.enemies)
+        if (e.seen && distanceNear(e, r)) {
+          const [x, y] = screen(e);
+          if (x > 0 && x < w && y > 55 && y < h - 75) continue;
+          const a = A.bearing(r, e),
+            d = Math.min(w, h) * 0.285;
+          arrow(c, cx + Math.cos(a) * d, cy + Math.sin(a) * d, a, 8, danger);
+        }
+      const o = A.aimPoint(r);
+      if (o)
+        pin(
+          o,
+          o.name || (o.k === 6 ? '港钥' : A.maps[r.zone][1]),
+          o.area !== undefined ? '#92e8ff' : o.name ? clear : gold,
+          r,
+        );
       if (joy) {
-        circle(c, joy.x, joy.y, 47, '#e1fffdaf', 1, '#07161b77');
-        circle(c, joy.x + joy.dx * 31, joy.y + joy.dy * 31, 18, cyan, 2, '#defdfa88');
+        circle(c, joy.x, joy.y, 46, '#e5fffe9a', 1.5, '#0c222797');
+        circle(c, joy.x + joy.dx * 37, joy.y + joy.dy * 37, 19, '#fff', 1, '#ffffff72');
       }
     }
-    return {
-      paint,
-      inverse,
-      zoomBy: (k) => (goalZoom = clamp(goalZoom * k, 0.55, 1.7)),
-      event: (e, s) =>
-        events.push({
-          ...e,
-          born: s.seconds,
-          life: e.type === 'salvo' ? 0.24 : e.type === 'loot' ? 1.5 : 0.75,
-        }),
-      reset() {
-        trail.length = events.length = step = 0;
-        camX = camY = undefined;
-        zoom = goalZoom = 1;
-      },
-    };
+    function distanceNear(e, r) {
+      return A.distance(e, r) < 660 && A.visible(r, e);
+    }
+    return { paint, burst, reset, inverse, screen };
   }
   return { view, splash, chart, ready, reduced };
 })();

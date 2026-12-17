@@ -82,7 +82,10 @@ const server=http.createServer((req,res)=>{
    const bad=await page.locator('main a').evaluateAll(links=>links.filter(a=>!a.getAttribute('href')||a.getAttribute('href')==='#').length);
    assert.equal(bad,0,'Every action has a destination');
    if(route===''||route==='projects/'){
-    const pair=page.locator('.feature-pair a');
+    const pair=page.locator('.feature-pair a:is(.island-lead,.commerce-lead)');
+    const guide=page.locator('.feature-pair .sea-guide');
+    assert.equal(await guide.evaluate(a=>a.pathname),'/water-world/brief.html');
+    assert.ok(await guide.isVisible());
     assert.deepEqual(await pair.evaluateAll(items=>items.map(a=>a.pathname+a.hash)),['/water-world/','/experience/index.html#ecommerce']);
     const lead=await pair.first().boundingBox(),second=await pair.last().boundingBox();
     if(route==='projects/' && width>=900)assert.ok(lead.width>second.width && lead.x+lead.width<=second.x);

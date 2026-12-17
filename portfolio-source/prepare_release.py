@@ -13,7 +13,7 @@ import zipfile
 REPO=Path(__file__).resolve().parent.parent
 SOURCE=REPO/'portfolio-source'
 SITE=SOURCE/'site'
-REVISION='aurora-10.0'
+REVISION='aurora-11.0'
 STATIC_INPUTS = {'assets/portrait-white-960.b8bfe698eef3.webp',
                  'honor/live-honor-2026.jpeg', 'poster/poster.png'}
 
@@ -88,10 +88,8 @@ def prepare(preserve_game=False):
     def versioned(name):
         return name + '?v=' + hashlib.sha256((output/name).read_bytes()).hexdigest()[:12]
     pages = {
-        'index.html': ('deep.css', 'logbook.js', 'abyss.js', 'vault.js', 'seascape.js', 'expedition.js'),
-        'brief.html': ('logbook.js', 'abyss.js'),
-        'legacy.html': ('style.css', 'model.js', 'tactics.js', 'bay.js', 'motion.js', 'arcade.js',
-                        'passage.js', 'oceanview.js', 'game.js', 'explore.js'),
+        'index.html': ('deep.css', 'coast.js', 'raid.js', 'vault.js', 'seascape.js', 'expedition.js'),
+        'brief.html': ('coast.js', 'raid.js',),
     }
     for entry, files in pages.items():
         page = (harbor/entry).read_text(encoding='utf-8')

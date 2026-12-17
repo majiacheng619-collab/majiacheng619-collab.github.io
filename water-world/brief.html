@@ -3,106 +3,166 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex,follow">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="我如何把一款依赖点击和自动领航的小游戏，改成让玩家做出海上救援决策的策略冒险。附可交互的分支试玩和技术验证记录。">
-<title>狂疯水世界 · 从打捞到决策｜马嘉程的产品设计手记</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>这一船货，还押不押？｜马嘉程的《狂疯水世界》</title>
+<meta name="description" content="一款可以在手机和电脑上直接玩的海上搜打撤游戏。看一次真实的交火与撤离，再试试要不要接下双倍转运。">
 <style>
-:root{--fg:#162e36;--dark:#071e2b;--red:#aff1dc;--accent:#bb501b;--ink:#36505b}
-*{box-sizing:border-box}
-body{margin:0;color:var(--fg);background:#f4f3ef;font:17px/1.85 system-ui,'Noto Sans CJK SC',sans-serif}
-a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}
-header{background:linear-gradient(90deg,#041823f2,#081e2da8 40%,transparent 87%),url(assets/undertow.webp) 70% 58% /cover;color:white;min-height:580px;display:flex;align-items:center}
-.wrap{width:min(1100px,88%);margin:auto}
-nav,footer{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:14px}
-nav{margin:32px 0 88px;color:#c9dce1}
-nav span{letter-spacing:.14em;font-weight:650}
-h1,h2,h3,p{margin:0;text-wrap:pretty}
-h1{margin:14px 0 24px;font-size:clamp(32px,4.7vw,66px);letter-spacing:-.04em;line-height:1.19}
-.kicker{color:#ffbe8c;font:600 13px/1.6 ui-monospace,monospace;letter-spacing:.14em}
-header p{max-width:27em;color:#ebf1f1}
-.button{display:inline-flex;padding:12px 24px;background:#ff9b53;font-weight:bold;color:#0d232c;border-radius:3px;margin:30px 0 56px}
-main>section{display:grid;grid-template-columns:1fr 2fr;gap:6%;padding:70px 0;border-bottom:1px solid #b9c7c8}
-main .kicker{color:var(--accent)}
-article p{color:var(--ink);margin:0 0 18px}
-h2{margin:10px 0;font-size:clamp(26px,2.7vw,36px);line-height:1.35}
-h3{font-size:20px;margin:24px 0 4px}h3:first-child{margin:0 0 4px}
-blockquote{border-left:3px solid #e77a39;margin:0 0 21px;padding-left:19px;font-size:1.23em;font-weight:650}
-.demo{background:var(--dark);padding:24px;box-shadow:0 12px 34px #0c22331d;color:#f2f6f7;border-radius:6px}
-.demo p{color:#c2d2da;font-size:15px}
-.demo button{cursor:pointer;font-size:16px;color:#fff;min-height:48px;border:1px solid #567584;border-radius:3px;background:transparent;padding:9px 14px;flex:1}
-.demo button[aria-pressed=true]{background:#ffab6f;border-color:#ffab6f;color:#071e2b;font-weight:bold}
-.decision,#outcome,.numbers{display:flex;gap:12px}
-#outcome{align-items:center;margin-top:26px;gap:18px}
-.face{background:url(assets/officers.webp) 0 0/300% 200%;width:88px;aspect-ratio:1;flex:none;border-radius:3px}
-#outcome b{display:block;color:var(--red);font-size:20px;margin-bottom:4px}
-#outcome p{margin:0}
-.numbers{margin:0 0 22px;gap:0}
-.numbers span{display:block;padding-right:22px;flex:1;font-size:14px;color:var(--ink)}
-.numbers b{font-size:39px;line-height:1.32;color:var(--accent);display:block}
-small{color:#536773;font-size:14px;line-height:1.7;display:block;margin-top:18px}
-footer{padding:32px 0 60px}
-footer a{font-weight:700;border-bottom:1px solid #788881}
-@media(max-width:760px){body{font-size:16px}header{background-position:68% 50%;min-height:0}nav{margin:24px 0 90px}main>section{display:block;padding:38px 0}h2{margin-bottom:25px}.numbers span{padding-right:6px}.demo{padding:18px}.decision{flex-direction:column}.face{width:60px}#outcome{align-items:start;gap:11px}#outcome b{font-size:17px}header p{text-shadow:0 1px 6px #000} }
-@media print{@page{size:A4;margin:12mm}body{font-size:11pt;print-color-adjust:exact}header{min-height:0}h1{font-size:31pt}nav{margin:18px 0 22px}header p{max-width:22em}.button{margin:12px 0 22px}main>section{display:grid;grid-template-columns:1fr 2.6fr;gap:4%;padding:14px 0;break-inside:avoid}h2{font-size:16pt}h3{font-size:12pt;margin-top:10px}article p{margin-bottom:6px}.wrap{width:100%}.decision{flex-direction:row}.demo{padding:14px}.numbers b{font-size:26px}.face{width:58px}#outcome{margin-top:12px}small{margin-top:8px}footer{padding:14px 0}.demo button{font-size:11pt;min-height:30px}}
+:root{color-scheme:dark;--fg:#f1f0e6;--amber:#ffae60;--hint:#a6bcc1;--ink:#05131b;--edge:#85b8c433}
+*{box-sizing:border-box}body{margin:0;font:17px/1.8 -apple-system,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;color:var(--fg);background:var(--ink)}
+a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;cursor:pointer}
+a:focus-visible,button:focus-visible{outline:3px solid #ffcb8b;outline-offset:5px}
+h1,h2,h3,p,figure{margin:0;text-wrap:pretty}h1,h2{line-height:1.24;letter-spacing:-.035em}
+h1{font-size:clamp(45px,6vw,86px);margin:17px 0 25px}h2{font-size:clamp(27px,3vw,44px);margin:14px 0 24px}
+main p{color:#c3d5d7}small,.lab{font:700 13px/1.55 ui-monospace,monospace;letter-spacing:.12em;color:var(--amber)}
+header{background:linear-gradient(90deg,#02101af7 0%,#02101a8a 39%,transparent 69%),linear-gradient(0deg,var(--ink),transparent 33%),url(assets/breakout.webp) 63% 54%/cover;min-height:610px;padding:26px 0 66px}
+.wrap{max-width:1180px;width:88%;margin:auto}
+nav,footer{display:flex;align-items:center;justify-content:space-between;font-size:15px;gap:16px}
+nav{margin-bottom:clamp(110px,10vw,176px)}nav a,footer a{display:inline-flex;align-items:center;min-height:44px}
+header p{max-width:24em;color:#f4f4ef;text-shadow:0 2px 7px #000}
+.play{display:inline-block;color:#13242a;background:var(--amber);font-weight:bold;padding:14px 31px;margin-top:28px;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,9px 100%,0 calc(100% - 9px))}
+.play:hover{background:#ffc588}
+section{padding:82px 0;border-bottom:1px solid var(--edge)}
+.story{display:grid;grid-template-columns:1fr 1.12fr;align-items:center;gap:8%}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding-bottom:53px}
+.shots img{display:block;width:100%;border-radius:7px;border:1px solid #69a3ac55;box-shadow:0 24px 48px #0006}
+.shots figure:last-child{transform:translateY(53px)}figcaption{font-size:13px;margin-top:10px;color:var(--hint);text-align:center}
+h3{font-size:19px;color:#ffcc94;margin:26px 0 6px}
+.offer{display:grid;grid-template-columns:1fr 1.1fr;gap:8%;align-items:center}
+#sale{background:linear-gradient(120deg,#153440,#0b222d);border:1px solid #60929866;border-radius:6px;padding:28px}
+.cargo{display:flex;align-items:center;gap:14px;padding-bottom:15px;margin-bottom:19px;border-bottom:1px solid #6f99ac55}
+.case{background:url(assets/armory.webp) 100% 100%/300% 300%;width:64px;height:64px;flex:none;border-radius:3px}
+.cargo b{font-size:21px}#sale span{font-size:14px;color:#c5dde1;display:block}
+.pick{display:flex;gap:9px}
+.pick button{flex:1;min-height:50px;background:none;border:1px solid #a2b7bd80;font-size:15px}
+.pick button[aria-pressed=true]{background:#ffaa5b;color:#071621;border-color:transparent;font-weight:bold}
+#balance{font-size:28px;letter-spacing:0;color:#93e2c6;margin:19px 0 6px;display:block}
+#reason{min-height:5.5em;font-size:15px}
+#sale>small{font-weight:400;letter-spacing:0;color:var(--hint)}
+.closing{display:grid;grid-template-columns:1.25fr 1fr;gap:8%;align-items:center}
+aside{font-size:15px}aside p{padding:16px 0;border-top:1px solid var(--edge)}aside strong{color:#fcf4e3}
+footer.wrap{padding:27px 0 47px;flex-wrap:wrap;font-size:14px;color:var(--hint)}
+@media(max-width:800px){
+body{font-size:16px}header{min-height:0;padding:12px 0 34px;background:linear-gradient(#03111c88,transparent 27%,#05131b33 44%,var(--ink) 77%),url(assets/breakout.webp) 65% 0%/auto 81% no-repeat}
+nav{margin-bottom:min(72vw,355px);font-size:13px}nav small{font-size:11px}
+header p{max-width:100%}h1{margin:10px 0 13px}
+.story,.offer,.closing{grid-template-columns:1fr;gap:28px}
+section{padding:45px 0}.shots{width:min(100%,540px);margin:auto;gap:12px}
+figcaption{font-size:12px}#sale{padding:17px}.pick button{font-size:14px}
+#reason{min-height:7.2em}footer.wrap{gap:10px 19px}
+}
+
+.district{display:grid;grid-template-columns:1fr 1fr;gap:8%;align-items:center}
+#district-map{aspect-ratio:1;position:relative;margin-top:24px;background:url(assets/bay.webp) center/cover;border:1px solid #618d9380}
+#district-map button{padding:6px 12px;position:absolute;transform:translate(-50%,-50%);font-size:14px;min-height:44px;background:#06212ce3;border:1px solid #7ab2c4aa;white-space:nowrap;line-height:1.2}
+#district-map button[aria-pressed=true]{background:#ffa65e;color:#101d22;font-weight:bold}
+.district-info h3{font-size:26px;margin-top:0}
+.district-info h4{font-size:17px;margin:9px 0}
+.district-info article{border-top:1px solid var(--edge);margin:15px 0 0;padding:3px 0 4px}
+#manifest{min-height:360px}
+.inventory{display:flex;flex-wrap:wrap;gap:9px 10px}
+.inventory .goods{display:flex;align-items:center;gap:7px;font-size:13px;line-height:1.4}
+.inventory i{display:block;width:44px;height:44px;background-color:#112535;border:1px solid var(--edge)}
+.note{font-size:14px;margin:17px 0 0;color:#9fbac2}
+@media(max-width:800px){
+ .district{display:block}.district-info{margin:25px 0 0}#manifest{min-height:0}
+ #district-map button{font-size:13px;padding:5px 8px}
+}
 </style>
 </head>
 <body>
-<header><div class="wrap">
-<nav><a href="../">← 马嘉程的个人作品集</a><span>PRODUCT NOTES　 /　 01</span></nav>
-<div class="kicker">狂疯水世界　 /　 最后的海港</div>
-<h1>如果吊臂只能再用一次，<br>你会救谁？</h1>
-<p>我把一款海上冒险游戏的第一分钟，改成了一次会改变航线、船员和资源的救援决定。</p>
-<a href="./" class="button">进入游戏　↗</a>
-</div></header>
-<main class="wrap">
-<section><div><div class="kicker">01　 /　 PROBLEM</div><h2>省下操作以后，<br>还剩什么可玩？</h2></div>
-<article>
-<blockquote>我点完一轮收集按钮，下一步为什么还想留下来？</blockquote>
-<p>最初的设计把建造、收集和战斗塞进多个菜单。为了减少重复操作，我加了自动领航，结果一条航线能自动跑到结局，玩家只需要偶尔选一次改装。</p>
-<p>这次我把目标玩家限定为愿意在手机上玩短时策略、又想保留探索自由的人。航行、靠泊和拾取可以交给船，但遇到冲突时，游戏必须停下来等船长判断。</p>
-</article></section>
-<section><div><div class="kicker">02　 /　 PROTOTYPE</div><h2>试试两条航线</h2></div>
-<article>
-<div class="demo">
-<h3>锈鲸号正在下沉</h3>
-<p>水密门后还有 17 个人。舰桥上的记录器保存着失踪船队最后的坐标。只能完成一次起吊。</p>
-<div class="decision"><button id="rescue" aria-pressed="true">切开下舱</button><button id="recover" aria-pressed="false">吊起记录器</button></div>
-<div id="outcome" aria-live="polite"></div>
+<header>
+<div class="wrap">
+<nav><a href="../">← 马嘉程的作品集</a><small>狂疯水世界　/　黑潮封锁</small></nav>
+<div class="lab">单人海战　/　搜打撤</div>
+<h1>这一船货，<br>还押不押？</h1>
+<p>你打沉了快艇，西堤的接应船就在左边。现在掉头，卖掉潜水表就够换一门新炮。继续往北，锈鲸号上有打开零号港的第一把钥匙。</p>
+<a class="play" href="./">驾驶拖船出港　↗</a>
 </div>
-<small>我在这里调用了正式游戏的分支逻辑。两次试选互相独立，也不会写入游戏存档。</small>
-<h3>让后果出现在海面上</h3>
-<p>救援成功时，救生艇会跟着主船航行。选择记录器时，下一站变成沉没街区。两条线路在白礁灯塔交汇，同行者和剩余资源仍然不同。交汇让后续章节可以共用，同时保留之前的代价。</p>
-</article></section>
-<section><div><div class="kicker">03　 /　 TRADE-OFFS</div><h2>同一片海，<br>两种时间压力</h2></div>
-<article>
-<h3>远洋主线</h3><p>我把 20 幕故事铺在可持续生成的海区中。玩家能中途转向，接货运委托或回港改装。加速能躲开敌人的炮火，静航能节约燃油，却会暂时关闭甲板炮。</p>
-<h3>每日远征</h3><p>我用世界时日期生成共同的起点和目标。玩家要在 5 分钟的航行时间里解码三枚信标并返港。手动调频能得到情报，强制解码会暴露位置。调频和菜单期间航行时钟暂停。</p>
-<h3>账号与隐私</h3><p>我把账号限定在当前设备和浏览器，用密码派生密钥，加密保存进度。玩家不需要留下联系方式，换设备需要转移备份。这个取舍放弃了自动云同步、找回密码和可信的全球排行。</p>
-</article></section>
-<section><div><div class="kicker">04　 /　 EVIDENCE</div><h2>我验证了什么</h2></div>
-<article>
-<div class="numbers"><span><b>6</b>种主线路径组合</span><span><b>90</b>个每日航线种子</span><span><b>2</b>个独立浏览器环境</span></div>
-<p>自动化测试用三种船型分别沿两套选择策略走完主线。另取 2026 年 1 月 1 日起连续 90 天的地图，使用自动航向和正确调频值逐一返港。我还在两个独立的浏览器环境之间导出和恢复了包含 17 名获救者的加密存档。</p>
-<p>这些结果验证了可通关性和迁移流程。它们无法回答玩家是否觉得有趣，也没有测出真实留存率。</p>
-<h3>下一轮试玩准备怎么做</h3>
-<p>我会邀请有轻度策略游戏经验的玩家，把旧版和新版的试玩顺序交错安排。首轮不讲操作，记录第一次主动改道、主动调频和主动退出的时刻。结束后，问玩家能否说出第一次决策改变了什么。</p>
-<p>我最想弄清的是，有多少人在第一次回港后自愿规划另一条航线。如果大多数人能复述选择却仍只等导航，我会先调整航线的风险提示和支线收益，再决定是否扩写故事。</p>
-<small>这是我使用 AI 辅助开发和生成插画的单机网页游戏原型。验证采用脚本与浏览器测试，尚未开展上述玩家研究。</small>
-</article></section>
+</header>
+<main class="wrap">
+<section class="story">
+<div><div class="lab">01　/　从拆船湾出发</div>
+<h2>先把第一船货带回来</h2>
+<p>我给每位船长备了一艘拖船、一挺机枪和一包修理工具。第一趟可以什么都不买。</p>
+<h3>红圈里别停船</h3>
+<p>拖动海面掌舵，按住开火。机枪会追着射程内的敌人打。敌炮的红圈开始收紧时，加速冲出去，或者绕到沉船背后。</p>
+<h3>绿圈里别急着走</h3>
+<p>我在起重机旁停船，从工具柜翻出一包修理工具和一盏防水灯，返程又捞到一块潜水表。打开海图，选西堤，留在绿圈里撑过六秒。这一趟卖了 580 枚，加上出港前的 600 枚，买完双联机炮还剩 440 枚。</p></div>
+<div class="shots">
+<figure><img src="assets/ambush.webp" alt="第一场交火，拖船在起重机旁向快艇开火" width="430" height="932" style="height:auto"><figcaption>实机画面　/　近距离交火</figcaption></figure>
+<figure><img src="assets/pickup.webp" alt="拖船正在西堤的绿圈中等待最后三秒撤离" width="430" height="932" style="height:auto"><figcaption>实机画面　/　西堤接应</figcaption></figure>
+</div>
+</section>
+<section class="district">
+<div><div class="lab">拆船湾　/　战术海图</div>
+<h2>想找什么，决定往哪开</h2>
+<p>每次从南锚地起航，左舷是西堤，右前方是旧渡口。码头和防波堤的位置固定，靠过去可以躲炮。点地图查看每片水域的物资。</p>
+<div id="district-map" aria-label="拆船湾六个港区"></div></div>
+<div class="district-info" aria-live="polite"><h3 id="area-title"></h3><p id="area-instruction"></p><div id="manifest"></div>
+<p class="note">靠近蓝色方块停船搜查。黄色方块是保税库，需要门卡。每处只会刷出部分货物。重货多了会拖慢船速。</p></div>
+</section>
+
+<section class="offer">
+<div><div class="lab">02　/　码头上的一笔交易</div>
+<h2>“到断桥那边，<br>我给你双倍。”</h2>
+<p>假设你刚从西堤回来，舱里只有一块潜水表。算上开局的 600 枚钱币，卖掉表就够买双联机炮。码头上的货主却拦住了你。</p>
+<h3>换你来做这个决定</h3>
+<p>转运会把这一船货全部封箱，省下货舱位置。可两处出口都有护卫舰。你得带着船和箱子一起出来，才能收钱。</p></div>
+<div id="sale">
+<div class="cargo"><i class="case"></i><div><b>潜水表 × 1</b><span>当地收购价 325　/　转运报价 650</span></div></div>
+<div class="pick"><button id="sell">现在卖掉</button><button id="ship">接下转运</button></div>
+<div aria-live="polite"><strong id="balance"></strong><p id="reason"></p></div>
+<small>用游戏里的结算规则试算，不影响你的存档。</small>
+</div>
+</section>
+<section class="closing">
+<div><div class="lab">03　/　零号港</div><h2>三艘旗舰，三把港钥</h2>
+<p>两百多人还在等船闸打开。去拆船湾、断桥航道和北方封锁线，打沉各自的旗舰。捞到的港钥会暴露行踪。别跟赶来的每一艘船纠缠，把钥匙送回来。</p>
+<a class="play" href="./">开始游戏　↗</a></div>
+<aside><p><strong>电脑操作</strong>　WASD 或方向键掌舵，空格开火，Shift 加速，E 修理，Q 烟幕，M 查看海图，F 搜查，B 打开货舱。</p>
+<p><strong>沉船代价</strong>　出战船只、武器、补给和船上的货会丢失。留在港内的财产和交还的钥匙都还在。</p>
+<p><strong>本机存档</strong>　访客可直接玩。注册后用密码加密，不需要手机或邮箱。更换设备前请导出备份，密码丢失无法找回。</p></aside>
+</section>
 </main>
-<footer class="wrap"><a href="./">开始航行 ↗</a><a href="legacy.html">体验旧版</a><a href="https://github.com/majiacheng619-collab/majiacheng619-collab.github.io/tree/main/water-world">查看代码与测试 ↗</a></footer>
-<script src="logbook.js"></script><script src="abyss.js"></script>
+<footer class="wrap"><a href="../">马嘉程　/　个人网站</a><a href="WaterWorld.zip" download>下载离线版</a><a href="https://github.com/majiacheng619-collab/majiacheng619-collab.github.io/tree/main/water-world">代码与测试 ↗</a></footer>
+<script src="coast.js"></script>
+<script src="raid.js"></script>
 <script>
-const buttons=[document.getElementById('rescue'),document.getElementById('recover')];
-function compare(i){
- const s=Abyss.fresh(),r=Abyss.make(s);
- Abyss.travel(r,Abyss.target(r));
- for(let step=0;step<150&&!r.prompt;step++)Abyss.tick(r,.04);
- Abyss.decide(r,i);
- const officer=Logbook.crew[s.officer];
- document.getElementById('outcome').innerHTML='<i class="face" style="background-position:'+s.officer*50+'% 0"></i><div><b>'+officer[0]+' · '+officer[1]+'</b><p>'+officer[2]+'</p><p>营救 '+s.lives+' 人　/　情报 '+s.intel+' 份</p><p>下一站　'+Abyss.target(r).name+'</p></div>';
- buttons.forEach((b,n)=>b.setAttribute('aria-pressed',String(i===n)));
+const atlas=document.getElementById('district-map');
+const anchors=[[50,84],[21,23],[76,76],[83,41],[16,52],[56,18]];
+for(const [i,[x,y]] of anchors.entries()){
+ const b=document.createElement('button');
+ b.textContent=Coast.areas[i][0];b.style.left=x+'%';b.style.top=y+'%';b.onclick=()=>selectRegion(i);
+ atlas.append(b);
 }
-buttons.forEach((b,i)=>b.onclick=()=>compare(i));compare(0);
-</script>
-</body></html>
+function selectRegion(i){
+ const [name,risk,loot,note]=Coast.areas[i];
+ for(const [j,b] of [...atlas.children].entries())b.setAttribute('aria-pressed',String(i===j));
+ document.getElementById('area-title').textContent=name+' · '+risk;
+ document.getElementById('area-instruction').textContent=note;
+ function display(k){
+  const [label,price,sprite,grade,weight]=Coast.goods[k];
+  const id=sprite>=9?sprite-9:sprite,cols=sprite>=9?4:3;
+  const img=sprite>=9?'freight':'armory';
+  const style='background-image:url(assets/'+img+'.webp);background-size:'+cols*100+'% '+cols*100+'%;background-position:'+((id%cols)*100/(cols-1))+'% '+(Math.floor(id/cols)*100/(cols-1))+'%';
+  return '<div class="goods"><i style="'+style+'"></i><div>'+label+' · '+weight+' kg<br><b style="color:'+Coast.colors[grade]+'">₵ '+price+'</b></div></div>';
+ }
+ const boxes=Coast.sites.filter(s=>s.area===i);
+ if(i===5)boxes.push({name:'锈鲸号',always:[6],pool:[]});
+ document.getElementById('manifest').innerHTML=boxes.map(s=>'<article><h4>'+s.name+'</h4><div class="inventory">'+[...new Set([...s.always,...s.pool])].map(display).join('')+'</div></article>').join('');
+}
+selectRegion(2);
+function example(transfer){
+ const p=Raid.profile();
+ Raid.launch(p,13).cargo=[1];Raid.settle(p,true,'西堤');
+ const base=p.cash;
+ if(transfer){Raid.transfer(p,42);Raid.settle(p,true,'雾角')}else Raid.sellAll(p);
+ document.getElementById('balance').textContent=transfer?'送达后有 '+p.cash+' 枚':'卖完有 '+p.cash+' 枚';
+ document.getElementById('reason').textContent=transfer?
+ '比现在卖多赚 325 枚。要是沉了，潜水表和出战装备一起丢，钱包里只剩原来的 '+base+' 枚。':
+ '花 '+Raid.guns[1].price+' 枚换上双联机炮，还剩 '+(p.cash-Raid.guns[1].price)+' 枚。下一趟出港前，可以把炮留在仓库里。';
+ document.getElementById('ship').setAttribute('aria-pressed',String(transfer));
+ document.getElementById('sell').setAttribute('aria-pressed',String(!transfer));
+}
+document.getElementById('sell').onclick=()=>example(false);document.getElementById('ship').onclick=()=>example(true);example(false);
+</script></body></html>

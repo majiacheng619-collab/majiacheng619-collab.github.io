@@ -51,14 +51,17 @@ def featured(img):
     arrow = icon('M4 12h16m-7-7 7 7-7 7')
     bag = icon('M5 8h14l2 13H3L5 8ZM9 10V6a3 3 0 0 1 6 0v4')
     return f'''<div class="feature-pair">
+      <div class="sea-feature">
       <a class="island-lead" href="water-world/" aria-label="立即开玩《狂疯水世界》">
-        {img('water-world/assets/undertow.webp','救援船穿过风暴，驶向没入海中的旧城',eager=True)}
-        <span class="island-kind">远洋生存 · 策略冒险</span>
+        {img('water-world/assets/breakout.webp','武装快艇从断桥下穿过，向封锁舰队开火',eager=True)}
+        <span class="island-kind">海上搜打撤 · 单人</span>
         <div class="island-caption" id="water-world">
-          <div><h2>狂疯水世界</h2><p>接听求救信号，决定船队的命运。</p></div>
+          <div><h2>狂疯水世界</h2><p>夺港钥，躲追兵。沉船就丢装备。</p></div>
           <span class="launch-island"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path fill="currentColor" d="M3 1v14L15 8Z"/></svg>立即开玩</span>
         </div>
       </a>
+      <a class="sea-guide" href="water-world/brief.html">玩法介绍 {arrow}</a>
+      </div>
       <a class="commerce-lead" href="experience/index.html#ecommerce">
         <span class="course-mark">{bag}</span>
         <div><h2>电商知识付费</h2><p>我陪学员开店，等他们盈利再收学费。</p></div>
