@@ -7,12 +7,13 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 import zipfile
 
 REPO=Path(__file__).resolve().parent.parent
 SOURCE=REPO/'portfolio-source'
 SITE=SOURCE/'site'
-REVISION='aurora-9.3'
+REVISION='aurora-9.4'
 STATIC_INPUTS = {'assets/portrait-white-960.b8bfe698eef3.webp',
                  'honor/live-honor-2026.jpeg', 'poster/poster.png'}
 
@@ -90,11 +91,18 @@ def prepare(preserve_game=False):
     css = re.sub(r'url\((assets/[\w.-]+)\)', lambda m: 'url(' + versioned(m[1]) + ')', css)
     (output/'style.css').write_text(css, encoding='utf-8')
     page = (harbor/'index.html').read_text(encoding='utf-8')
-    for name in ('style.css', 'model.js', 'tactics.js', 'game.js'):
+    for name in ('style.css', 'model.js', 'tactics.js', 'bay.js', 'motion.js', 'arcade.js', 'game.js'):
         if name.endswith('.js'):
             shutil.copy2(harbor/name, output/name)
         page = page.replace('"' + name + '"', '"' + versioned(name) + '"')
     (output/'index.html').write_text(page, encoding='utf-8')
+    run('node', '--test', 'water-world/model.test.cjs', 'water-world/tactics.test.cjs', 'water-world/bay.test.cjs')
+    with tempfile.TemporaryDirectory() as temp:
+        offline = Path(temp) / 'WaterWorld.html'
+        run('node', str(harbor/'package-game.cjs'), str(offline))
+        with zipfile.ZipFile(output/'WaterWorld.zip', 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as bundle:
+            bundle.writestr(zipfile.ZipInfo(offline.name, date_time=(2026, 1, 1, 0, 0, 0)),
+                            offline.read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
     run('python3','portfolio-source/build_site.py')
     fingerprint_portfolio_artwork(SITE)
     # Only the build consumes this manifest. The runtime uses fingerprinted URLs.

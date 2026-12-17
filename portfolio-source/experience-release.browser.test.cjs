@@ -32,6 +32,7 @@ const server=http.createServer((req,res)=>{
  const routes=['','projects/','experience/','projects/sprout-patrol/','poster/','honor/','contact/'];
  const screenshot=process.env.AUDIT_OUTPUT;if(screenshot)fs.mkdirSync(screenshot,{recursive:true});
  const scope=process.env.AUDIT_SCOPE||'all';
+ if(scope==='all'||scope==='harbor')await require('./water-world.audit.cjs')(browser,origin,screenshot);
  const {resume}=JSON.parse(fs.readFileSync(path.join(root,'release.json'),'utf8'));
  const digest=file=>require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex');
  assert.equal(digest(resume.file),resume.sha256,'Fingerprint download is the current resume');

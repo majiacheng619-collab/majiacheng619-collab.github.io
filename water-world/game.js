@@ -46,6 +46,7 @@ function load() {
   return T.newGame();
 }
 let s = Voyage.restore(load());
+s.bay = Bay.profile(s.bay);
 function save() {
   try {
     localStorage.setItem(SAVE, JSON.stringify(s));
@@ -791,14 +792,16 @@ function settingsPage() {
       '<input id="file" type="file" accept=".json,application/json" hidden>' +
       actions(btn('help', '玩法说明')) +
       (location.pathname.startsWith('/water-world/')
-        ? '<a class="home-link" href="../">返回马嘉程的主页</a>'
+        ? '<a class="home-link" download href="WaterWorld.zip">下载离线版</a>' +
+          '<a class="home-link" href="../">返回马嘉程的主页</a>'
         : ''),
   ];
 }
 function helpPage() {
   return [
     '航海手册',
-    row(icon(5), '扩建家园', '点建筑标签升级。船长室决定等级上限，灯塔每级照亮 3 座岛。') +
+    row(icon(6), '出航大厅', '群岛冒险沿用原有编队。其他三种挑战可独立选择十二位领队，不消耗物资。拖动或按方向键移动，按空格或技能按钮发动绝招。') +
+      row(icon(5), '扩建家园', '点建筑标签升级。船长室决定等级上限，灯塔每级照亮 3 座岛。') +
       row(
         icon(4),
         '招募与驻守',
@@ -1238,6 +1241,7 @@ let trail = [],
   current = '',
   imported;
 const pages = {
+  ...BayUI.pages,
   wardrobe: wardrobePage,
   presets: presetsPage,
   confirmSlot: confirmSlotPage,
@@ -1304,6 +1308,9 @@ function go(route, replace = false) {
   panel.querySelectorAll('.look, .plan-tabs button').forEach((button) => {
     button.setAttribute('aria-pressed', String(button.matches('.chosen, .aqua')));
   });
+  panel.querySelectorAll('.skipper').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.classList.contains('selected')));
+  });
   if (!panel.open) panel.showModal();
   if (scroll) panel.querySelector('.content').scrollTop = scroll;
   if (auto)
@@ -1317,6 +1324,7 @@ function back() {
   else closePanel();
 }
 function closePanel() {
+  if (current === 'arcade') return BayUI.action('close');
   if (trial) return back();
   if (s.fight) {
     if (current === 'retreatAsk') back();
@@ -1334,6 +1342,9 @@ function autoPlay() {
 function resolve(move) {
   clearTimeout(autoTimer);
   const before = trial ? structuredClone(trial) : null;
+  const intent = T.intent(fight());
+  const alive = fight().party.flatMap((member, i) => member.hp ? [i] : []);
+  const hurt = intent.all ? alive : [intent.rear ? alive.at(-1) : alive[0]];
   const step = Voyage.play(trial || s, move);
   if (!step) return;
   const { result: r, log } = step;
@@ -1351,26 +1362,8 @@ function resolve(move) {
   }
   go('battle', true);
   if (s.sound) note(move === 'burst' ? 780 : move === 'guard' ? 275 : 470, 0.25);
-  if (!reduced.matches) {
-    panel.querySelector('.foe').insertAdjacentHTML('beforeend', '<b class="impact">−' + r.hit + '</b>');
-    panel
-      .querySelector('.foe .sprite')
-      .animate(
-        [
-          { translate: '0 0' },
-          { translate: '6px -5px', filter: 'brightness(2)' },
-          { translate: '-6px 0' },
-          { translate: '0 0' },
-        ],
-        { duration: 370 },
-      );
-    panel.querySelectorAll('.mate:not(.out) .sprite').forEach((item, i) =>
-      item.animate([{ translate: '0 0' }, { translate: '0 -10px' }, { translate: '0 0' }], {
-        duration: 250,
-        delay: i * 45,
-      }),
-    );
-  }
+  WaterFX.battle(panel.querySelector('.arena'), move, intent, {alive, hurt}, log.hit, r.heal,
+    auto ? s.voyage.speed : 1);
 }
 
 function validSave(v) {
@@ -1491,6 +1484,7 @@ function doAction(route) {
     i = x == null ? undefined : Number(x),
     j = Number(y);
   T.tick(s);
+  if (BayUI.action(name, i)) return;
   if (Object.hasOwn(pages, name)) {
     if (name === 'bottle' && s.bottle > Date.now()) return;
     if (['lineup', 'plan'].includes(name) && current.split(' ')[0] === name) go(route, true);
@@ -1541,6 +1535,7 @@ function doAction(route) {
     case 'importYes':
       if (!imported) return;
       s = Voyage.restore(imported);
+      s.bay = Bay.profile(s.bay);
       imported = null;
       journal = [];
       T.tick(s);
@@ -1772,5 +1767,7 @@ document.addEventListener('visibilitychange', () => {
   } else clock();
 });
 setInterval(clock, 1000);
+BayUI.init();
+WaterFX.harbor($('world'), panel);
 if (s.fight) go('battle');
 if (!storageOK) toast('浏览器存储不可用，请在设置中导出进度');
