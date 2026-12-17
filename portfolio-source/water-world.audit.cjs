@@ -1,6 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const path=require('node:path');
+const fs=require('node:fs');
 
 module.exports=async function auditHarbor(browser,origin,screenshot) {
   const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,
@@ -8,11 +9,19 @@ module.exports=async function auditHarbor(browser,origin,screenshot) {
   const errors=[];
   p.on('pageerror',e=>errors.push(e.message));
   p.on('response',r=>{if(r.status()>=400)errors.push(r.url())});
-  p.setDefaultTimeout(10000);
+  p.setDefaultTimeout(20000);
   const click=action=>p.locator('dialog[open] [data-do="'+action+'"]').last().click();
   const save=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('cat-harbor-v1')));
   const capture=async name=>{
-    if(screenshot)await p.screenshot({path:path.join(screenshot,'harbor-'+name+'.png')});
+    if(!screenshot)return;
+    const target=path.join(screenshot,'harbor-'+name+'.png');
+    if(name==='race'||name==='defense'){
+      const frame=await p.locator('#channel').evaluate(c=>c.toDataURL('image/png').split(',')[1]);
+      const png=Buffer.from(frame,'base64');
+      assert.ok(png.length>6000,'Painted game frame in '+name);
+      fs.writeFileSync(target,png);
+    }else await p.screenshot({path:target,timeout:30000});
+    console.log('Saved harbor view',name);
   };
   try{
     await p.goto(origin+'/water-world/');

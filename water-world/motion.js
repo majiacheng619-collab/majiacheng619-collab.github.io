@@ -50,11 +50,14 @@ const WaterFX = (() => {
   }
   function harbor(world,panel) {
     const canvas=document.createElement('canvas');
-    canvas.width=1440;canvas.height=960;canvas.className='tide-art';
+    const density=window.devicePixelRatio || 1;
+    canvas.width=Math.min(1440,Math.max(900,Math.round(world.clientWidth*density)));
+    canvas.height=Math.round(canvas.width*2/3);
+    canvas.className='tide-art';
     canvas.setAttribute('aria-hidden','true');
     world.querySelector('#water').append(canvas);
     const c=canvas.getContext('2d');
-    c.scale(1.6,1.6);
+    c.scale(canvas.width/900,canvas.height/600);
     const ripples=[];
     world.addEventListener('pointerdown',e=>{
       if(reduce.matches || e.target.closest('button'))return;
@@ -185,6 +188,9 @@ const WaterFX = (() => {
   }
 
   function surface(canvas,b) {
+    const density=window.devicePixelRatio || 1;
+    const scale=Bay.clamp(Math.ceil(canvas.clientWidth*density/90)/4,1,2);
+    canvas.width=Math.round(360*scale);canvas.height=Math.round(440*scale);
     const c=canvas.getContext('2d',{alpha:false});
     c.scale(canvas.width/360,canvas.height/440);
     c.lineJoin='round';c.lineCap='round';
@@ -280,9 +286,8 @@ const WaterFX = (() => {
         star(c,x,y,r+Math.sin(t*7+y/48)*1.1);
       } else if(o.type==='enemy'){
         oval(c,x,y+14,r*1.14,10,'#031a4982');
-        if(o.flash)c.filter='brightness(1.6)';
         portrait(foes,o.kind,x,y+Math.sin(t*4+x*.01)*2,r*2.45);
-        c.filter='none';
+        if(o.flash&&!reduce.matches)oval(c,x,y,r,r,'#fff6b961');
         if(o.hp<o.max||o.kind===2) {
           c.fillStyle='#04294f';c.fillRect(x-r,y+r+3,2*r,5);
           c.fillStyle='#ff795a';c.fillRect(x-r+1,y+r+4,(2*r-2)*o.hp/o.max,3);
