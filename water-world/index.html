@@ -14,29 +14,31 @@
 <main id="landing">
  <canvas id="rain" aria-hidden="true"></canvas>
  <header class="mast">
-  <div class="brand"><i data-ico="rose"></i><div>NORTH PACIFIC<small>北太平洋　 /　 零号港</small></div></div>
-  <div class="tools"><button data-a="manual" aria-label="玩法说明" class="help"><i data-ico="book"></i></button>
-   <button data-a="sound" class="audio" aria-label="切换声音"></button>
-   <button data-a="full" class="fs" aria-label="切换全屏"><i data-ico="full"></i></button>
-   <button data-a="account" class="access"><i data-ico="account"></i><span id="who">登录 / 注册</span></button>
+  <div class="brand"><i data-ico="rose"></i><h1>狂疯水世界</h1><span>黑潮封锁</span></div>
+  <div class="tools"><strong id="bank"></strong>
+    <button data-a="manual" aria-label="玩法说明" class="help"><i data-ico="book"></i></button>
+    <button data-a="sound" class="audio" aria-label="切换声音"></button>
+    <button data-a="full" class="fs" aria-label="切换全屏"><i data-ico="full"></i></button>
   </div>
  </header>
- <section class="front">
-  <div class="wordmark">
-    <h1>狂疯水世界</h1>
-    <div class="subtitle"><b></b>黑潮封锁<b></b></div>
-  </div>
-  <div class="opening">
-    <button data-a="record" id="chapterLine"><span id="campaign">夺回零号港</span><span id="keys"></span><i data-ico="forward"></i></button>
-    <p id="teaser">击沉旗舰，把港钥带回撤离点。<br>船一沉，装备和货全丢。</p>
-    <button data-a="start" class="action" id="enter"><i data-ico="wheel"></i><span>出港</span><i data-ico="forward"></i></button>
-    <div class="secondary"><button data-a="dock 0"><i data-ico="map"></i>出战配置</button><button data-a="dock 1"><i data-ico="store"></i>船市</button><button data-a="dock 3"><i data-ico="box"></i>仓库</button></div>
-  </div>
+ <section class="fleetId">
+  <button id="roster" data-a="dock 1"><strong id="hull"></strong><small id="rig"></small></button>
+  <div id="cost"></div>
  </section>
- <footer class="baseline">
-  <div class="links"><span id="localStatus">访客 · 本机存档</span><a href="brief.html" class="online">游戏介绍</a><a href="../" class="online">个人主页</a></div>
-  <div class="frequency"><span class="led"></span>零号港　/　CH 16<span id="wave"></span></div>
- </footer>
+ <section class="front">
+   <button id="chapterLine" data-a="record"><i data-ico="lock"></i><span id="campaign"></span><span id="keys"></span><i data-ico="forward"></i></button>
+   <button id="zoneChoice" data-a="dock 0"><span id="portName"></span><span id="chartTime"></span><small>更换海域 <i data-ico="forward"></i></small></button>
+   <div id="operations" role="group" aria-label="出港计划"></div>
+   <p id="teaser"></p>
+   <button data-a="start" class="action" id="enter"><span>出港</span><i data-ico="forward"></i></button>
+   <div class="secondary">
+    <button data-a="dock 1"><i data-ico="store"></i>船市</button>
+    <button data-a="dock 2"><i data-ico="crew"></i>船员</button>
+    <button data-a="dock 3"><i data-ico="box"></i>仓库</button>
+    <button data-a="dock 4"><i data-ico="yard"></i>改装</button>
+   </div>
+ </section>
+ <footer class="baseline"><div class="links"><span id="localStatus">本机自动保存</span><a href="brief.html" class="online">航行手册</a><a href="../" class="online">个人主页</a></div></footer>
 </main>
 <main id="world" hidden>
  <canvas id="waterline" aria-label="拖动海面或按方向键驾驶，按住空格开火。" tabindex="0"></canvas>
@@ -51,8 +53,10 @@
    <button id="bearing" data-a="map"><span id="dest"></span><small id="route"></small></button>
    <button data-a="search" id="search" hidden></button><div id="notice" role="status" hidden></div>
    <div id="prompt" hidden></div>
+   <div id="telegraph"><i data-ico="forward"></i><strong id="way">0 节</strong><small>引擎</small></div>
    <div id="helm"><i data-ico="wheel"></i><small>拖动航行</small></div>
-   <div id="gunbar"><span id="cross"></span><strong id="ammo"></strong><i id="rounds"></i></div>
+   <button id="gunbar" data-a="reload" aria-label="更换弹匣"><span id="cross"></span><strong id="ammo"></strong><i id="rounds"></i></button>
+   <button id="tube" aria-label="发射鱼雷，按住拖动瞄准"><i data-ico="tube"></i><span>鱼雷</span></button>
    <div id="use">
     <button data-a="fix" id="fix"><i data-ico="fix"></i><span>修理</span></button>
     <button data-a="smoke" id="smoke"><i data-ico="cloud"></i><span>烟幕</span></button>
@@ -62,8 +66,8 @@
  </div>
 </main>
 <section id="film" hidden>
- <div id="frame"><div class="scene-art"></div></div>
- <header><span>序章　/　黑潮封锁</span><button data-a="skip">跳过序章 <i data-ico="forward"></i></button></header>
+ <div id="frame"><canvas width="920" height="920" id="briefing"></canvas></div>
+ <header><span><span id="sortie"></span></span><button data-a="skip">直接接战 <i data-ico="forward"></i></button></header>
  <div id="captions"><small></small><p></p><div id="timeline"><b></b></div></div>
 </section>
 <dialog id="sheet" aria-labelledby="heading"></dialog>
@@ -72,7 +76,7 @@
 <noscript>游戏需要浏览器启用 JavaScript。</noscript>
 <script src="coast.js"></script>
 <script src="raid.js"></script>
-<script src="vault.js"></script>
+<script src="mooring.js"></script>
 <script src="seascape.js"></script>
 <script src="expedition.js"></script>
 </body>

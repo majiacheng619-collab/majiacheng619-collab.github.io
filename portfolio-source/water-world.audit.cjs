@@ -29,6 +29,13 @@ module.exports = async function auditHarbor(browser, origin, screenshot) {
   await p.evaluate(() => document.fonts.ready);
   assert.equal(await p.locator('[href*="legacy"]').count(), 0);
   await capture('title');
+  assert.equal(await p.locator('input,form,[data-a="account"]').count(), 0);
+  assert.equal(await p.locator('#operations button').count(), 3);
+  await action('task 1');
+  assert.equal((await state()).task, 1);
+  await action('dock 4');
+  assert.equal(await p.locator('.workbench').count(), 3);
+  await action('close');
   await action('dock 3');
   await action('book');
   assert.equal(await p.locator('.lootLine').count(), 23);
@@ -45,6 +52,7 @@ module.exports = async function auditHarbor(browser, origin, screenshot) {
   await action('fit kit 0');
   assert.equal((await state()).cash, 180);
   await action('close');
+  await action('task 1');
   await action('start');
   await p.waitForSelector('#film:visible');
   await p.waitForFunction(() => document.querySelector('#captions p').textContent.length > 0);
@@ -59,12 +67,15 @@ module.exports = async function auditHarbor(browser, origin, screenshot) {
   const run = (await state()).run;
   assert.equal(run.max, 165);
   assert.equal(run.ship, 0);
+  assert.equal(run.tubes, 2);
+  assert.equal(run.delivery, 'moving');
   await p.reload();
   await action('start');
   await p.waitForSelector('#world:visible');
   await action('map');
   await p.waitForSelector('#big:visible');
   assert.ok(await p.locator('#big').evaluate((c) => c.toDataURL().length > 10000));
+  assert.equal(await p.locator('[data-a="pin runner"]').count(), 1);
   await capture('navigation');
   await action('pin exit0');
   await action('pause');
@@ -72,6 +83,7 @@ module.exports = async function auditHarbor(browser, origin, screenshot) {
   await action('abandon');
   await p.waitForSelector('.result');
   await capture('loss');
+  assert.ok(await p.locator('#track').evaluate((c) => c.toDataURL().length > 12000));
   const after = await state();
   assert.equal(after.run, null);
   assert.equal(after.losses, 1);
@@ -83,6 +95,7 @@ module.exports = async function auditHarbor(browser, origin, screenshot) {
   await p.locator('#district-map button').nth(4).click();
   assert.match(await p.innerText('#manifest'), /封存金砖/);
   assert.match(await p.innerText('#manifest'), /2480/);
+  assert.equal(await p.locator('#designs p').count(), 3);
   await p.click('#ship');
   assert.match(await p.innerText('#balance'), /1250/);
   await p.click('#sell');

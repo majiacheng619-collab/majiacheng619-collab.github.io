@@ -52,7 +52,7 @@ const Seascape = (() => {
   function glow(c, x, y, r, col) {
     const g = c.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, col);
-    g.addColorStop(1, col.slice(0, 7) + '00');
+    g.addColorStop(1, col.startsWith('#') ? col.slice(0, 7) + '00' : 'transparent');
     c.fillStyle = g;
     c.fillRect(x - r, y - r, r * 2, r * 2);
   }
@@ -122,34 +122,283 @@ const Seascape = (() => {
     }
     c.restore();
   }
-  function splash(canvas, t) {
-    const c = canvas.getContext('2d'),
-      w = canvas.clientWidth,
-      h = canvas.clientHeight;
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
+  // The berth and battlefield share the same hulls, water, turret hardware and navigation lights.
+  let pier;
+  function jetty() {
+    const bitmap = document.createElement('canvas');
+    bitmap.width = 744;
+    bitmap.height = 2200;
+    const c = bitmap.getContext('2d'),
+      rnd = A.random(42281);
+    c.translate(52, 0);
+    function slab(x, y, w, h, col) {
+      c.fillStyle = col;
+      c.fillRect(x, y, w, h);
     }
-    c.clearRect(0, 0, w, h);
-    if (reduced.matches) return;
-    rain(c, t, w, h, 0.2);
-    for (const [a, b, z] of spray.slice(0, 105)) {
-      const x = (w * a + 12 * t * (z + 1)) % w,
-        y = h * (w < h ? 0.6 : 0.786) + Math.sin(a + t) * 7 + b * h * 0.14;
-      const p = Math.max(0, Math.cos(3.5 * t + z * 80));
-      c.globalAlpha = p * 0.6;
+    slab(-15, 0, 712, 2200, '#08161b');
+    for (let i = 0; i < 12; i++)
+      for (let j = 0; j < 4; j++) {
+        const x = j * 185,
+          y = i * 186,
+          g = c.createLinearGradient(x, y, x + 100, y + 170);
+        g.addColorStop(0, '#707679');
+        g.addColorStop(1, rnd() < 0.5 ? '#595b58' : '#535e61');
+        slab(x, y, 183, 184, g);
+        slab(x, y, 183, 3, '#92938a');
+        slab(x, y, 2, 183, '#8799a0');
+        for (let k = 0; k < 12; k++) {
+          const u = x + 12 + rnd() * 153,
+            v = y + 12 + rnd() * 157;
+          if (k < 8) circle(c, u, v, 2, null, 0, '#354145');
+          else glow(c, u, v, 18 + rnd() * 57, k % 2 ? '#9c77503d' : '#1e302e50');
+        }
+      }
+    slab(0, 0, 18, 2200, '#151e1c');
+    slab(47, 0, 4, 2200, '#ece2b9');
+    slab(273, 0, 7, 2200, '#aea48f');
+    for (let j = 0; j < 2200; j += 34)
       line(
         c,
         [
-          [x, y],
-          [x + p * 8, y - 2],
+          [0, j],
+          [18, j + 13],
+          [18, j + 28],
+          [0, j + 15],
         ],
-        '#d3f6f6',
-        0.55 + z,
+        null,
+        0,
+        '#f0a750',
+      );
+    for (let j = 0; j < 2200; j += 174) {
+      slab(15, j + 3, 23, 113, '#252f33');
+      slab(17, j + 5, 19, 107, '#515b60');
+      for (let k = 0; k < 10; k++) slab(17, j + 7 + k * 10, 19, 3, '#152225');
+      for (const y of [j + 6, j + 108]) circle(c, 27, y, 2, null, 0, '#a7a78b');
+    }
+    for (let j = 30; j < 2200; j += 99) {
+      circle(c, -7, j + 5, 26, null, 0, '#0c1820e0');
+      circle(c, -7, j, 23, '#101b1d', 9);
+      circle(c, -7, j, 22, '#55636a', 1.6);
+      line(
+        c,
+        [
+          [-30, j - 5],
+          [15, j + 8],
+        ],
+        '#9e865d',
+        2,
+      );
+    }
+    for (let j = 0; j < 2200; j += 170) slab(241, j, 4, 89, '#e0dece');
+    for (const j of [475, 1110, 1750]) {
+      c.save();
+      c.translate(132, j);
+      c.rotate(-pi / 2);
+      c.textAlign = 'center';
+      c.fillStyle = '#ede2c391';
+      c.font = 'bold 62px monospace';
+      c.fillText('PIER  /  07', 0, 0);
+      c.restore();
+    }
+    for (let i = 0; i < 2200; i += 248) {
+      const col = ['#753526', '#42525e', '#907348', '#495b60'][Math.floor(rnd() * 4)];
+      const x = 357 + rnd() * 15;
+      c.save();
+      c.shadowBlur = 29;
+      c.shadowColor = '#09161fd9';
+      c.shadowOffsetX = -18;
+      c.shadowOffsetY = 18;
+      slab(x, i, 109, 237, col);
+      c.restore();
+      for (let y = i; y < i + 228; y += 9) {
+        slab(x + 7, y + 6, 95, 3, '#00000070');
+        slab(x + 8, y + 9, 94, 1.7, '#f3ebd478');
+      }
+      slab(x + 1, i + 2, 3, 232, '#acb4a54d');
+      for (let j = 0; j < 8; j++) {
+        circle(c, 529 + (j % 2) * 36, i + 67 + Math.floor(j / 2) * 37, 18, '#202b2b', 2, '#8e492a');
+        circle(c, 525 + (j % 2) * 36, i + 67 + Math.floor(j / 2) * 37, 16, '#bc844b', 2, '#995838');
+      }
+    }
+    for (let j = 0; j < 80000; j++) {
+      const x = rnd() * 700,
+        y = rnd() * 2200;
+      slab(x, y, 1 + rnd() ** 6 * 11, rnd() * 2.4, j % 3 ? '#111b1e45' : '#dddedd35');
+    }
+    for (let i = -2; i <= 2; i++) {
+      const y = 1100 + i * 390;
+      slab(7, y - 18, 35, 44, '#17262c');
+      slab(12, y - 16, 26, 33, '#b09253');
+      circle(c, 21, y, 13, '#0f2024', 4, '#303b39');
+      circle(c, 19, y - 2, 9, '#adb4a0', 2, '#4c5e63');
+    }
+    return bitmap;
+  }
+  function gunMount(c, x, y, a, k, s, kick = 0) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(a);
+    c.scale(s, s);
+    const twin = k === 1,
+      r = [10, 12, 14, 16][k],
+      len = [30, 34, 43, 49][k];
+    circle(c, 1, 2, r + 3, '#0d1a1c', 2, '#202d32');
+    circle(c, 0, 0, r, '#bec0a9', 1.7, '#435256');
+    for (const dy of twin ? [-4, 4] : [0]) {
+      const size = k >= 2 ? 7 : 4;
+      c.fillStyle = '#101b20';
+      c.fillRect(0, dy - size / 2, len - 5 * kick, size + 1);
+      c.fillStyle = '#aabcc3';
+      c.fillRect(2, dy - size / 2, len - 5 * kick, 1.6);
+      c.fillStyle = '#263537';
+      c.fillRect(len - 6 - 5 * kick, dy - size / 2 - 1, 8, size + 2);
+      c.fillStyle = '#d5c4a7';
+      c.fillRect(len - 3 - 5 * kick, dy - size / 2 - 1, 1, size + 2);
+    }
+    line(
+      c,
+      [
+        [-r + 1, -r * 0.65],
+        [r * 0.65, -r * 0.65],
+        [r, 0],
+        [r * 0.65, r * 0.65],
+        [-r + 1, r * 0.65],
+      ],
+      '#162225',
+      1.6,
+      '#818b87',
+    );
+    c.fillStyle = '#47595c';
+    c.fillRect(-r + 3, -4, 8, 8);
+    c.fillStyle = '#ffbb61';
+    c.fillRect(2, -4, 2, 8);
+    c.restore();
+  }
+  function splash(canvas, t, s) {
+    const c = canvas.getContext('2d'),
+      w = canvas.clientWidth,
+      h = canvas.clientHeight;
+    if (!w || !h) return;
+    const d = Math.min(devicePixelRatio || 1, 1.7, Math.sqrt(1950000 / (w * h)));
+    if (canvas.width !== Math.round(w * d) || canvas.height !== Math.round(h * d)) {
+      canvas.width = Math.round(w * d);
+      canvas.height = Math.round(h * d);
+    }
+    if (reduced.matches) t = 0;
+    c.setTransform(d, 0, 0, d, 0, 0);
+    const mobile = h > w,
+      x = w * (mobile ? 0.52 : 0.68),
+      y = mobile ? (h - Math.min(342, h * 0.46) + 63) * 0.51 : h * 0.48;
+    const size = mobile
+      ? Math.min(w * 0.86, (h - Math.min(312, h * 0.46)) * 0.86)
+      : Math.min(h * 0.735, w * 0.475);
+    const roll = (mobile ? 0.81 : 0.55) + 0.009 * Math.sin(t * 0.7);
+    texture(c, 0, 0, w, h, t, Math.max(788, w * 0.79), 5 * Math.sin(t * 0.43));
+    c.globalAlpha = 0.26;
+    texture(c, 0, 0, w, h, t, 621, -t * 5);
+    c.globalAlpha = 1;
+    glow(c, x, y, size * 0.87, '#056f859c');
+    c.save();
+    c.translate(x, y);
+    c.rotate(mobile ? 0.81 : 0.55);
+    c.scale(size / 630, size / 630);
+    const edge = 206;
+    if (!pier) pier = jetty();
+    c.fillStyle = '#0419218c';
+    c.fillRect(edge - 41, -1100, 200, 2200);
+    c.drawImage(pier, edge - 52, -1100);
+    for (let i = -2; i <= 2; i++) {
+      const m = i * 390;
+      glow(c, edge + 9, m - 29, 127, '#ff991e8c');
+      glow(c, edge + 9, m - 29, 33, '#ffa428f1');
+      circle(c, edge + 9, m - 29, 5, null, 0, '#fff8bf');
+      for (let j = 0; j < 11; j++) {
+        const xx = 165 - ((j * 11 + t * 5) % 91),
+          yy = m + j * 3 + 19 * Math.sin(j + 1.5 * t);
+        line(
+          c,
+          [
+            [xx, yy],
+            [xx + 4, yy + 11],
+          ],
+          '#fdcf783d',
+          2.5,
+        );
+      }
+    }
+    for (const k of [-1, 1]) {
+      const points = [
+        [43, k * 228],
+        [123, k * 317 + 3 * Math.sin(t)],
+        [edge + 21, k * 390],
+      ];
+      line(c, points, '#081b1d', 6);
+      line(c, points, '#ab966e', 3);
+    }
+    c.restore();
+    for (let i = 0; i < spray.length; i++) {
+      const [a, b, z] = spray[i],
+        xx = a * w,
+        yy = b * h,
+        alpha = Math.max(0, Math.sin(t * (1.12 + z) + 53 * b));
+      if ((xx - x) * Math.cos(roll) + (yy - y) * Math.sin(roll) > size * 0.24) continue;
+      c.globalAlpha = 0.61 * alpha;
+      line(
+        c,
+        [
+          [xx, yy],
+          [xx + z * 8, yy - 3 * z],
+        ],
+        '#c1feff',
+        1.45,
       );
     }
     c.globalAlpha = 1;
+    const xx = x + size * 0.009 * Math.sin(t * 0.82),
+      yy = y + size * 0.005 * Math.cos(t * 0.95);
+    const a = -pi / 2 + roll;
+    c.save();
+    c.translate(xx, yy);
+    c.rotate(roll);
+    c.scale(size / 630, size / 630);
+    for (const sign of [-1, 1]) {
+      for (let j = 0; j < 82; j++) {
+        const b = (j + 1) / 83,
+          k = 5 * Math.sin(7 * b + t);
+        c.globalAlpha = 0.16 + 0.14 * Math.cos(j * 46 + t * 1.88);
+        circle(
+          c,
+          sign * (Math.sin(b * pi) ** 0.38 * (s.ship === 0 ? 92 : s.ship === 1 ? 68 : 105) + k),
+          520 * b - 260 + 2 * Math.sin(j * 55),
+          0.8 + (j % 4),
+          null,
+          0,
+          '#9ceae0',
+        );
+      }
+    }
+    c.restore();
+    ship(c, s.ship, xx, yy, a, size, t, 0);
+    gunMount(
+      c,
+      xx + Math.cos(a) * size * 0.255,
+      yy + Math.sin(a) * size * 0.255,
+      a + 0.16 + 0.12 * Math.sin(t * 0.47),
+      s.gun,
+      size / 254,
+    );
+    for (const k of [-1, 1]) {
+      const x0 = xx + Math.cos(roll) * k * size * 0.102,
+        y0 = yy + Math.sin(roll) * k * size * 0.102;
+      glow(c, x0, y0, 25, k === 1 ? '#a2ffc7cf' : '#ff5b308f');
+      circle(c, x0, y0, 2.4, null, 0, '#ffffff');
+    }
+    c.save();
+    c.globalAlpha = 0.46;
+    rain(c, t, w, h, 0.09);
+    c.restore();
   }
+
   const crops = [
     [0, 3, 413, 394],
     [416, 0, 420, 402],
@@ -351,6 +600,12 @@ const Seascape = (() => {
           label(c, Coast.areas[i][0], x, y, 24, '#fff5da');
         }
     }
+    const moving = A.runner(r);
+    if (moving) {
+      c.setLineDash([10, 7]);
+      line(c, [moving, ...A.lane.slice(moving.leg)].map(project), '#ffbc62ca', mini ? 1 : 3);
+      c.setLineDash([]);
+    }
     for (const o of r.mines) circle(c, ...project(o), Math.max(4, u * 97), '#fb745d', 2, '#ff4e3440');
     for (const o of r.loot)
       if (o.k !== 6) diamond(c, ...project(o), mini ? 4 : 6, lootTints[A.goods[o.k][3]]);
@@ -358,7 +613,11 @@ const Seascape = (() => {
     line(
       c,
       [project(r), project(A.aimPoint(r))],
-      r.mark === 'flag' ? gold : typeof r.mark === 'number' ? '#8be4ff' : clear,
+      r.mark === 'flag' || r.mark === 'runner' || r.mark === 'watch'
+        ? gold
+        : typeof r.mark === 'number'
+          ? '#8be4ff'
+          : clear,
       2,
     );
     c.setLineDash([]);
@@ -369,7 +628,11 @@ const Seascape = (() => {
     }
     for (const e of r.enemies) {
       if (!A.visible(r, e)) continue;
-      arrow(c, ...project(e), e.dir, mini ? 8 : 12, danger);
+      if (e.kind === 4) {
+        const [x, y] = project(e);
+        diamond(c, x, y, mini ? 12 : 19, gold);
+        if (!mini) label(c, '灰鲭号', x, y - 32, 24, gold);
+      } else arrow(c, ...project(e), e.dir, mini ? 8 : 12, danger);
     }
     if (!r.cargo.includes(6)) {
       const flag = r.enemies.find((e) => e.kind === 3),
@@ -385,6 +648,172 @@ const Seascape = (() => {
     arrow(c, x, y, r.dir, mini ? 14 : 20, '#eefcf6');
     c.restore();
   }
+  function brief(canvas, r, t) {
+    chart(canvas, r);
+    const c = canvas.getContext('2d'),
+      w = canvas.width,
+      s = w / (range * 2 + 440);
+    const pos = (o) => [w * 0.5 + o.x * s, w * 0.5 + o.y * s],
+      p = pos(r);
+    const goals = [p, pos(A.aimPoint(r)), pos(A.nearest(A.aimPoint(r), r.gates))];
+    const progress = reduced.matches ? 2 : Math.min(2, t * 0.41);
+    for (let i = 0; i < 2; i++) {
+      if (progress < i) break;
+      const k = Math.min(1, progress - i),
+        from = goals[i],
+        to = goals[i + 1];
+      const dest = from.map((v, n) => v + (to[n] - v) * k);
+      c.setLineDash([13, 7]);
+      line(c, [from, dest], i ? clear : gold, 4);
+      c.setLineDash([]);
+      circle(c, ...dest, 9, '#062637', 3, '#fff8d9');
+      if (k === 1) circle(c, ...to, 27 + 6 * Math.sin(t * 4), i ? clear : gold, 3);
+    }
+    if (!reduced.matches) {
+      c.save();
+      c.beginPath();
+      c.rect(0, 0, w, w);
+      c.clip();
+      const k = (t % 2.5) / 2.5;
+      circle(c, ...p, 910 * k, 'rgba(148,233,229,' + (0.8 - 0.8 * k) + ')', 4);
+      c.restore();
+    }
+  }
+  // Reconstruct a debrief from the recorded positions and actual events of this run.
+  function wakeMap(canvas, r, o, phase = 1) {
+    const c = canvas.getContext('2d'),
+      w = canvas.width,
+      h = canvas.height;
+    const trace = o.path;
+    if (!trace?.length) return;
+    const xs = trace.map((p) => p[0]),
+      ys = trace.map((p) => p[1]);
+    const x0 = Math.min(...xs),
+      x1 = Math.max(...xs),
+      y0 = Math.min(...ys),
+      y1 = Math.max(...ys);
+    const z = Math.min(w / Math.max(1650, x1 - x0 + 510), h / Math.max(740, y1 - y0 + 380));
+    const X = (x0 + x1) * 0.5,
+      Y = (y0 + y1) * 0.5;
+    const pt = (x, y) => [w * 0.5 + (x - X) * z, h * 0.5 + (y - Y) * z];
+    c.fillStyle = '#012631';
+    c.fillRect(0, 0, w, h);
+    const base = !r.zone ? images.bay : images.sea;
+    if (base.naturalWidth) c.drawImage(base, ...pt(-range, -range), range * 2 * z, range * 2 * z);
+    for (const a of r.rocks) structure(c, a.k, ...pt(a.x, a.y), a.size * 1.8 * z);
+    c.fillStyle = '#00151f5c';
+    c.fillRect(0, 0, w, h);
+    for (const a of r.gates) circle(c, ...pt(a.x, a.y), 162 * z, clear, 3, '#4ee09933');
+    const list = trace.slice(0, Math.max(1, Math.ceil(trace.length * phase))).map((p) => pt(...p));
+    c.lineJoin = 'round';
+    line(c, list, '#001217', 10);
+    line(c, list, '#ffbf64', 4);
+    circle(c, ...list[0], 9, '#04151c', 3, 'white');
+    for (const [x, y, k, t] of o.marks)
+      if (k !== 'end' && t <= phase * o.seconds) {
+        const [a, b] = pt(x, y);
+        if (k === 'kill') {
+          line(
+            c,
+            [
+              [a - 9, b - 9],
+              [a + 9, b + 9],
+            ],
+            '#ff7b67',
+            5,
+          );
+          line(
+            c,
+            [
+              [a - 9, b + 9],
+              [a + 9, b - 9],
+            ],
+            '#ff7b67',
+            5,
+          );
+        } else diamond(c, a, b, 18, gold);
+      }
+    const end = list.at(-1),
+      color = phase < 1 ? '#fff' : o.won ? clear : '#ff7761';
+    circle(c, ...end, 15, color, 4, '#051621');
+    circle(c, ...end, 6, null, 0, color);
+  }
+  // White water follows recorded steering, so the stern wake bends through turns.
+  function foam(c, trail, t) {
+    if (trail.length < 2) return;
+    c.save();
+    c.lineCap = 'round';
+    for (let i = 1; i < trail.length; i++) {
+      const o = trail[i],
+        p = trail[i - 1],
+        u = Math.max(0, (t - o.time) / 2.05);
+      if (u > 1) continue;
+      for (const k of [-1, 1]) {
+        const spread = 16 + 61 * u + 3 * Math.sin(66 * o.time);
+        const offset = (b, n) => [
+          b.x - k * Math.sin(b.dir) * n - 34 * Math.cos(b.dir),
+          b.y + k * Math.cos(b.dir) * n - 34 * Math.sin(b.dir),
+        ];
+        const head = offset(o, spread),
+          tail = offset(p, spread + 2);
+        c.globalAlpha = 0.18 * (1 - u);
+        line(c, [head, tail], '#8ee9dd', 21 + u * 19);
+        c.globalAlpha = 0.56 * (1 - u) ** 2;
+        line(c, [head, tail], '#e2fffb', 3 + 5 * Math.cos(i * 8) ** 2);
+        c.globalAlpha = 0.21 * (1 - u);
+        line(c, [offset(o, 4), offset(p, 7)], '#b6f7f0', 16 * (1 - u) + 7);
+        c.globalAlpha = 0.52 * (1 - u);
+        for (let j = 0; j < 3; j++) {
+          const d = offset(o, spread + 18 * Math.sin(o.time * 93 + j * 4));
+          circle(c, d[0] + 7 * Math.sin(i + j), d[1], 1.6 + j * 0.62, null, 0, '#e7fffe');
+        }
+      }
+    }
+    c.restore();
+  }
+  function blast(c, e, u) {
+    const { x, y } = e;
+    const a = Math.min(1, u * 3);
+    if (u < 0.49) {
+      c.save();
+      c.globalAlpha = 1 - u * 2;
+      glow(c, x, y, 150 + u * 183, '#ff7e26f5');
+      c.restore();
+      circle(c, x, y, Math.pow(u, 0.54) * 215, 'rgba(222,255,232,' + (0.78 - u * 1.56) + ')', 3);
+    }
+    for (let j = 0; j < 21; j++) {
+      const angle = j * 2.399,
+        k = 1 - (1 - u) ** 4;
+      const d = k * (23 + (j % 8) * 16),
+        xx = x + d * Math.cos(angle) - u * 52,
+        yy = y + d * Math.sin(angle) - u * 67;
+      const radius = (18 + (j % 8) * 5) * (0.38 + k);
+      glow(c, xx, yy, radius, j % 3 === 0 ? '#151a1ef7' : '#28353fec');
+      if (j % 3 && u < 0.64) glow(c, xx, yy, radius * (1.2 - u * 1.8), j % 2 ? '#ff6411e8' : '#ffba34f4');
+      if (u < 0.34)
+        glow(c, x + d * 0.51 * Math.cos(angle), y + d * 0.51 * Math.sin(angle), 49 - u * 122, '#ffdf8bea');
+    }
+    for (let j = 0; j < 46; j++) {
+      const angle = j * 2.39 + 1,
+        k = 1 - (1 - u) ** 3,
+        rad = 43 + (j % 9) * 19;
+      const dx = Math.cos(angle) * rad,
+        dy = Math.sin(angle) * rad;
+      const xx = x + dx * k,
+        yy = y + dy * k - 45 * Math.sin(pi * u);
+      c.globalAlpha = Math.max(0, 1 - u * 1.8);
+      line(
+        c,
+        [
+          [xx, yy],
+          [xx - dx * 0.089, yy - dy * 0.092 + 3],
+        ],
+        j % 3 ? '#ffe19a' : '#fff',
+        j % 2 ? 2.3 : 1.6,
+      );
+    }
+  }
+
   function view(canvas) {
     const c = canvas.getContext('2d', { alpha: false });
     let w = 0,
@@ -396,6 +825,7 @@ const Seascape = (() => {
       X,
       Y,
       shade,
+      seaTime = 0,
       flash = 0;
     const fx = [],
       trail = [];
@@ -409,7 +839,7 @@ const Seascape = (() => {
       canvas.height = Math.round(h * ratio);
       cx = w / 2;
       cy = h * (h > w * 1.12 ? 0.493 : 0.52);
-      unit = Math.min(1.06, Math.max(0.365, Math.min(w / 895, h / 931)));
+      unit = Math.min(1.06, Math.max(0.365, Math.min(w / 804, h / 1004)));
       shade = c.createRadialGradient(cx, cy, Math.min(w, h) * 0.14, cx, cy, Math.hypot(w, h) * 0.6);
       shade.addColorStop(0, '#01152100');
       shade.addColorStop(0.68, '#02121a25');
@@ -417,16 +847,21 @@ const Seascape = (() => {
     }
     function burst(event) {
       const { type } = event;
-      if (type === 'damage' || type === 'kill') flash = 0.22;
-      if (['fire', 'hit', 'damage', 'loot', 'splash', 'heal', 'kill', 'ping'].includes(type)) {
-        const life = { fire: 0.095, hit: 0.36, kill: 1.52, splash: 0.65, damage: 0.74 }[type] || 1.1;
+      if (type === 'damage' || type === 'kill' || type === 'blast') flash = 0.24;
+      if (type === 'fire') flash = Math.max(flash, event.val > 1 ? 0.13 : 0.048);
+      if (
+        ['fire', 'hit', 'damage', 'loot', 'splash', 'heal', 'kill', 'ping', 'blast', 'crit'].includes(type)
+      ) {
+        const life =
+          { fire: 0.095, hit: 0.36, kill: 1.66, blast: 1, crit: 0.25, splash: 0.65, damage: 0.74 }[type] ||
+          1.1;
         fx.push({ ...event, age: 0, life });
       }
     }
     function reset() {
       fx.length = trail.length = 0;
       X = Y = undefined;
-      flash = 0;
+      ((seaTime = 0), (flash = 0));
     }
     function drawEffects(r, dt) {
       for (let i = fx.length - 1; i >= 0; i--) {
@@ -446,23 +881,10 @@ const Seascape = (() => {
             d = 53;
           glow(c, x + Math.cos(a) * d, y + Math.sin(a) * d, 44, '#ffbf66fc');
           circle(c, x + Math.cos(a) * d, y + Math.sin(a) * d, 9, null, 0, '#fffad6');
-        } else if (e.type === 'kill') {
-          glow(c, x, y, 195 * (1 - u * 0.4), '#ff872ad9');
-          for (let j = 0; j < 32; j++) {
-            const a = j * 2.399,
-              d = (1 - (1 - u) ** 3) * (28 + (j % 8) * 16);
-            const size = (1 - u) * (j % 2 ? 24 : 12);
-            circle(
-              c,
-              x + Math.cos(a) * d,
-              y + Math.sin(a) * d - u * 70,
-              size,
-              null,
-              0,
-              ['#ff762d', '#ffcc71', '#fff', '#334146'][j % 4],
-            );
-          }
-          circle(c, x, y, 160 * u, '#ffcc9c91', 3);
+        } else if (e.type === 'kill' || e.type === 'blast') {
+          blast(c, e, u);
+        } else if (e.type === 'crit') {
+          label(c, e.msg, e.x, e.y - 96 / unit, 13 / unit, gold);
         } else if (e.type === 'splash') {
           for (let j = 0; j < 19; j++) {
             const a = j * 2.37,
@@ -483,7 +905,23 @@ const Seascape = (() => {
         } else {
           const v =
             e.type === 'damage' ? danger : e.type === 'loot' ? gold : e.type === 'heal' ? clear : '#fff4cf';
-          if (e.type === 'hit') glow(c, x, y, 56, '#ffad56c0');
+          if (e.type === 'hit') {
+            glow(c, x, y, 65, '#ffae46de');
+            for (let n = 0; n < 10; n++) {
+              const k = n * 2.4 + e.x,
+                dx = Math.cos(k) * (42 + n * 7),
+                dy = Math.sin(k) * (42 + n * 7);
+              line(
+                c,
+                [
+                  [x + dx * u, y + dy * u],
+                  [x + dx * (u + 0.13), y + dy * (u + 0.13)],
+                ],
+                '#ffd797',
+                2,
+              );
+            }
+          }
           label(
             c,
             e.msg,
@@ -538,24 +976,33 @@ const Seascape = (() => {
         label(c, Math.round(A.distance(o, r) * 0.14) + ' m', tx, ty + 14, 11, '#f2f3eb');
       }
     }
-    function paint(r, dt, joy) {
+    function paint(r, dt, joy, aim = null) {
       if (w !== canvas.clientWidth || h !== canvas.clientHeight) resize();
-      const t = reduced.matches ? 0 : r.seconds,
+      seaTime += dt;
+      const t = reduced.matches ? 0 : seaTime,
         lock = A.target(r);
       flash = Math.max(0, flash - dt);
       const shake = reduced.matches ? 0 : flash * 17;
-      X = r.x + Math.sin(t * 135) * shake;
-      Y = r.y + Math.cos(t * 184) * shake;
+      const move = reduced.matches ? 0 : Math.min(1, dt * 5.8);
+      const ahead = (v, x) => Math.max(-86, Math.min(86, v * 0.36 + (x || 0) * 0.12));
+      X =
+        X === undefined || !move
+          ? r.x
+          : X + move * (r.x + ahead(r.vx, lock?.x - r.x) - X) + Math.sin(t * 135) * shake;
+      Y =
+        Y === undefined || !move
+          ? r.y
+          : Y + move * (r.y + ahead(r.vy, lock?.y - r.y) - Y) + Math.cos(t * 184) * shake;
       const l = inverse(0, 0),
         b = inverse(w, h),
         on = (o, s = 230) => o.x > l.x - s && o.x < b.x + s && o.y > l.y - s && o.y < b.y + s;
       c.setTransform(unit * ratio, 0, 0, unit * ratio, -l.x * unit * ratio, -l.y * unit * ratio);
       texture(c, l.x, l.y, b.x, b.y, t, 1100, t * 2);
       if (!r.zone && images.bay.naturalWidth) c.drawImage(images.bay, -range, -range, range * 2, range * 2);
-      c.globalAlpha = r.zone ? 0.21 : 0.14;
+      c.globalAlpha = r.zone ? 0.25 : 0.26;
       texture(c, l.x, l.y, b.x, b.y, t, 879, -t * 7);
       c.globalAlpha = 1;
-      c.fillStyle = ['#0a73801a', '#95cde535', '#1713343a'][r.zone];
+      c.fillStyle = ['#0c667c16', '#95cde535', '#1713343a'][r.zone];
       c.fillRect(l.x, l.y, b.x - l.x, b.y - l.y);
       c.save();
       c.strokeStyle = '#ff945a9c';
@@ -699,12 +1146,85 @@ const Seascape = (() => {
             label(c, A.goods[k][0] + ' ' + A.goods[k][1], x, y + s * 0.58 + 10 / unit, 12 / unit, col);
           } else diamond(c, x, y - s * 0.78, 6 / unit, col);
         }
+      for (const p of r.fish) {
+        if (!on(p)) continue;
+        c.save();
+        c.translate(p.x, p.y);
+        c.rotate(p.a);
+        const tint = p.hostile ? '#ff724f' : '#9af9ff';
+        for (const side of [-1, 1]) {
+          line(
+            c,
+            [
+              [-155, side * 20],
+              [-75, side * 8],
+              [0, 0],
+            ],
+            '#bcf1fd80',
+            2.4,
+          );
+          for (let i = 0; i < 16; i++) {
+            const k = (t * 3 + i / 16) % 1;
+            c.globalAlpha = 1 - k;
+            circle(c, -k * 151, side * k * (4 + (i % 5) * 5), 2.5 + 3 * k, null, 0, '#eef7ff');
+          }
+          c.globalAlpha = 1;
+        }
+        if (p.hostile) {
+          c.setLineDash([16, 18]);
+          line(
+            c,
+            [
+              [0, 0],
+              [p.ttl, 0],
+            ],
+            '#ff885fa6',
+            2 / unit,
+          );
+          c.setLineDash([]);
+        }
+        line(
+          c,
+          [
+            [-27, 0],
+            [5, 0],
+          ],
+          '#192837',
+          11,
+        );
+        line(
+          c,
+          [
+            [-27, -3],
+            [5, -3],
+          ],
+          '#c7d3ce',
+          2,
+        );
+        glow(c, 5, 0, 30, tint + 'bb');
+        circle(c, 5, 0, 6, null, 0, tint);
+        c.restore();
+      }
       const gun = A.guns[r.gun];
       c.save();
       c.setLineDash([10, 16]);
-      circle(c, r.x, r.y, gun.range, '#e3ffff4d', 1.2 / unit);
+      if (aim) {
+        const d = aim.tube ? 930 : gun.range,
+          x = r.x + Math.cos(aim.a) * d,
+          y = r.y + Math.sin(aim.a) * d;
+        line(
+          c,
+          [
+            [r.x, r.y],
+            [x, y],
+          ],
+          aim.tube ? '#a2fcff' : '#ffd07c',
+          2.3 / unit,
+        );
+        circle(c, x, y, 13 / unit, '#edfbff', 1.5 / unit);
+      } else if (lock) circle(c, r.x, r.y, gun.range, '#e3ffff3c', 1 / unit);
       c.restore();
-      if (lock) {
+      if (lock && !aim) {
         c.save();
         c.setLineDash([6, 8]);
         line(
@@ -740,9 +1260,25 @@ const Seascape = (() => {
       for (const e of r.enemies)
         if (on(e) && A.visible(r, e)) {
           const boss = e.kind === 3,
-            s = [127, 150, 166, 218][e.kind];
+            s = [136, 158, 173, 231, 211][e.kind];
           if (e.hit > 0) glow(c, e.x, e.y, s, '#fa564d98');
-          ship(c, [3, 5, 1, 5][e.kind], e.x, e.y, e.dir, s, t, e.v);
+          ship(c, [3, 5, 1, 5, 2][e.kind], e.x, e.y, e.dir, s, t, e.v);
+          if (e.kind !== 4)
+            gunMount(
+              c,
+              e.x + Math.cos(e.dir) * s * 0.23,
+              e.y + Math.sin(e.dir) * s * 0.23,
+              e.seen ? A.bearing(e, r) : e.dir,
+              boss ? 3 : e.kind,
+              s / 266,
+            );
+          if (e.hp < e.max * 0.45) {
+            for (let n = 0; n < 11; n++) {
+              const u = (n / 11 + t * 0.57) % 1;
+              glow(c, e.x - 64 * u, e.y - 118 * u, 17 + u * 44, '#1e26288d');
+            }
+            glow(c, e.x, e.y, 37, '#ffc25bba');
+          }
           const v = e === lock ? gold : danger;
           if (e === lock) {
             const radius = s * 0.61;
@@ -774,28 +1310,25 @@ const Seascape = (() => {
       const v = Math.hypot(r.vx, r.vy);
       if (v > 28 && !reduced.matches && (!trail.length || A.distance(trail.at(-1), r) > 8))
         trail.push({ x: r.x, y: r.y, time: t, dir: r.dir });
-      while (trail.length && (t - trail[0].time > 1.65 || trail.length > 50)) trail.shift();
-      for (const o of trail) {
-        const f = (t - o.time) / 1.65;
-        for (const s of [-1, 1])
-          circle(
-            c,
-            o.x + Math.sin(o.dir) * s * (15 + f * 47),
-            o.y - Math.cos(o.dir) * s * (15 + f * 47),
-            6 + f * 6,
-            null,
-            0,
-            'rgba(200,242,242,' + 0.35 * (1 - f) + ')',
-          );
-      }
+      while (trail.length && (t - trail[0].time > 2.05 || trail.length > 56)) trail.shift();
+      foam(c, trail, t);
       if (r.cloud)
         for (let i = 0; i < 16; i++) {
           const a = i * 2.39 + t * 0.74;
           glow(c, r.x + Math.cos(a) * (i % 6) * 26, r.y + Math.sin(a) * (i % 6) * 26, 108, '#cedcdc82');
         }
       if (r.dash) glow(c, r.x, r.y, 155, '#62ffff5f');
-      const len = [178, 186, 205][r.ship];
+      const len = [186, 195, 210][r.ship];
       ship(c, r.ship, r.x, r.y, r.dir, len, t, v, true);
+      gunMount(
+        c,
+        r.x + Math.cos(r.dir) * len * 0.245,
+        r.y + Math.sin(r.dir) * len * 0.245,
+        r.gunDir,
+        r.gun,
+        len / 244,
+        Math.max(0, 1 - (r.seconds - (r.lastShot ?? -10)) * 7),
+      );
       if (r.cargo.includes(6)) glow(c, r.x, r.y, 32 + 15 * Math.sin(t * 7), '#ff762afe');
       const nose = [r.x + Math.cos(r.dir) * len * 0.65, r.y + Math.sin(r.dir) * len * 0.65];
       arrow(c, ...nose, r.dir, 8 / unit, '#c4fff6');
@@ -817,6 +1350,7 @@ const Seascape = (() => {
       c.setTransform(ratio, 0, 0, ratio, 0, 0);
       c.fillStyle = shade;
       c.fillRect(0, 0, w, h);
+      if (!r.zone && !reduced.matches) rain(c, t, w, h, 0.072);
       if (r.zone === 1) {
         for (let i = 0; i < 24; i++) {
           const [a, b, z] = spray[i];
@@ -843,7 +1377,7 @@ const Seascape = (() => {
       if (o)
         pin(
           o,
-          o.name || (o.k === 6 ? '港钥' : A.maps[r.zone][1]),
+          o.name || (o.kind === 4 ? '灰鲭号' : o.k !== undefined ? A.goods[o.k][0] : A.maps[r.zone][1]),
           o.area !== undefined ? '#92e8ff' : o.name ? clear : gold,
           r,
         );
@@ -857,5 +1391,5 @@ const Seascape = (() => {
     }
     return { paint, burst, reset, inverse, screen };
   }
-  return { view, splash, chart, ready, reduced };
+  return { view, splash, chart, ready, reduced, brief, wakeMap };
 })();

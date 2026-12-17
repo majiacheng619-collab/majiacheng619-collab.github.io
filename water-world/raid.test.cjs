@@ -1,8 +1,9 @@
 'use strict';
 const { test } = require('node:test');
+const C = require('./coast.js');
 const assert = require('node:assert/strict');
 const A = require('./raid.js'),
-  V = require('./vault.js');
+  Mooring = require('./mooring.js');
 const profile = (seed = 69) => {
   const p = A.profile();
   A.launch(p, seed);
@@ -232,7 +233,7 @@ test('Distinct seeded coastlines, mines, timeout and reproducible mid-fight rest
   bad.run.cargo = ['<img>'];
   assert.ok(!A.valid(bad));
 });
-test('A prior local account can open its backup and migrate without spending its old progress', async () => {
+test('A prior voyage can migrate without spending its old progress', async () => {
   const legacy = { version: 2, main: { history: [1], lives: 17 }, sound: false };
   assert.ok(A.valid(legacy));
   const p = A.migrate(legacy);
@@ -242,55 +243,24 @@ test('A prior local account can open its backup and migrate without spending its
   assert.equal(p.sound, false);
 });
 
-test('Encrypted vault isolates users, rotates IVs, verifies integrity and defends against stale tabs', async () => {
-  const mem = () => {
-    const m = new Map();
-    return {
-      getItem: (k) => m.get(k) ?? null,
-      setItem: (k, v) => m.set(k, v),
-      removeItem: (k) => m.delete(k),
-    };
-  };
-  const storage = mem(),
-    v = V.create(storage, A.valid),
-    p = A.profile(),
-    name = '蓝调07',
-    key = crypto.randomUUID();
-  p.cash = 17;
-  await v.save(p);
-  await v.register(name, key, p);
-  assert.equal(storage.getItem('undertow.v2.guest'), null);
-  const first = await v.backup();
-  for (const word of ['cargo', 'cash', name, key]) assert.ok(!first.includes(word));
-  await v.save(p);
-  const second = await v.backup();
-  assert.notEqual(JSON.parse(first).iv, JSON.parse(second).iv);
-  const b = V.create(mem(), A.valid),
-    bad = JSON.parse(first);
-  bad.data = (bad.data[0] === 'A' ? 'B' : 'A') + bad.data.slice(1);
-  await assert.rejects(b.login(name, key, JSON.stringify(bad)));
-  await assert.rejects(b.login(name, key + '!', first));
-  await assert.rejects(b.login('另一个人', key, first));
-  assert.deepEqual(await b.login(name, key, second), p);
-  await b.lock();
-  await assert.rejects(b.login(name, key, first));
-  const tab = V.create(storage, A.valid);
-  await tab.login(name, key);
-  p.cash = 24;
-  await v.save(p);
-  await assert.rejects(tab.save(p));
-  await v.change(key, key + '-new');
-  await v.lock();
-  await assert.rejects(v.login(name, key));
-  assert.deepEqual(await v.login(name, key + '-new'), p);
-  await v.lock();
-  const empty = A.profile();
-  await v.register('第二位', key, empty);
-  await v.lock();
-  assert.deepEqual(await v.login(name, key + '-new'), p);
+test('Local slot retains a guest voyage and refuses to overwrite a newer tab', () => {
+  const db = new Map(),
+    storage = { getItem: (k) => db.get(k) ?? null, setItem: (k, v) => db.set(k, v) };
+  const p = profile(),
+    first = Mooring.create(storage, A.valid),
+    stale = Mooring.create(storage, A.valid);
+  assert.equal(first.read(), null);
+  first.write(p);
+  assert.deepEqual(stale.read(), JSON.parse(JSON.stringify(p)));
+  p.cash = 420;
+  first.write(p);
+  assert.throws(() => stale.write(p), /窗口/);
+  assert.equal(db.size, 1);
+  const damaged = Mooring.create({ getItem: () => '{bad' }, A.valid);
+  assert.throws(() => damaged.read());
+  assert.throws(() => damaged.write(p));
 });
 
-const C = require('./coast.js');
 test('Every marked supply point and both gates are accessible by connected water, outside walls and cover', () => {
   const p = profile(),
     r = p.run;
@@ -443,4 +413,146 @@ test('Full cargo may exchange cheap driftwood but cannot silently replace a cust
   o.k = 18;
   assert.ok(A.take(r, o));
   assert.deepEqual(r.cargo, [6, 16, 3, 18]);
+});
+
+test('Old guest saves can resume at sea with ammunition, path and yard defaults', () => {
+  const p = profile();
+  for (const k of ['mod', 'task', 'built']) delete p[k];
+  for (const k of ['mod', 'tubes', 'tubeWait', 'fish', 'path', 'marks', 'gunnery', 'operation'])
+    delete p.run[k];
+  assert.ok(A.valid(p));
+  const old = A.migrate(p);
+  step(old, 1.8, { fire: true });
+  assert.ok(old.run.kills && old.run.tubes === 2 && A.valid(old));
+});
+test('A chart order is binding. A missed courier reaches open water and carries its gold away', () => {
+  const p = profile(),
+    r = p.run;
+  assert.ok(A.order(r, 1));
+  assert.equal(A.order(r, 1), false);
+  const duration = A.deliveryTime(r);
+  assert.ok(duration >= 60 && duration <= 62);
+  r.enemies = [A.runner(r)];
+  r.cloud = 74;
+  while (A.runner(r) && r.seconds <= duration + 2) {
+    const e = A.runner(r);
+    assert.ok(!C.outside(e) && r.rocks.every((o) => A.distance(o, e) > o.size * 0.8 + 46));
+    step(p, 0.2);
+  }
+  assert.ok(!A.runner(r));
+  assert.equal(r.delivery, 'escaped');
+  assert.ok(r.mark.startsWith('exit'));
+  assert.ok(!r.loot.some((o) => o.prize));
+  assert.ok(A.valid(p));
+});
+test('A complete interception under enemy fire brings the seized gold to the warehouse', () => {
+  const p = profile(18),
+    r = p.run;
+  A.order(r, 1);
+  function drive(t, x, y) {
+    step(p, t, { x, y, fire: true });
+  }
+  drive(2.2, 0, 0);
+  drive(4.1, 1, -1);
+  assert.ok(A.torpedo(r));
+  assert.ok(!A.torpedo(r));
+  drive(1.3, 1, 0);
+  drive(1.3, 1, -1);
+  drive(1.6, 1, 0);
+  drive(1.15, 1, -1);
+  drive(0.86, 0, 0);
+  if (A.runner(r)) A.torpedo(r);
+  drive(1.27, 1, 0);
+  drive(0.45, 0, 0);
+  assert.equal(r.delivery, 'taken');
+  assert.ok(r.cargo.includes(3));
+  assert.ok(r.hp < r.max);
+  assert.ok(A.valid(p));
+  assert.equal(p.stash.length, 0);
+  drive(3.4, -1, 1);
+  drive(15.15, -1, 0);
+  drive(6.3, 0, 0);
+  assert.ok(p.last?.won && p.stash.includes(3));
+  assert.ok(p.last.gunnery.damage > 228);
+  assert.ok(p.last.path.length > 10 && p.last.marks.some((x) => x[2] === 'gold'));
+  assert.ok(A.valid(JSON.parse(JSON.stringify(p))));
+});
+test('Straight running torpedoes can be evaded, stop on cover and cannot be fired without a solution', () => {
+  const p = profile(),
+    r = p.run;
+  r.enemies = [];
+  r.rocks = [];
+  assert.ok(!A.torpedo(r));
+  assert.equal(r.tubes, 2);
+  assert.ok(A.torpedo(r, 0));
+  assert.equal(r.tubes, 1);
+  assert.ok(!A.torpedo(r, 0));
+  r.rocks = [{ x: 180, y: r.y, size: 55, k: 0 }];
+  step(p, 0.6);
+  assert.equal(r.fish.length, 0);
+  const incoming = () => r.fish.push({ x: -370, y: r.y, a: 0, ttl: 700, hostile: true });
+  incoming();
+  step(p, 1.8, { y: -1 });
+  assert.equal(r.hp, r.max);
+  step(p, 1.3);
+  incoming();
+  step(p, 1.8);
+  assert.equal(r.hp, r.max - 31);
+});
+test('Shipyard components are consumed once and a single chosen design survives loss', () => {
+  const p = A.profile();
+  p.cash = 3450;
+  assert.ok(!A.install(p, 0));
+  p.stash = [0, 9, 11, 2, 7, 8];
+  assert.ok(A.install(p, 0));
+  assert.ok(A.delay(p) < A.guns[0].reload);
+  assert.ok(A.install(p, 1));
+  assert.equal(A.bays(p), 6);
+  const cost = p.cash;
+  assert.ok(A.install(p, 0));
+  assert.equal(p.cash, cost);
+  assert.equal(A.bays(p), 4);
+  assert.ok(A.install(p, 2));
+  assert.deepEqual(p.stash, []);
+  const r = A.launch(p, 8);
+  assert.equal(r.tubes, 3);
+  assert.ok(!A.install(p, 1));
+  A.settle(p, false, '弃船');
+  assert.ok(A.install(p, 1));
+  assert.equal(A.bays(p), 6);
+  assert.equal(p.mod, 1);
+  assert.ok(A.valid(p));
+});
+test('Manual bearings, tactical reload and a stern hit differ from auto lock', () => {
+  const p = profile(),
+    r = p.run;
+  r.enemies = [r.enemies[1]];
+  r.rocks = [];
+  const e = r.enemies[0];
+  e.x = r.x + 230;
+  e.y = r.y;
+  e.dir = 0;
+  A.tick(p, { fire: true, aim: 0 }, 1 / 60);
+  assert.equal(r.shots[0].a, 0);
+  step(p, 0.25);
+  assert.equal(e.hp, e.max - 14);
+  assert.ok(A.reload(r));
+  assert.ok(!A.reload(r));
+  step(p, 2);
+  assert.equal(r.mag, A.guns[0].mag);
+});
+test('A bow collision separates hulls and a high-speed ram also damages the pilot', () => {
+  const p = profile(),
+    r = p.run,
+    e = r.enemies[0];
+  r.enemies = [e];
+  r.rocks = [];
+  e.x = 0;
+  e.y = r.y - 170;
+  e.dir = Math.PI / 2;
+  r.vy = -206;
+  r.dash = 1;
+  step(p, 0.18, { x: 0, y: -1 });
+  assert.ok(r.hp === r.max - 8 && e.hp < e.max);
+  assert.ok(A.distance(e, r) > 109);
 });
