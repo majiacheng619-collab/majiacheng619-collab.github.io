@@ -23,7 +23,8 @@ module.exports=async function auditHarbor(browser,origin,screenshot) {
     }else await p.screenshot({path:target,timeout:30000});
     console.log('Saved harbor view',name);
   };
-  try{
+  // In the single-process release browser, leave page teardown to the owning suite.
+  {
     await p.goto(origin+'/water-world/');
     await p.evaluate(()=>document.fonts.ready);
     const initial=await save();
@@ -111,5 +112,5 @@ module.exports=async function auditHarbor(browser,origin,screenshot) {
     assert.equal((await save()).cleared,1);
     assert.deepEqual(errors,[]);
     console.log('Harbor animation, 12 captains, four modes, pause, save and campaign verified.');
-  }finally{await p.close();}
+  }
 };
