@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="robots" content="noindex,follow" />
-    <meta name="description" content="经营海上家园，探索猫爪群岛。还可任选十二位领队，挑战逐浪拾星、灯塔守卫和海底配对。马嘉程的单机策略游戏，手机和电脑浏览器均可游玩。" />
+    <meta name="description" content="在风暴后的群岛自由航行，救援伙伴，打捞物资，重建浮岛。还可任选十二位领队，挑战逐浪拾星、灯塔守卫和海底配对。马嘉程的单机策略游戏，手机和电脑浏览器均可游玩。" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#0188b7" />
     <title>狂疯水世界 · 猫爪群岛</title>
@@ -13,7 +13,7 @@
     />
     <link rel="stylesheet" href="style.css" />
   </head>
-  <body>
+  <body class="on-sea">
     <main id="harbor" aria-label="狂疯水世界 · 猫爪群岛">
       <div id="world">
         <div id="water" aria-hidden="true"></div>
@@ -53,7 +53,7 @@
         <button data-do="team"><i class="icon i4"></i><b>伙伴</b></button>
         <button data-do="build"><i class="icon i5"></i><b>建造</b></button>
         <button class="voyage" data-do="modes"><i class="icon i6"></i><b>出航</b><em class="mode-flag">4 种玩法</em></button>
-        <button data-do="map"><i class="icon i8"></i><b>海图</b></button>
+        <button data-sea="resume"><i class="icon i8"></i><b>远洋</b></button>
         <button data-do="bag"><i class="icon i7"></i><b>背包</b></button>
       </nav>
       <button id="gather" class="gold" data-do="gather">
@@ -61,6 +61,66 @@
           <path d="M4 18v8q0 2 2 2h20q2 0 2-2v-8M16 4v17m-7-7 7 7 7-7" /></svg
         >一键收取
       </button>
+    </main>
+    <main id="expedition" aria-label="远洋主线">
+      <canvas id="ocean" tabindex="0" aria-label="自由海域，按方向键移动，空格冲刺，按 G 切换领航"></canvas>
+      <div class="surface-sources" aria-hidden="true">
+        <i class="source-tide"></i><i class="source-coast"></i><i class="source-isles"></i>
+        <i class="source-crew"></i><i class="source-stars"></i><i class="source-sea"></i><i class="source-icons"></i>
+      </div>
+      <div id="seaControls">
+        <div class="mariner">
+          <button id="oceanProfile" data-sea="journal" aria-label="打开航海日志">
+            <span id="sailor"><i class="sprite h0"></i></span>
+            <span id="condition"><b id="crewStatus">船长 · 奶糖</b><i><span id="life"></span></i></span>
+          </button>
+          <div id="salvage">
+            <span><i class="icon i0"></i><b id="wTimber">0</b></span>
+            <span><i class="parts-art"></i><b id="wIron">0</b></span>
+          </div>
+          <button data-sea="config" class="sea-orb" aria-label="设置"><i class="icon i13"></i></button>
+        </div>
+        <button id="seaMap" data-sea="atlas" aria-label="打开世界海图">
+          <canvas id="smallSea" width="210" height="210"></canvas>
+          <b id="area">归潮港</b>
+        </button>
+        <div id="lens">
+          <button class="sea-orb" data-sea="near" aria-label="放大视野">＋</button>
+          <button class="sea-orb" data-sea="far" aria-label="缩小视野">−</button>
+        </div>
+        <div id="wMessage" role="status"></div>
+        <div id="sailUi">
+          <div id="routeCard">
+            <button data-sea="journal" id="missionText">
+              <span id="episode"></span>
+              <strong id="goal"></strong>
+              <span id="routeBar"><i></i></span>
+            </button>
+            <button id="helm" data-sea="guide"><span id="wheel">➤</span><span id="helmText">自动领航</span></button>
+          </div>
+          <div id="lower">
+            <nav aria-label="远洋菜单">
+              <button data-sea="atlas"><i class="icon i8"></i>全图</button>
+              <button data-sea="journal"><i class="icon i11"></i>日志</button>
+              <button data-sea="home"><i class="icon i5"></i>家园</button>
+              <button data-sea="modes"><i class="icon i6"></i>挑战</button>
+            </nav>
+            <button id="boost" data-sea="dash"><i></i><b>冲刺</b></button>
+          </div>
+        </div>
+        <div id="seaChoice" hidden></div>
+        <span id="pilotTip">拖动海面掌舵，靠近物资自动打捞</span>
+      </div>
+      <section id="prologue" aria-label="序章，风暴过后">
+        <div id="panels">
+          <div class="cell scene-one lit"><div></div><p>巨浪淹没港城，四座灯塔同时熄灭。</p></div>
+          <div class="cell scene-two"><div></div><p>“听见了吗？红旗下还有人！”<br>奶糖从浪里捞起了电台。</p></div>
+          <div class="cell scene-three"><div></div><p>天亮了，破浮台上还飘着红旗。</p></div>
+        </div>
+        <canvas id="squall" aria-hidden="true"></canvas>
+        <header><strong>序章　风暴过后</strong><button id="skipFilm" data-sea="skip">跳过序章　»</button></header>
+        <div id="advance"><i></i><i></i><i></i></div>
+      </section>
     </main>
     <dialog id="panel" aria-labelledby="heading"></dialog>
     <div id="toast" popover="manual" role="status"></div>
@@ -70,6 +130,9 @@
     <script src="bay.js"></script>
     <script src="motion.js"></script>
     <script src="arcade.js"></script>
+    <script src="passage.js"></script>
+    <script src="oceanview.js"></script>
     <script src="game.js"></script>
+    <script src="explore.js"></script>
   </body>
 </html>

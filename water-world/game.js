@@ -790,7 +790,7 @@ function settingsPage() {
       '</p>' +
       actions(btn('export', '导出存档', 'light'), btn('import', '导入存档', 'light')) +
       '<input id="file" type="file" accept=".json,application/json" hidden>' +
-      actions(btn('help', '玩法说明')) +
+      actions(btn('help', '玩法说明'),btn('introReplay', '重看序章','light')) +
       (location.pathname.startsWith('/water-world/')
         ? '<a class="home-link" download href="WaterWorld.zip">下载离线版</a>' +
           '<a class="home-link" href="../">返回马嘉程的主页</a>'
@@ -800,7 +800,9 @@ function settingsPage() {
 function helpPage() {
   return [
     '航海手册',
-    row(icon(6), '出航大厅', '群岛冒险沿用原有编队。其他三种挑战可独立选择十二位领队，不消耗物资。拖动或按方向键移动，按空格或技能按钮发动绝招。') +
+    row(icon(8), '远洋主线', '拖动海面或按方向键掌舵，靠近木材和零件就能打捞。跟着任务提示航行，进入光圈会自动救人或建造。') +
+      row(icon(11), '导航与战斗', '点全图设置航点。按 G 开关领航，按空格冲刺。伙伴自动开火，离开红色预警区可以避免受伤。') +
+      row(icon(6), '出航大厅', '群岛冒险沿用原有编队。其他三种挑战可独立选择十二位领队，不消耗物资。拖动或按方向键移动，按空格或技能按钮发动绝招。') +
       row(icon(5), '扩建家园', '点建筑标签升级。船长室决定等级上限，灯塔每级照亮 3 座岛。') +
       row(
         icon(4),
@@ -1528,6 +1530,8 @@ function doAction(route) {
       toast('船长名字已更新');
       break;
     }
+    case 'introReplay':
+      closePanel();window.dispatchEvent(new Event('replaystory'));return;
     case 'export':
       return exportSave();
     case 'import':
@@ -1536,6 +1540,7 @@ function doAction(route) {
       if (!imported) return;
       s = Voyage.restore(imported);
       s.bay = Bay.profile(s.bay);
+      window.dispatchEvent(new Event('voyageimport'));
       imported = null;
       journal = [];
       T.tick(s);

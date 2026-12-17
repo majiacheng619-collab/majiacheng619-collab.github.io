@@ -13,7 +13,7 @@ import zipfile
 REPO=Path(__file__).resolve().parent.parent
 SOURCE=REPO/'portfolio-source'
 SITE=SOURCE/'site'
-REVISION='aurora-9.4'
+REVISION='aurora-9.5'
 STATIC_INPUTS = {'assets/portrait-white-960.b8bfe698eef3.webp',
                  'honor/live-honor-2026.jpeg', 'poster/poster.png'}
 
@@ -91,12 +91,12 @@ def prepare(preserve_game=False):
     css = re.sub(r'url\((assets/[\w.-]+)\)', lambda m: 'url(' + versioned(m[1]) + ')', css)
     (output/'style.css').write_text(css, encoding='utf-8')
     page = (harbor/'index.html').read_text(encoding='utf-8')
-    for name in ('style.css', 'model.js', 'tactics.js', 'bay.js', 'motion.js', 'arcade.js', 'game.js'):
+    for name in ('style.css', 'model.js', 'tactics.js', 'bay.js', 'motion.js', 'arcade.js', 'passage.js', 'oceanview.js', 'game.js', 'explore.js'):
         if name.endswith('.js'):
             shutil.copy2(harbor/name, output/name)
         page = page.replace('"' + name + '"', '"' + versioned(name) + '"')
     (output/'index.html').write_text(page, encoding='utf-8')
-    run('node', '--test', 'water-world/model.test.cjs', 'water-world/tactics.test.cjs', 'water-world/bay.test.cjs')
+    run('node', '--test', 'water-world/model.test.cjs', 'water-world/tactics.test.cjs', 'water-world/bay.test.cjs', 'water-world/passage.test.cjs')
     with tempfile.TemporaryDirectory() as temp:
         offline = Path(temp) / 'WaterWorld.html'
         run('node', str(harbor/'package-game.cjs'), str(offline))

@@ -27,8 +27,25 @@ module.exports=async function auditHarbor(browser,origin,screenshot) {
   {
     await p.goto(origin+'/water-world/');
     await p.evaluate(()=>document.fonts.ready);
-    const initial=await save();
+    assert.equal(await p.locator('#panels .cell').count(),3);
+    await capture('prologue');
+    await p.evaluate(()=>document.getElementById('skipFilm').click());
+    await p.waitForSelector('#ocean:visible');
+    await p.waitForSelector('#sailUi:visible');
+    await p.waitForFunction(()=>document.getElementById('goal').textContent.length>0);
+    await capture('castaway');
+    await p.click('#seaMap');
+    await p.waitForSelector('#largeSea');
+    assert.ok(await p.locator('#largeSea').evaluate(c=>c.toDataURL().length>6000));
+    await capture('atlas');
+    await p.click('dialog [data-sea="follow"]');
+    await p.waitForFunction(()=>JSON.parse(localStorage.getItem('cat-harbor-v1')).passage.step>=1,
+      null,{timeout:40000});
+    await p.click('#sailUi [data-sea="home"]');
     await p.waitForSelector('#water .tide-art');
+    const initial=await save();
+    assert.ok(initial.passage.intro&&initial.passage.step>=1&&!initial.passage.aboard);
+    console.log('Comic opening, world map, assisted rescue and return to harbor verified.');
     await p.click('.voyage');
     assert.equal(await p.locator('.bay-tile').count(),4);
     await capture('modes');

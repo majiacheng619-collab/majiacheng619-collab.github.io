@@ -104,13 +104,14 @@ const WaterFX = (() => {
       c.globalAlpha=1;
     }
     const sync=()=>{
-      const active=!reduce.matches&&!document.hidden&&!panel.open;
+      const active=!document.body.classList.contains("on-sea")&&!reduce.matches&&!document.hidden&&!panel.open;
       canvas.hidden=reduce.matches;
       if(!active){cancelAnimationFrame(frame);frame=0;}
       else if(!frame)frame=requestAnimationFrame(draw);
     };
     new MutationObserver(sync).observe(panel,{attributes:true,attributeFilter:['open']});
     document.addEventListener('visibilitychange',sync);
+    document.addEventListener('seaswitch',sync);
     reduce.addEventListener?.('change',sync);
     sync();
   }

@@ -4,6 +4,12 @@
   font-weight: 600 1000;
   font-display: swap;
 }
+@font-face {
+  font-family: VoyageSC;
+  src: url(assets/extra.woff) format('woff');
+  font-weight: 600 1000;
+  font-display: swap;
+}
 :root {
   --harbor: url(assets/harbor.webp);
   --ink: #123659;
@@ -26,7 +32,7 @@ body,
 button,
 input {
   font:
-    800 1rem/1.35 Harbor,
+    800 1rem/1.35 Harbor, VoyageSC,
     'PingFang SC',
     'Microsoft Yahei',
     sans-serif;
@@ -286,7 +292,7 @@ h3 {
   text-shadow: 0 2px 2px #042044;
 }
 .tag em {
-  font-family: Harbor, sans-serif;
+  font-family: Harbor, VoyageSC, sans-serif;
   font-style: normal;
   font-size: 0.9em;
   color: #ffda60;
@@ -2554,4 +2560,945 @@ body:has(dialog[open]) #harbor *:before,
 }
 @media (prefers-reduced-motion: reduce) {
   .shell > span { transition:none }
+}
+/* Story passage and the navigable ocean */
+body:not(.on-sea) #expedition,
+body.on-sea #harbor,
+body.watching #seaControls {
+  visibility: hidden;
+  pointer-events: none;
+}
+body.on-sea #harbor *,
+body.on-sea #harbor *:before {
+  animation-play-state: paused !important;
+}
+#expedition,
+#ocean,
+#prologue,
+#squall,
+#seaControls,
+#panels {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+#expedition {
+  background: #087cb7;
+  z-index: 6;
+  isolation: isolate;
+}
+#ocean {
+  touch-action: none;
+  cursor: grab;
+  outline: none;
+}
+#ocean:active {
+  cursor: grabbing;
+}
+#seaControls {
+  pointer-events: none;
+  --pad: max(15px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --roof: max(16px, env(safe-area-inset-top));
+  --base: max(14px, env(safe-area-inset-bottom));
+  color: #fff;
+}
+#seaControls button,
+#seaChoice {
+  pointer-events: auto;
+}
+.surface-sources {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  visibility: hidden;
+  overflow: hidden;
+  pointer-events: none;
+}
+.source-tide {
+  background: url(assets/tide.webp);
+}
+.source-coast {
+  background: url(assets/coast.webp);
+}
+.source-isles {
+  background: url(assets/isles.webp);
+}
+.source-icons {
+  background: url(assets/icons.webp);
+}
+.source-sea {
+  background: url(assets/sea.webp);
+}
+.source-crew {
+  background: url(assets/crew.webp);
+}
+.source-stars {
+  background: url(assets/stars.webp);
+}
+#prologue {
+  z-index: 6;
+  background: #00152b;
+  touch-action: manipulation;
+}
+#prologue header {
+  position: absolute;
+  inset: max(1.4rem, env(safe-area-inset-top)) max(1.45rem, env(safe-area-inset-right)) auto
+    max(1.45rem, env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  color: #ffefbd;
+  z-index: 4;
+  letter-spacing: 0.12em;
+  font-size: clamp(14px, 1rem, 22px);
+  text-shadow: 0 2px 2px #00162b;
+}
+#skipFilm {
+  color: #fff;
+  background: #041a34a8;
+  box-shadow: inset 0 0 0 1px #ffefd38a;
+  border-radius: 2rem;
+  min-height: 44px;
+  padding: 0.65em 1.2em 0.75em;
+  font-size: clamp(13px, 0.94rem, 18px);
+}
+#squall {
+  z-index: 2;
+  pointer-events: none;
+}
+#panels {
+  background: #031832;
+}
+.cell {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #08233c;
+  opacity: 0;
+  transition: opacity 0.44s ease;
+}
+.cell.lit {
+  opacity: 1;
+  z-index: 1;
+}
+.cell > div {
+  position: absolute;
+  inset: 0;
+  background-image: url(assets/prologue.webp);
+  background-size: cover;
+  background-repeat: no-repeat;
+  height: max(100%, 50vw);
+  width: max(100%, 200vh);
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background-size: 100% 300%;
+}
+.scene-one > div {
+  background-position: 50% 0;
+}
+.scene-two > div {
+  background-position: 50% 50%;
+}
+.scene-three > div {
+  background-position: 50% 100%;
+}
+.cell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#001328a1, transparent 21%, transparent 65%, #001025aa);
+}
+.cell p {
+  text-wrap: balance;
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 9%;
+  margin: 0;
+  width: max-content;
+  max-width: min(86%, 45em);
+  background: #fff0c7ed;
+  color: #2f2321;
+  padding: 0.67em 1.18em 0.79em;
+  font-size: clamp(17px, 1.76vw, 34px);
+  font-family: 'Noto Serif CJK SC', 'Songti SC', serif;
+  line-height: 1.5;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-align: center;
+  transform: translateX(-50%) rotate(-0.58deg);
+  clip-path: polygon(
+    0 3%,
+    7% 2%,
+    9% 4%,
+    13% 0,
+    28% 2%,
+    44% 0,
+    76% 3%,
+    94% 0,
+    100% 3%,
+    99.7% 9%,
+    100% 70%,
+    99.6% 75%,
+    100% 98%,
+    96% 96%,
+    85% 100%,
+    58% 99%,
+    43% 97%,
+    20% 100%,
+    9% 96%,
+    0 99%,
+    0.35% 82%,
+    0 78%,
+    0.29% 57%
+  );
+}
+.cell.lit p {
+  animation: radio-in 0.55s ease both;
+}
+@keyframes radio-in {
+  from {
+    opacity: 0;
+    translate: 0 0.8rem;
+  }
+}
+#advance {
+  position: absolute;
+  bottom: max(1.45rem, env(safe-area-inset-bottom));
+  width: min(35rem, 60vw);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 7px;
+  z-index: 4;
+}
+#advance i {
+  height: 4px;
+  flex: 1;
+  border-radius: 1rem;
+  background: linear-gradient(to right, #ffdc81 var(--prog, 0%), #ffffff69 0);
+}
+@media (max-aspect-ratio: 9/10) {
+  #panels {
+    display: grid;
+    grid-template-rows: repeat(3, 1fr);
+    gap: 6px;
+    background: #0a1525;
+  }
+  .cell {
+    position: relative;
+    opacity: 1;
+    transition: filter 0.7s;
+    filter: brightness(0.52) saturate(0.7);
+  }
+  .cell.lit {
+    filter: none;
+  }
+  .cell.past {
+    filter: brightness(0.91);
+  }
+  .cell > div {
+    width: max(100%, 66.67vh);
+    height: max(100%, 50vw);
+  }
+  .scene-one > div {
+    left: 59%;
+  }
+  .scene-three > div {
+    left: 51%;
+  }
+  .cell p {
+    left: 4%;
+    bottom: 5%;
+    max-width: 92%;
+    text-align: left;
+    font-size: clamp(13.5px, 3.95vw, 23px);
+    transform: rotate(-0.65deg);
+    padding: 0.43em 0.8em 0.5em;
+    opacity: 0;
+    transition: opacity 0.35s;
+  }
+  .cell.lit p,
+  .cell.past p {
+    opacity: 1;
+  }
+  .scene-two p {
+    left: auto;
+    right: 4%;
+    transform: rotate(0.7deg);
+  }
+  .scene-three p {
+    bottom: max(2.6rem, calc(env(safe-area-inset-bottom) + 15px));
+  }
+  #prologue header {
+    inset: max(11px, env(safe-area-inset-top)) 14px auto;
+  }
+  #advance {
+    bottom: max(13px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-aspect-ratio: 9/10) and (min-aspect-ratio: 2/3) {
+  .cell > div {
+    left: 50%;
+    width: 100%;
+    height: 50vw;
+  }
+}
+#seaControls .sea-orb,
+#oceanProfile,
+#salvage > span,
+#seaMap,
+#lower nav,
+#helm,
+#boost,
+#routeCard,
+#seaChoice {
+  border: 2px solid #f4da9d;
+  box-shadow:
+    0 0 0 2px #103356,
+    0 4px 0 #033458,
+    inset 0 1px #fffc,
+    0 5px 14px #06346e52;
+  color: white;
+  background: linear-gradient(170deg, #125382ed, #06305aed 70%);
+}
+.mariner,
+#sailUi,
+#seaChoice,
+#seaMap,
+#lens,
+#wMessage,
+#pilotTip {
+  position: absolute;
+}
+.mariner {
+  top: var(--roof);
+  left: var(--pad);
+  right: var(--pad);
+  display: flex;
+  gap: 1.07rem;
+  align-items: center;
+}
+#seaControls .sea-orb {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  font-size: 1.7rem;
+  width: Max(44px, 3.18rem);
+  height: Max(44px, 3.18rem);
+  line-height: 1;
+}
+.sea-orb i {
+  font-size: 1.45em;
+}
+.mariner .sea-orb {
+  margin-left: auto;
+}
+#oceanProfile {
+  display: flex;
+  align-items: center;
+  gap: 0.67rem;
+  border-radius: 4rem 1.4rem 1.4rem 4rem;
+  padding: 0 1.1rem 0 0;
+  height: 3.65rem;
+}
+#sailor {
+  border: 2px solid #f6dc83;
+  border-radius: 50%;
+  background: radial-gradient(#fff9c3, #ffaa48);
+  box-shadow: 0 0 0 2px #153c62;
+  margin-left: -2px;
+}
+#sailor .sprite {
+  font-size: 4.15rem;
+}
+#condition {
+  min-width: 6.45em;
+  display: grid;
+  gap: 0.3rem;
+  line-height: 1.18;
+}
+#condition i {
+  display: block;
+  height: 0.48rem;
+  border-radius: 1rem;
+  overflow: hidden;
+  background: #0a2441;
+  box-shadow: 0 0 0 1.5px #041e41;
+}
+#life {
+  display: block;
+  height: 100%;
+  background: linear-gradient(#b0fb61, #42c971);
+  transition: width 0.2s;
+}
+#salvage {
+  display: flex;
+  gap: 1rem;
+  font-size: 1.1rem;
+}
+#salvage > span {
+  display: flex;
+  align-items: center;
+  height: 2.28em;
+  min-width: 5.2em;
+  padding: 0 0.76em 0 0;
+  gap: 0.18em;
+  border-radius: 2em;
+}
+#salvage i {
+  font-size: 2.44em;
+  margin-left: -0.25em;
+}
+#salvage b {
+  flex: 1;
+  text-align: center;
+}
+.parts-art {
+  display: inline-block;
+  background: url(assets/coast.webp) 33.3333% 100%/400% 300%;
+  width: 1em;
+  height: 1em;
+}
+#seaMap {
+  top: calc(var(--roof) + 4.45rem);
+  right: var(--pad);
+  border-radius: 50%;
+  width: 7.1rem;
+  height: 7.1rem;
+  padding: 0.15rem;
+}
+#smallSea {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 1px solid #7ac6ed;
+}
+#seaMap b {
+  position: absolute;
+  bottom: -0.7em;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: #08345a;
+  border: 1px solid #e9ca88;
+  border-radius: 1em;
+  padding: 0.19em 0.8em;
+  font-size: max(0.87rem, 12px);
+  color: #fff4c1;
+}
+#lens {
+  display: flex;
+  gap: 0.65rem;
+  top: calc(var(--roof) + 13.42rem);
+  right: var(--pad);
+}
+#wMessage,
+#pilotTip {
+  padding: 0.54em 1.2em 0.65em;
+  border-radius: 2em;
+  background: #062d55de;
+  color: #fff6bf;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: max(13px, 1rem);
+  text-align: center;
+  line-height: 1.38;
+  border: 1px solid #ffdc829c;
+  width: max-content;
+  max-width: 80vw;
+}
+#wMessage {
+  top: calc(var(--roof) + 5rem);
+  z-index: 2;
+}
+#pilotTip {
+  bottom: calc(var(--base) + 10rem);
+  color: white;
+}
+#sailUi {
+  bottom: var(--base);
+  left: var(--pad);
+  right: var(--pad);
+  display: flex;
+  gap: 2rem;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+#routeCard {
+  border-radius: 1.25rem;
+  display: flex;
+  align-items: center;
+  padding: 0.64rem 0.72rem 0.7rem 1.06rem;
+  gap: 0.52rem;
+  min-width: 22rem;
+  pointer-events: auto;
+}
+#missionText {
+  text-align: left;
+  display: grid;
+  gap: 0.32rem;
+  color: #fff;
+  flex: 1;
+}
+#episode {
+  font-size: max(12px, 0.89rem);
+  color: #ffe5a1;
+}
+#goal {
+  font-size: 1.15rem;
+  text-shadow: 0 2px 1px #002747;
+}
+#routeBar {
+  height: 5px;
+  background: #061f39;
+  overflow: hidden;
+  border-radius: 6px;
+}
+#routeBar i {
+  display: block;
+  height: 100%;
+  background: #ffcb54;
+  border-radius: inherit;
+}
+#helm {
+  min-width: 4.4rem;
+  min-height: 46px;
+  border-radius: 0.9rem;
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  flex: none;
+  padding: 0.38rem;
+  font-size: max(0.85rem, 11px);
+  color: #063760;
+  background: linear-gradient(#fff294, #ffa539);
+}
+#helm.sailing {
+  background: linear-gradient(#18c9c1, #007688);
+  color: #fff;
+}
+#wheel {
+  font-size: 1.45rem;
+  line-height: 1;
+  transform: rotate(-40deg);
+}
+.sailing #wheel {
+  animation: rudder 1.2s ease-in-out alternate infinite;
+}
+@keyframes rudder {
+  to {
+    translate: 0.18rem -0.15rem;
+  }
+}
+#lower,
+#lower nav,
+#lower nav button,
+#boost {
+  display: flex;
+  align-items: center;
+}
+#lower {
+  gap: 1.25rem;
+  pointer-events: auto;
+}
+#lower nav {
+  padding: 0 0.86rem;
+  border-radius: 2rem;
+  gap: 0.32rem;
+}
+#lower nav button {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  min-height: 54px;
+  width: 4.2rem;
+  padding-bottom: 0.55rem;
+  font-size: 1.02rem;
+  color: white;
+  text-shadow: 0 2px #022444;
+}
+#lower nav .icon {
+  font-size: 3.48rem;
+  filter: drop-shadow(0 3px 1px #06294c7a);
+  margin-top: -0.64rem;
+}
+#boost {
+  border-radius: 50%;
+  position: relative;
+  width: 5.67rem;
+  height: 5.67rem;
+  justify-content: center;
+  flex-direction: column;
+  background: radial-gradient(circle at 38% 16%, #fffaad, #ffa034 65%, #c4480d);
+  color: #702a09;
+  text-shadow: 0 1px #ffed9a;
+}
+#boost i {
+  width: 48%;
+  height: 45%;
+  background: linear-gradient(#fff, #fffcab);
+  clip-path: polygon(
+    0 35%,
+    50% 0%,
+    100% 35%,
+    100% 56%,
+    50% 26%,
+    0 56%,
+    0 75%,
+    50% 44%,
+    100% 75%,
+    100% 100%,
+    50% 70%,
+    0 100%
+  );
+}
+#boost:disabled {
+  opacity: 1;
+  filter: grayscale(0.55);
+}
+#boost.counter {
+  background: radial-gradient(circle at 38% 16%, #ffdb66, #ff6337 58%, #a00d22);
+  color: #fff;
+  text-shadow: 0 2px #972022;
+  box-shadow:
+    0 0 0 5px #ff4538,
+    0 0 25px 9px #ffd957;
+}
+#seaChoice {
+  bottom: var(--base);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(32rem, 92vw);
+  border-radius: 1.5rem;
+  text-align: center;
+  padding: 1rem;
+  animation: radio-in 0.35s ease;
+}
+#seaChoice > b {
+  color: #ffedaf;
+  font-size: 1.16rem;
+}
+#seaChoice > div {
+  display: flex;
+  gap: 0.68rem;
+  margin-top: 0.76rem;
+}
+#seaChoice button {
+  border-radius: 1rem;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  background: linear-gradient(#fffceb, #ffdf88);
+  padding: 0.7em 0.12em;
+  box-shadow: 0 3px #a95314;
+  color: #5d2811;
+}
+#seaChoice button small {
+  font-size: max(12px, 0.8rem);
+  display: block;
+  color: #773d20;
+}
+#seaChoice .icon {
+  font-size: 2.85rem;
+}
+#panel.atlas {
+  width: min(46rem, 95vw);
+}
+#largeSea {
+  display: block;
+  width: 100%;
+  border-radius: 1rem;
+  border: 2px solid #134775;
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+.map-legend {
+  display: flex;
+  justify-content: space-evenly;
+  padding: 0.6rem 0;
+  border-radius: 1rem;
+  background: #eeebe0;
+  font-size: max(12px, 0.91rem);
+  margin-top: 0.5rem;
+}
+.map-legend span:first-child {
+  color: #b83b11;
+}
+.map-legend span:nth-child(2) {
+  color: #7a5000;
+}
+.fleet {
+  display: flex;
+  justify-content: center;
+}
+.fleet .sprite {
+  font-size: min(13vw, 4.8rem);
+}
+.chapter-quests {
+  text-align: left;
+  border: 1px solid #deba73;
+  border-radius: 0.85rem;
+  padding: 0.7rem 0.96rem;
+  margin-top: 0.7rem;
+  background: #fffdf3;
+  color: #4f6781;
+}
+.chapter-quests summary {
+  cursor: pointer;
+  min-height: 30px;
+  line-height: 2;
+  color: #0e435a;
+}
+.chapter-quests div {
+  padding: 0.23rem 0;
+  font-size: 0.96rem;
+}
+.chapter-quests .now {
+  color: #b24a18;
+}
+.chapter-quests .passed {
+  color: #0b776f;
+}
+.ending-picture {
+  aspect-ratio: 2;
+  background: url(assets/prologue.webp) center bottom/100% 300%;
+  border-radius: 0.85rem;
+}
+@media (max-width: 1040px) and (orientation: portrait), (max-width: 700px) and (min-height: 551px) {
+  #seaControls {
+    --pad: max(12px, env(safe-area-inset-left));
+    --base: max(13px, env(safe-area-inset-bottom));
+  }
+  .mariner {
+    gap: 0.73rem;
+  }
+  #oceanProfile {
+    padding-right: 0.73rem;
+    gap: 0.51rem;
+    font-size: 12px;
+  }
+  #sailor .sprite {
+    font-size: 3.53rem;
+  }
+  #condition {
+    min-width: 6rem;
+  }
+  #salvage {
+    font-size: 13px;
+    gap: 0.6rem;
+  }
+  #salvage > span {
+    min-width: 4.55em;
+    height: 2.2em;
+    padding: 0 0.57em 0 0;
+    gap: 0.2em;
+  }
+  #salvage i {
+    font-size: 2.1em;
+  }
+  #seaMap {
+    width: 5.65rem;
+    height: 5.65rem;
+    top: calc(var(--roof) + 4.9rem);
+  }
+  #lens {
+    top: calc(var(--roof) + 12.2rem);
+    gap: 0.6rem;
+    right: calc(var(--pad) + 0.25rem);
+  }
+  #lens .sea-orb {
+    width: 31px;
+    height: 31px;
+    font-size: 1.45rem;
+  }
+  #sailUi {
+    flex-direction: column;
+    gap: 1.07rem;
+    align-items: center;
+  }
+  #routeCard,
+  #lower {
+    width: min(100%, 32rem);
+    min-width: 0;
+    justify-content: space-between;
+  }
+  #lower {
+    gap: 1.05rem;
+    padding-inline: 0.32rem;
+  }
+  #lower nav {
+    flex: 1;
+    justify-content: space-around;
+    padding: 0 0.48rem;
+    gap: 0;
+  }
+  #lower nav .icon {
+    font-size: 2.85rem;
+    margin-top: -0.35rem;
+  }
+  #lower nav button {
+    padding-bottom: 0.32rem;
+    width: 23%;
+    font-size: 0.95rem;
+  }
+  #boost {
+    width: 4.85rem;
+    height: 4.85rem;
+  }
+  #goal {
+    font-size: clamp(13px, 3.65vw, 18px);
+  }
+  #routeCard {
+    padding: 0.56rem 0.6rem 0.63rem 0.76rem;
+  }
+  #seaChoice .icon {
+    font-size: 2.22rem;
+  }
+  #pilotTip {
+    bottom: calc(var(--base) + 13rem);
+    font-size: 12px;
+  }
+  #wMessage {
+    left: var(--pad);
+    transform: none;
+    max-width: calc(100% - 9rem);
+    top: calc(var(--roof) + 5rem);
+    font-size: 12px;
+  }
+}
+@media (max-width: 365px) {
+  #condition {
+    display: none;
+  }
+  #oceanProfile {
+    padding: 0;
+    border: none;
+  }
+  #salvage {
+    gap: 0.96rem;
+  }
+  #episode {
+    font-size: 11px;
+  }
+  #seaChoice button {
+    flex-direction: column;
+  }
+}
+@media (max-width: 985px) and (orientation: landscape),
+  (orientation: landscape) and (max-height: 670px) {
+  #sailUi {
+    gap: 0.5rem;
+  }
+  #seaControls {
+    --base: max(9px, env(safe-area-inset-bottom));
+    --pad: max(10px, env(safe-area-inset-left));
+    --roof: max(9px, env(safe-area-inset-top));
+  }
+  #routeCard {
+    min-width: 0;
+    width: 46%;
+    padding: 0.48rem 0.58rem;
+  }
+  #goal {
+    font-size: max(12px, 1rem);
+  }
+  #episode {
+    font-size: max(10px, 0.83rem);
+  }
+  #lower {
+    gap: 1rem;
+  }
+  #lower nav .icon {
+    font-size: 2.62rem;
+    margin-top: 0;
+  }
+  #lower nav button {
+    width: 3.8rem;
+    min-height: 44px;
+    padding-bottom: 0.3rem;
+  }
+  #boost {
+    width: 4.6rem;
+    height: 4.6rem;
+  }
+  #helm {
+    min-height: 3rem;
+  }
+  #lens {
+    display: none;
+  }
+  #seaMap {
+    width: 5.75rem;
+    height: 5.75rem;
+  }
+  #seaControls .sea-orb {
+    min-width: 38px;
+    width: 3rem;
+    height: 3rem;
+  }
+  #wMessage {
+    top: var(--roof);
+    left: auto;
+    transform: none;
+    right: 7rem;
+    font-size: 11px;
+    max-width: 31vw;
+  }
+  #pilotTip {
+    bottom: calc(var(--base) + 7rem);
+    font-size: 11px;
+  }
+  #seaChoice {
+    left: var(--pad);
+    transform: none;
+    width: 38rem;
+  }
+}
+@media (max-width: 560px) and (orientation: landscape) {
+  #lower nav button {
+    width: 3.3rem;
+  }
+  #lower {
+    gap: 0.6rem;
+  }
+  #lower nav {
+    padding-inline: 0.35rem;
+  }
+}
+
+@media (max-height: 710px) and (orientation: portrait) {
+  #pilotTip {
+    top: calc(var(--roof) + 4.95rem);
+    left: var(--pad);
+    bottom: auto;
+    transform: none;
+    max-width: calc(100% - 9rem);
+    padding: 0.56em 0.88em;
+  }
+  #wMessage:not([hidden]) ~ #pilotTip {
+    display: none;
+  }
+}
+@media (max-height: 440px) and (orientation: landscape) {
+  #pilotTip {
+    display: none;
+  }
+  #seaChoice {
+    width: min(38rem, 95vw);
+  }
+  #wMessage {
+    max-width: 30vw;
+    top: auto;
+    bottom: calc(var(--base) + 5.3rem);
+    right: var(--pad);
+  }
 }
