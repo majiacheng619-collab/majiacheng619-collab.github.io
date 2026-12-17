@@ -13,7 +13,7 @@ import zipfile
 REPO=Path(__file__).resolve().parent.parent
 SOURCE=REPO/'portfolio-source'
 SITE=SOURCE/'site'
-REVISION='aurora-9.5'
+REVISION='aurora-10.0'
 STATIC_INPUTS = {'assets/portrait-white-960.b8bfe698eef3.webp',
                  'honor/live-honor-2026.jpeg', 'poster/poster.png'}
 
@@ -87,16 +87,24 @@ def prepare(preserve_game=False):
     # Content hashes keep the HTML, scripts and font in sync across cached releases.
     def versioned(name):
         return name + '?v=' + hashlib.sha256((output/name).read_bytes()).hexdigest()[:12]
-    css = (harbor/'style.css').read_text(encoding='utf-8')
-    css = re.sub(r'url\((assets/[\w.-]+)\)', lambda m: 'url(' + versioned(m[1]) + ')', css)
-    (output/'style.css').write_text(css, encoding='utf-8')
-    page = (harbor/'index.html').read_text(encoding='utf-8')
-    for name in ('style.css', 'model.js', 'tactics.js', 'bay.js', 'motion.js', 'arcade.js', 'passage.js', 'oceanview.js', 'game.js', 'explore.js'):
-        if name.endswith('.js'):
-            shutil.copy2(harbor/name, output/name)
-        page = page.replace('"' + name + '"', '"' + versioned(name) + '"')
-    (output/'index.html').write_text(page, encoding='utf-8')
-    run('node', '--test', 'water-world/model.test.cjs', 'water-world/tactics.test.cjs', 'water-world/bay.test.cjs', 'water-world/passage.test.cjs')
+    pages = {
+        'index.html': ('deep.css', 'logbook.js', 'abyss.js', 'vault.js', 'seascape.js', 'expedition.js'),
+        'brief.html': ('logbook.js', 'abyss.js'),
+        'legacy.html': ('style.css', 'model.js', 'tactics.js', 'bay.js', 'motion.js', 'arcade.js',
+                        'passage.js', 'oceanview.js', 'game.js', 'explore.js'),
+    }
+    for entry, files in pages.items():
+        page = (harbor/entry).read_text(encoding='utf-8')
+        for name in files:
+            if name.endswith('.js'):
+                shutil.copy2(harbor/name, output/name)
+            else:
+                css = (harbor/name).read_text(encoding='utf-8')
+                css = re.sub(r'url\((assets/[\w.-]+)\)', lambda m: 'url(' + versioned(m[1]) + ')', css)
+                (output/name).write_text(css, encoding='utf-8')
+            page = page.replace('"' + name + '"', '"' + versioned(name) + '"')
+        (output/entry).write_text(page, encoding='utf-8')
+    run('node', '--test', *[str(p.relative_to(REPO)) for p in sorted(harbor.glob('*.test.cjs'))])
     with tempfile.TemporaryDirectory() as temp:
         offline = Path(temp) / 'WaterWorld.html'
         run('node', str(harbor/'package-game.cjs'), str(offline))

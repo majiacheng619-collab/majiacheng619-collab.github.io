@@ -52,10 +52,10 @@ def featured(img):
     bag = icon('M5 8h14l2 13H3L5 8ZM9 10V6a3 3 0 0 1 6 0v4')
     return f'''<div class="feature-pair">
       <a class="island-lead" href="water-world/" aria-label="立即开玩《狂疯水世界》">
-        {img('water-world/assets/harbor.webp','猫爪群岛的海上家园',eager=True)}
-        <span class="island-kind">海上经营 · 策略冒险</span>
+        {img('water-world/assets/undertow.webp','救援船穿过风暴，驶向没入海中的旧城',eager=True)}
+        <span class="island-kind">远洋生存 · 策略冒险</span>
         <div class="island-caption" id="water-world">
-          <div><h2>狂疯水世界</h2><p>海上救援，重建浮岛。</p></div>
+          <div><h2>狂疯水世界</h2><p>接听求救信号，决定船队的命运。</p></div>
           <span class="launch-island"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path fill="currentColor" d="M3 1v14L15 8Z"/></svg>立即开玩</span>
         </div>
       </a>

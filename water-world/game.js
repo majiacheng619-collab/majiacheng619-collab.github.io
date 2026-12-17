@@ -792,7 +792,7 @@ function settingsPage() {
       '<input id="file" type="file" accept=".json,application/json" hidden>' +
       actions(btn('help', '玩法说明'),btn('introReplay', '重看序章','light')) +
       (location.pathname.startsWith('/water-world/')
-        ? '<a class="home-link" download href="WaterWorld.zip">下载离线版</a>' +
+        ? '<a class="home-link" href="./">进入新版 · 最后的海港</a>' +
           '<a class="home-link" href="../">返回马嘉程的主页</a>'
         : ''),
   ];
