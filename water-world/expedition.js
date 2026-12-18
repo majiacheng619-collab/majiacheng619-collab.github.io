@@ -291,7 +291,7 @@
         ? '接应船　/　' + r.gates[0].name
         : '港务处　/　出港许可';
       $('captions').querySelector('p').textContent = i
-        ? '在绿圈里等我靠船。你要是沉了，船和货都捞不回来。'
+        ? '在绿圈里等我靠船。贵重货物先封箱，万一沉船也能保住。'
         : plan;
       beep(i ? 291 : 103, 0.044, 0.28);
     }
@@ -339,14 +339,17 @@
     $('world').hidden = $('film').hidden = true;
     $('landing').hidden = false;
     text('localStatus', ephemeral ? '本局无法存档' : unsaved ? '未保存' : '本机自动保存');
-    text('campaign', data.keys.length === 3 ? '零号港已解封' : '零号港');
-    text('keys', '港钥 ' + data.keys.length + '/3');
+    text('campaign', '港务电台');
+    text('keys', activeLabel());
+    function activeLabel() {
+      return data.run ? '查看战绩' : '合同 · 船长 · 会战';
+    }
     const s = data.run || data;
     const op = (data.run ? s.operation : data.task) ?? 3,
       active = !!data.run;
     text('bank', cash(data.cash));
     text('portName', port(s));
-    text('chartTime', duration(A.maps[s.zone][3] - (s.seconds || 0)));
+    text('chartTime', duration(T.period(s) - (s.seconds || 0)));
     text('hull', A.ships[s.ship].name + '号');
     text('rig', A.guns[s.gun].name + '  /  ' + (s.mod >= 0 ? A.designs[s.mod].name : A.ships[s.ship].kind));
     text('cost', active ? '未撤出 ' + cash(A.value(s.cargo)) : '出战价值 ' + cash(A.price(data)));
@@ -399,8 +402,16 @@
   function manual() {
     modal(
       'manual',
-      '怎样赢一局',
+      '黑潮行动',
       [
+        [
+          '保货与漂流',
+          '点载重条打开货舱，花三成货值封箱。船沉后有 90 秒求救。呼叫拖船保散货，抢修保舰艇，硬撑漂流可能保住两者。岸上阵亡和超时没有漂流。',
+        ],
+        [
+          '潮汐与黑潮',
+          '浅色虚线是低潮浅滩，驶入减速。东流顺向往东开，西流反之。最后 85 秒黑潮从南侧逼近。按 C 或点技能名施放船长技能。',
+        ],
         [
           '短途赚钱',
           '先打掉快艇，贴近货箱自动打捞。随时进绿圈，停留到接应完成。返港卖货，换更快的船和更好的枪。',
@@ -649,7 +660,7 @@
   }
   function holdList() {
     const stats = A.ships[r.ship],
-      mass = C.mass(r.cargo),
+      mass = C.mass(r.cargo.concat(r.sealed)),
       drop = (i) => button('drop ' + i, '抛弃');
     const contents = r.cargo
       .map((k, i) =>
@@ -657,7 +668,11 @@
           k,
           (C.usable.includes(k) || (k >= F.core && k < F.offset)
             ? button('use ' + i, k === 4 || k === 5 ? '换装' : '使用', 'buy')
-            : '') + drop(i),
+            : '') +
+            (k === 6 || (k === 3 && r.delivery === 'taken')
+              ? ''
+              : button('secure ' + i, '封箱 ' + cash(Math.ceil(A.goods[k][1] * T.cfg.fee)))) +
+            drop(i),
         ),
       )
       .join('');
@@ -669,12 +684,18 @@
       r.plate ? '加焊钢板' : '',
     ].filter(Boolean);
     return (
-      '<div class="price-row"><span>已装 ' +
+      '<div class="price-row"><span>总重 ' +
       mass +
       ' kg　·　航速 ' +
-      knots(stats.speed * A.loadFactor(r) * (r.cargo.includes(6) ? 0.86 : 1) * (r.diesel > 0 ? 1.2 : 1)) +
+      knots(
+        stats.speed *
+          A.loadFactor(r) *
+          T.speed(r) *
+          (r.cargo.includes(6) ? 0.86 : 1) *
+          (r.diesel > 0 ? 1.2 : 1),
+      ) +
       ' 节</span><b class="brass">' +
-      cash(A.value(r.cargo)) +
+      cash(A.value(r.cargo) + A.value(r.sealed)) +
       '</b></div>' +
       (buffs.length ? desc(buffs.join('　/　')) : '') +
       (r.contract
@@ -684,6 +705,9 @@
           cash(r.contract) +
           '。</div>'
         : '') +
+      heading('压舱格　' + r.sealed.length + ' / ' + T.capacity(r)) +
+      desc('付三成货值封箱，沉船也能带回。封箱仍计重量，港钥和截运金条除外。') +
+      manifest(r.sealed) +
       heading('我的货舱　' + r.cargo.length + ' / ' + A.bays(r)) +
       (contents || desc('靠近漂浮物自动捞取。蓝色码头可登岸，步行后靠近箱子搜查。')) +
       desc('满舱时漂浮物会替换便宜货，门卡、港钥和截获的金条会保留。箱子里的货可以自己挑。') +
@@ -741,6 +765,10 @@
   function map(preview = false) {
     if (!preview && walking()) return floorPlan();
     const world = preview ? A.launch(A.profile(), 390) : r;
+    if (preview)
+      V.load().then(() => {
+        if ($('big') && panel === 'chart') V.chart($('big'), world);
+      });
     if (preview) A.order(world, data.task);
     const boss = world.enemies.some((e) => e.kind === 3);
     const options = world.gates.map((g, i) =>
@@ -754,10 +782,12 @@
       options.unshift(
         button(
           'pin flag',
-          boss ? A.maps[world.zone][1] : '港钥' + '<small>打捞</small>',
+          world.fleet ? '浮标会战' : boss ? A.maps[world.zone][1] : '港钥' + '<small>打捞</small>',
           world.mark === 'flag' ? 'marked' : '',
         ),
       );
+    if (world.loot.some((o) => o.wreck))
+      options.unshift(button('pin wreck', '沉船遗物', world.mark === 'wreck' ? 'marked' : ''));
     if (!preview && (A.runner(world) || world.loot.some((o) => o.prize)))
       options.unshift(
         button(
@@ -1085,6 +1115,8 @@
   function result(o) {
     persist();
     mode = 'report';
+    $('drifting').hidden = true;
+    $('hud').hidden = false;
     $('notice').hidden = true;
     $('prompt').hidden = true;
     const worth = A.value(o.cargo);
@@ -1106,19 +1138,24 @@
       .join('、');
     modal(
       'result',
-      o.won
-        ? o.fresh
-          ? '港钥已送达'
-          : '成功撤离'
-        : o.reason === '封锁合拢'
-          ? '错过撤离'
-          : o.reason === '岸上阵亡'
-            ? '岸上阵亡'
-            : '船只损失',
+      o.rescue?.ok
+        ? '救援结束'
+        : o.naval && o.won
+          ? o.reason
+          : o.won
+            ? o.fresh
+              ? '港钥已送达'
+              : '成功撤离'
+            : o.reason === '封锁合拢'
+              ? '错过撤离'
+              : o.reason === '岸上阵亡'
+                ? '岸上阵亡'
+                : '船只损失',
       '<canvas id="track" width="890" height="331" aria-label="本局航迹"></canvas><div class="keyline"><span>白点 起航　 <b>×</b> 击沉　 ◎ 终点</span><span>造成伤害 ' +
         o.gunnery.damage +
         '</span></div>' +
         (o.delivery === 'taken' && o.won ? '<div class="banner">截运成功　·　金条已入库</div>' : '') +
+        debrief(o) +
         message +
         (o.domain?.fresh.length
           ? '<div class="banner">新驻地 · ' + o.domain.fresh.map(F.flagName).join('、') + '</div>'
@@ -1136,19 +1173,23 @@
           ['击沉', o.kills + ' 艘'],
           ['用时', duration(o.seconds)],
         ) +
-        (o.won
-          ? desc('从' + esc(o.reason) + '安全返港。船和枪已回港，货物已入库。')
-          : desc(
-              (o.reason === '弃船'
-                ? '已弃船。'
-                : o.reason === '封锁合拢'
-                  ? '外海已封锁。'
-                  : o.reason === '岸上阵亡'
-                    ? '未能返回码头。'
-                    : '被' + esc(o.reason) + '击沉。') +
-                (lost ? '损失 ' + lost + '（' + cash(o.stake) + '）。' : '') +
-                '钱包和仓库里的货还在。港务处已备好免费船和机枪。',
-            )) +
+        (o.rescue
+          ? ''
+          : o.naval && o.won
+            ? desc('舰队回港，战利品已入库。')
+            : o.won
+              ? desc('从' + esc(o.reason) + '安全返港。船和枪已回港，货物已入库。')
+              : desc(
+                  (o.reason === '弃船'
+                    ? '已弃船。'
+                    : o.reason === '封锁合拢'
+                      ? '外海已封锁。'
+                      : o.reason === '岸上阵亡'
+                        ? '未能返回码头。'
+                        : '被' + esc(o.reason) + '击沉。') +
+                    (lost ? '损失 ' + lost + '（' + cash(o.stake) + '）。' : '') +
+                    '钱包和仓库里的货还在。港务处已备好免费船和机枪。',
+                )) +
         (o.won && (o.domain?.fresh.length || o.cargo.some((k) => k >= F.offset))
           ? button('base', '领地 · 拆解和建造', 'wide hot')
           : '') +
@@ -1190,22 +1231,24 @@
     $('notice').hidden = false;
     noticeEnd = (r?.seconds || 0) + d;
   }
-  async function begin() {
+  async function begin(role = null) {
     if (opening) return;
     opening = busy = true;
     try {
-      await V.ready;
+      await V.load();
       const fresh = !data.run,
         first = fresh && !data.wins && !data.losses;
       if (fresh) {
         A.launch(data, crypto.getRandomValues(new Uint32Array(1))[0]);
-        A.order(data.run, data.plan != null ? 0 : data.task);
+        A.order(data.run, role != null ? 2 : data.plan != null ? 0 : data.task);
         if (!data.run.zone && data.plan != null) {
           A.mark(data.run, data.plan);
           data.plan = null;
         }
       }
       r = data.run;
+      A.sortie(data, role);
+      if (r.fleet) r.orders = 0;
       if (el.open) {
         el.close();
         el.replaceChildren();
@@ -1215,7 +1258,7 @@
         title();
         return;
       }
-      if (first) runFilm();
+      if (first && !r.fleet) runFilm();
       else enterSea();
     } finally {
       opening = busy = false;
@@ -1223,7 +1266,7 @@
   }
   function enterSea() {
     mode = 'sea';
-    started = false;
+    started = !!r.drift;
     firing = false;
     noticeEnd = 0;
     tapFire = saved = 0;
@@ -1666,14 +1709,14 @@
       t = S.target(r),
       o = S.near(r),
       n = l.guards.filter((g) => g.hp > 0).length;
-    const left = A.maps[r.zone][3] - r.seconds;
+    const left = T.period(r) - r.seconds;
     text('time', duration(Math.ceil(left)));
     text('boat', A.crew[r.officer][0]);
     text('hp', m.hp + ' / ' + m.max);
     $('health').firstElementChild.style.width = (100 * m.hp) / m.max + '%';
     $('health').firstElementChild.style.background = m.hp < m.max * 0.34 ? '#ff7054' : '';
     text('space', '背包 ' + r.cargo.length + '/' + A.bays(r));
-    text('worth', cash(A.value(r.cargo)));
+    text('worth', cash(A.value(r.cargo) + A.value(r.sealed)));
     text('dest', r.lower ? S.belowName(l) : here().name);
     text(
       'route',
@@ -1753,7 +1796,230 @@
     Quay.plan($('scope'), r, true);
   }
 
+  const T = Tide;
+  let lastDrift = null;
+  const debug = new URLSearchParams(location.search).get('debug') === '1';
+  function dispatchBoard() {
+    modal(
+      'fleet',
+      '港务电台',
+      (data.wreck
+        ? desc(
+            '沉船信号 · ' +
+              A.maps[data.wreck.zone][0] +
+              (data.wreck.sector != null ? ' ' + F.code(data.wreck.sector) : '') +
+              ' · ' +
+              data.wreck.items.length +
+              ' 件待打捞',
+          )
+        : '') +
+        heading('出港合同 · 成功撤离后付款') +
+        T.orders
+          .map((name, i) =>
+            entry(
+              name,
+              i ? '赏金 ' + cash(T.cfg.price[i - 1]) : '没有指定目标',
+              button(
+                'order ' + i,
+                (data.orders || 0) === i ? '已选择' : '接取',
+                (data.orders || 0) === i ? 'chosen' : '',
+              ),
+            ),
+          )
+          .join('') +
+        pair(button('dock 2', '船长 · ' + A.crew[data.officer][0]), button('dock 4', '图纸改装')) +
+        button('close', '返回泊位', 'wide buy') +
+        heading('浮标会战 · 20 分钟') +
+        desc(
+          '拆船湾集结。跟随六艘友舰，在三座浮标各驻留八秒，或消灭三波守军。敌舰进入圈内将阻止占领。每个浮标奖励 200，胜利再得 1,200。可从绿圈提前撤离。',
+        ) +
+        T.roles
+          .map((name, i) =>
+            entry(
+              name,
+              [
+                '炮击伤害提高 55%，船体减少 20%。',
+                '每 14 秒修复自己和友舰。',
+                '每 14 秒补充鱼雷、燃油并重置加速。',
+              ][i],
+              button('battle ' + i, '出战', 'hot'),
+            ),
+          )
+          .join('') +
+        desc('会战直接带当前装备出港，合同留给下次普通航行。'),
+      '战功 ' + (data.renown || 0) + '　/　' + fleetName(data),
+    );
+  }
+  function debrief(o) {
+    const total =
+      (o.won ? 2 * o.contract : 0) +
+      A.value(o.sealed || []) +
+      A.value(o.recovered || []) +
+      (o.won ? A.value(o.cargo) : 0) +
+      (o.reward || 0);
+    const eq =
+      total >= 2350
+        ? '装甲货轮「远山」'
+        : total >= 1280
+          ? '截击艇「夜隼」'
+          : total >= 740
+            ? '一门双联机炮'
+            : '';
+    const x = o.rescue;
+    const risk = o.risk;
+    const facts =
+      risk && !o.won
+        ? desc(
+            '离最近撤离点 ' +
+              metres(risk.distance) +
+              '，附近敌舰 ' +
+              risk.near +
+              ' 艘。载重 ' +
+              Math.round(100 * risk.load) +
+              '%，载重折算航速 ' +
+              Math.round(T.factor(risk.load) * 100) +
+              '%。',
+          )
+        : '';
+
+    return (
+      facts +
+      (o.wreck ? desc('下次进入同一海区可打捞 ' + o.wreck + ' 件遗物，离开该区后信号消失。') : '') +
+      (x
+        ? desc(
+            ['拖船接应', '抢修', '漂流'][x.id] +
+              (x.ok
+                ? [' · 货物已交仓，船和舰炮留在海上', ' · 船和舰炮已保住，散货损失', ' · 船、舰炮和散货获救'][
+                    x.id
+                  ]
+                : '失败，船和散货损失') +
+              '。支出 ' +
+              cash(x.cost),
+          )
+        : '') +
+      (total ? '<div class="banner">带回 ' + cash(total) + (eq ? '　·　总值够买' + eq : '') + '</div>' : '') +
+      (o.reward ? desc((o.naval ? '会战奖金' : '合同结清') + ' +' + cash(o.reward)) : '') +
+      (o.sealed?.length ? heading('压舱格 · 已入库') + manifest(o.sealed) : '') +
+      (o.recovered?.length ? heading('获救散货') + manifest(o.recovered) : '') +
+      (o.journal?.length
+        ? '<div class="logbook">' +
+          o.journal
+            .slice(-6)
+            .map(([sec, msg]) => '<p><time>' + duration(sec) + '</time>' + esc(msg) + '</p>')
+            .join('') +
+          '<p><time>' +
+          duration(o.seconds) +
+          '</time>' +
+          esc(o.reason) +
+          '</p></div>'
+        : '') +
+      (!o.won
+        ? desc(
+            o.reason === '岸上阵亡'
+              ? '下次先用震撼弹打断瞄准，贴墙换弹。'
+              : o.reason === '封锁合拢' || o.reason === '黑潮'
+                ? '剩余 85 秒时向北走，远离黑潮。'
+                : risk?.load >= 0.85
+                  ? '试着把载重降到 75% 以下，再向撤离点转向。'
+                  : o.rescue?.ok
+                    ? '下一趟可以从仓库重新配装。'
+                    : '留一包修理材料，贵重散货先放入压舱格。',
+          )
+        : '')
+    );
+  }
+  function rescueHUD() {
+    const d = r.drift;
+    $('drifting').hidden = !d;
+    $('hud').hidden = !!d;
+    if (!d) {
+      lastDrift = null;
+      return;
+    }
+    if (lastDrift !== d) {
+      lastDrift = d;
+      stopInput();
+      persist();
+      $('salvage').innerHTML =
+        heading('海上求救') +
+        desc('压舱格 ' + r.sealed.length + ' 件已保全。未撤离的驻地和合同不结算。') +
+        entry(
+          '呼叫拖船',
+          '保散货，失去船和炮。费用从货值的 35% 逐秒上涨。',
+          button('rescue 0', '拖船', 'hot'),
+        ) +
+        entry(
+          '抢修 · 60%',
+          '耗尽修理材料，只保船和舰炮。失败全损。',
+          button('rescue 1', T.repairs(r) ? '抢修' : '缺材料', '', !T.repairs(r)),
+        ) +
+        entry(
+          '硬撑漂流 · ' + Math.round(d.chance * 100) + '%',
+          '成功保船、舰炮与散货。失败全损，另扣最多 100 枚。超时自动选择。',
+          button('rescue 2', '漂行'),
+        );
+      beep(82, 0.05, 1.5);
+    }
+    $('skipSink').hidden = !d.film;
+    $('salvage').hidden = !!d.film;
+    text('driftTime', d.film ? '船体进水' : duration(Math.ceil(d.left)));
+    text('driftGoods', '散货 ' + cash(A.value(r.cargo)) + '　钱包 ' + cash(data.cash));
+    const tug = $('salvage').querySelector('button');
+    tug.textContent = cash(T.tow(r));
+    tug.disabled = data.cash < T.tow(r);
+  }
+  function instruments() {
+    rescueHUD();
+    const q = T.ratio(r),
+      l = T.level(r),
+      front = T.front(r),
+      f = r.fleet;
+    $('skill').hidden = walking() || !!r.drift;
+    $('skill').disabled = r.cool > 0;
+    text('skill', T.skills[r.officer] + (r.cool > 0 ? ' ' + Math.ceil(r.cool) : ''));
+    text('draft', Math.round(q * 100) + '% 载重 · 航速 ' + Math.round(T.factor(q) * 100) + '%');
+    $('draft').classList.toggle('heavy', q >= 0.85);
+    const left = T.period(r) - r.seconds;
+    const weather =
+      left < 85
+        ? r.y > front
+          ? '黑潮侵蚀'
+          : '黑潮逼近'
+        : T.shallow(r, r)
+          ? '浅滩'
+          : l > 0
+            ? '东流'
+            : '西流';
+    text(
+      'seaState',
+      f
+        ? '第 ' + Math.max(1, f.wave) + ' 波 · 占领 ' + f.buoys.filter((b) => b.progress === 1).length + '/3'
+        : weather + ' · ' + (r.orders ? T.orders[r.orders] : '压舱 ' + r.sealed.length + '/' + T.capacity(r)),
+    );
+    if (debug) {
+      $('probe').hidden = false;
+      text(
+        'probe',
+        Math.round(1000 / (frameMs || 16)) +
+          ' fps  ' +
+          Math.floor(r.x) +
+          ' / ' +
+          Math.floor(r.y) +
+          '  潮位 ' +
+          l.toFixed(2) +
+          '  AI ' +
+          r.enemies.length +
+          '  重量 ' +
+          Math.round(q * T.limit(r)) +
+          ' kg  ' +
+          (r.drift ? '漂流' : walking() ? '登陆' : '航行'),
+      );
+    }
+  }
+  let frameMs = 16;
+
   function update() {
+    instruments();
     const onFoot = walking();
     $('world').classList.toggle('ashore', onFoot);
     $('tube').hidden = onFoot;
@@ -1770,7 +2036,7 @@
       gun = A.guns[r.gun],
       target = A.target(r),
       goal = A.aimPoint(r);
-    const left = Math.ceil(A.maps[r.zone][3] - r.seconds);
+    const left = Math.ceil(T.period(r) - r.seconds);
     text('time', duration(left));
     $('clock').style.color = left < 46 ? '#ff8866' : '';
     text('hp', r.hp + ' / ' + r.max);
@@ -1778,7 +2044,7 @@
     fill.style.width = (100 * r.hp) / r.max + '%';
     fill.style.background = r.hp / r.max < 0.33 ? '#ff7054' : '';
     text('space', (r.contract ? '转运 ' : '货舱 ') + r.cargo.length + '/' + A.bays(r));
-    text('worth', cash(A.value(r.cargo) + r.contract * 2));
+    text('worth', cash(A.value(r.cargo) + A.value(r.sealed) + r.contract * 2));
     const flag = r.mark === 'flag',
       site = typeof r.mark === 'number',
       has = r.cargo.includes(6);
@@ -1786,23 +2052,26 @@
     const seam = O.seam(r);
     $('search').hidden = !near && !seam;
     $('search').disabled = false;
+    if (r.fleet) $('search').hidden = true;
     if (near) text('search', (matchMedia('(pointer:fine)').matches ? 'F　' : '') + '登岸 · ' + near.name);
     else if (seam) text('search', '换区 · ' + F.code(seam.id));
     text(
       'dest',
-      r.mark === 'runner'
-        ? goal.kind === 4
-          ? '灰鲭号  ' + duration(A.deliveryTime(r))
-          : '打捞金条'
-        : r.mark === 'watch'
-          ? '捞取潜水表'
-          : site
-            ? goal.name
-            : flag
-              ? goal.k === 6
-                ? '打捞港钥'
-                : '旗舰 · ' + A.maps[r.zone][1]
-              : goal.name + ' · 撤离',
+      r.mark === 'wreck'
+        ? '打捞沉船遗物'
+        : r.mark === 'runner'
+          ? goal.kind === 4
+            ? '灰鲭号  ' + duration(A.deliveryTime(r))
+            : '打捞金条'
+          : r.mark === 'watch'
+            ? '捞取潜水表'
+            : site
+              ? goal.name
+              : flag
+                ? goal.k === 6
+                  ? '打捞港钥'
+                  : '旗舰 · ' + A.maps[r.zone][1]
+                : goal.name + ' · 撤离',
     );
     $('dest').style.color = site ? '#92e8ff' : flag ? '' : '#8fffcf';
     $('bearing').style.borderColor = site ? '#92e8ff' : flag ? '' : '#8fffcf';
@@ -1861,6 +2130,13 @@
       hint = '点鱼雷拦截，注意侧向避让';
     else if (r.mark === 'watch') hint = '靠近潜水表自动打捞';
     else if (goal.time && A.distance(r, goal) < 380) hint = '开进绿圈，停留 ' + goal.time + ' 秒';
+    if (!walking() && r.fleet && r.mark === 'flag') {
+      const b = T.goal(r);
+      text('dest', b.name + ' ' + Math.floor(b.progress * 100) + '%');
+      if (r.exit < 0 && !danger)
+        hint = A.distance(r, b) < T.cfg.reach ? '清除圈内敌舰，保持位置' : '向浮标推进 · 占三点或歼灭三波';
+    }
+    if (!walking() && r.y > T.front(r)) hint = '黑潮侵蚀 · 立即向北';
     $('prompt').className = danger ? 'danger' : r.exit >= 0 ? 'safe' : '';
     text('prompt', hint);
     $('prompt').hidden = !hint;
@@ -1956,6 +2232,7 @@
   function loop(ts) {
     if (el.open || document.hidden) return;
     const dt = then ? Math.max(0, Math.min(0.14, (ts - then) / 1000)) : 0;
+    if (dt) frameMs = 0.9 * frameMs + 100 * dt;
     then = ts;
     if (mode === 'landing') {
       V.splash($('rain'), ts * 0.001, data.run || data);
@@ -1964,7 +2241,7 @@
       frameFilm(dt);
       if (mode !== 'film') return;
     } else if (mode === 'sea') {
-      if (started) {
+      if (started || r.drift) {
         const input = steer();
         tapFire = Math.max(0, tapFire - dt);
         if (!tapFire && !firing && !tubePointer) manualAim = null;
@@ -1997,9 +2274,60 @@
     const [cmd, arg, n] = command.split(' '),
       i = Number(arg);
     if (busy) return;
+    if (
+      mode === 'sea' &&
+      r?.drift &&
+      !['pause', 'home', 'manual', 'surrender', 'abandon', 'close', 'sound', 'skipSink', 'rescue'].includes(
+        cmd,
+      )
+    )
+      return;
     wake();
     if (cmd !== 'sound') beep(447, 0.02, 0.087);
     switch (cmd) {
+      case 'dispatch':
+        if (data.run) record();
+        else dispatchBoard();
+        break;
+      case 'order':
+        data.orders = i;
+        persist();
+        dispatchBoard();
+        break;
+      case 'battle':
+        A.fit(data, 'map', 0);
+        data.plan = null;
+        await begin(i);
+        break;
+      case 'skill':
+        if (T.skill(r, A)) {
+          started = true;
+          persist();
+          tell(T.skills[r.officer] + '已启动');
+          update();
+        }
+        break;
+      case 'secure':
+        if (T.seal(data, i)) {
+          persist();
+          cargo();
+          tip('压舱格已上锁');
+        } else tip('余额不足、格满或货物不可封箱');
+        break;
+      case 'skipSink':
+        if (r.drift) {
+          r.drift.film = 0;
+          update();
+        }
+        break;
+      case 'rescue': {
+        const outcome = A.drift(data, i);
+        if (outcome) {
+          cancelAnimationFrame(raf);
+          result(outcome);
+        }
+        break;
+      }
       case 'install':
         if (A.install(data, i)) refreshStore(data.mod === i ? '已装船' : '已卸下');
         break;
@@ -2159,6 +2487,7 @@
         indexBook(F.types[i].f, i, Number(n));
         break;
       case 'search': {
+        if (r.fleet) return;
         if (walking()) {
           const done = S.interact(r);
           if (done === 'case') {
@@ -2498,6 +2827,7 @@
       m: 'map',
       b: 'cargo',
       f: 'search',
+      c: 'skill',
       r: 'reload',
       t: 'tube',
       e: 'fix',

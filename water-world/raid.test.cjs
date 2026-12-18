@@ -470,7 +470,12 @@ test('A complete interception under enemy fire brings the seized gold to the war
   assert.ok(A.valid(p));
   assert.equal(p.stash.length, 0);
   drive(3.4, -1, 1);
-  drive(15.15, -1, 0);
+  // Cargo now changes cruise speed. Stop on the approach to the actual buoy.
+  for(let i=0;i<60*36&&p.run&&r.exit<0;i++){
+    const a=A.bearing(r,r.gates[0]);
+    drive(1/60,Math.cos(a),Math.sin(a));
+  }
+  drive(.65,-1,0);
   drive(6.3, 0, 0);
   assert.ok(p.last?.won && p.stash.includes(3));
   assert.ok(p.last.gunnery.damage > 228);

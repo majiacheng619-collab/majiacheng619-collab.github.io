@@ -115,6 +115,7 @@ main,
   overflow: hidden;
 }
 #textures {
+  display: none;
   position: absolute;
   left: -5px;
   width: 1px;
@@ -2584,5 +2585,115 @@ h1 {
   }
   .supplies {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+#readout {
+  position: absolute;
+  top: calc(166px + env(safe-area-inset-top));
+  left: var(--pad);
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+#hud #readout button {
+  min-height: 46px;
+  background: #041922dc;
+  padding: 5px 9px;
+  font-size: 12px;
+  color: var(--aqua);
+  display: grid;
+  text-align: left;
+}
+#readout small {
+  font-size: 11px;
+  color: var(--pale);
+}
+#readout .heavy {
+  color: #ff9059;
+}
+#hud #skill {
+  color: var(--glow);
+  min-width: 53px;
+  place-items: center;
+}
+#probe {
+  position: absolute;
+  top: 33%;
+  left: 6px;
+  background: black;
+  color: white;
+  font: 11px monospace;
+}
+#drifting {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(#03101a44, #020e17cc);
+  z-index: 4;
+  overflow: auto;
+  display: flex;
+  padding: 16px;
+}
+#drifting section {
+  margin: auto;
+  width: min(100%, 490px);
+  background: #061820e6;
+  border: 1px solid #5e737b;
+  border-top: 3px solid #ff9c4a;
+  padding: 18px;
+}
+#drifting header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+#driftTime {
+  font-size: 32px;
+  color: #ffaf66;
+  letter-spacing: 0.04em;
+}
+#drifting button {
+  min-height: 44px;
+  padding: 7px 14px;
+  background: #204451;
+  white-space: nowrap;
+}
+#drifting button.hot {
+  background: #ffb969;
+}
+#drifting #salvage {
+  padding: 8px 0;
+}
+#drifting p,
+.logbook p {
+  color: #c0d1d4;
+  font-size: 14px;
+}
+.logbook time {
+  font: 13px monospace;
+  color: var(--glow);
+  padding-right: 10px;
+}
+.logbook {
+  border-left: 2px solid #568084;
+  padding: 6px 12px;
+}
+#skipSink {
+  margin-top: 14px;
+}
+@media (max-height: 610px) {
+  #readout {
+    top: calc(133px + env(safe-area-inset-top));
+  }
+  #readout small {
+    display: none;
+  }
+  #hud #readout button {
+    font-size: 11px;
+    padding: 4px;
+  }
+}
+@media (max-width: 390px) {
+  #readout {
+    top: calc(144px + env(safe-area-inset-top));
   }
 }

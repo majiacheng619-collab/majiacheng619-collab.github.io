@@ -1,4 +1,6 @@
-# 狂疯水世界 · 黑潮封锁
+# 黑潮行动 · 独立试玩分支
+
+[本次改动和验收记录](PLAYTEST.md)　打开本目录的 index.html 或运行 node package-game.cjs BlackTide.html。下面三个网站链接仍指向正式版。
 
 [驾驶拖船出港](https://majiacheng619-collab.github.io/water-world/)　[拆船湾海图与物资](https://majiacheng619-collab.github.io/water-world/brief.html#district-map)　[下载离线版](https://majiacheng619-collab.github.io/water-world/WaterWorld.zip)
 

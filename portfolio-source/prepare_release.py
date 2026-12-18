@@ -88,8 +88,8 @@ def prepare(preserve_game=False):
     def versioned(name):
         return name + '?v=' + hashlib.sha256((output/name).read_bytes()).hexdigest()[:12]
     pages = {
-        'index.html': ('deep.css', 'coast.js', 'frontier.js', 'shore.js', 'ocean.js', 'raid.js', 'mooring.js', 'quay.js', 'seascape.js', 'expedition.js'),
-        'brief.html': ('coast.js', 'frontier.js', 'shore.js', 'ocean.js', 'raid.js',),
+        'index.html': ('deep.css', 'coast.js', 'frontier.js', 'shore.js', 'ocean.js', 'tide.js', 'raid.js', 'mooring.js', 'quay.js', 'seascape.js', 'expedition.js'),
+        'brief.html': ('coast.js', 'frontier.js', 'shore.js', 'ocean.js', 'tide.js', 'raid.js',),
     }
     for entry, files in pages.items():
         page = (harbor/entry).read_text(encoding='utf-8')

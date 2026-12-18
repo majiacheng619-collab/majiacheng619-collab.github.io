@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex,follow">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>拆船湾航行手册｜马嘉程的《狂疯水世界》</title>
+<title>拆船湾航行手册｜马嘉程的《黑潮行动》</title>
 <meta name="description" content="从拆船湾登陆、夺取电台，带着物资回港建造工场。查看六区海图和物资价格，也可以试算押货转运的收益。">
 <style>
 :root{color-scheme:dark;--fg:#f1f0e6;--amber:#ffae60;--hint:#a6bcc1;--ink:#05131b;--edge:#85b8c433}
@@ -72,7 +72,7 @@ figcaption{font-size:12px}#sale{padding:17px}.pick button{font-size:14px}
 <body>
 <header>
 <div class="wrap">
-<nav><a href="../">← 马嘉程的作品集</a><small>狂疯水世界　/　黑潮封锁</small></nav>
+<nav><a href="../">← 马嘉程的作品集</a><small>黑潮行动　/　试航手册</small></nav>
 <div class="lab">海陆搜打撤　/　单人</div>
 <h1>夺下第一座码头</h1>
 <p>船已靠上拖船修造厂。带一把手枪进去，先搜门边的工具箱。你可以带着建材直接走，也可以穿过交火的通道，去北侧抢电台。</p>
@@ -83,6 +83,8 @@ figcaption{font-size:12px}#sale{padding:17px}.pick button{font-size:14px}
 <section class="story">
 <div><div class="lab">01　/　从拆船湾出发</div>
 <h2>一支枪换一座电台</h2>
+<p>出发前到港务电台接合同。货越重，船越慢。满载时只剩空船航速的 58%。最后 85 秒，黑潮从南侧逼近。把撤离航线留在北边。</p>
+<p>想直接开战，在港务电台选择浮标会战。破袭舰适合先手，工程舰维护编队，补给舰给鱼雷续航。和六艘友舰守住三座浮标，或歼灭三波守军。</p>
 <p>选「登陆夺点」，停船后点登岸。向北走，按住开火追瞄。守卫抬枪时横移躲开红线。靠近倒下的守卫，搜他的背囊，打开背包换枪。</p>
 <h3>货梯下面还有一层</h3>
 <p>打开平面图，找侧厅的配电箱。接通电源，保险库和货梯都会打开。下层有守卫和周期性危险区，关停北侧的设备，另一间库房里有一块封存金砖。</p>
@@ -131,8 +133,8 @@ figcaption{font-size:12px}#sale{padding:17px}.pick button{font-size:14px}
 <div><div class="lab">03　/　零号港</div><h2>三艘旗舰，三把港钥</h2>
 <p>两百多人还在等船闸打开。去拆船湾、断桥航道和北方封锁线，打沉各自的旗舰。捞到的港钥会暴露行踪。别跟赶来的每一艘船纠缠，把钥匙送回来。</p>
 <a class="play" href="./">开始游戏　↗</a></div>
-<aside><p><strong>电脑操作</strong>　WASD 掌舵，鼠标左键射击、右键短航。空格自动追瞄，T 鱼雷，R 换弹，Shift 加速，E 修理，Q 烟幕，M 看图，F 登岸、搜查或登船，B 背包。上岸后 E 包扎、Q 震撼。</p>
-<p><strong>失败代价</strong>　战沉、登岸阵亡或封锁合拢会失去出战装备、本局物资和尚未登记的驻地。留在港内的财产和交还的钥匙都还在。</p>
+<aside><p><strong>电脑操作</strong>　C 使用船长技能，WASD 掌舵，鼠标左键射击、右键短航。空格自动追瞄，T 鱼雷，R 换弹，Shift 加速，E 修理，Q 烟幕，M 看图，F 登岸、搜查或登船，B 背包。上岸后 E 包扎、Q 震撼。</p>
+<p><strong>失败代价</strong>　船体归零后有 90 秒求救。拖船保散货，抢修有六成机会保船和炮，硬撑漂流可能全部失去。封箱物资无论如何都会回港。岸上阵亡或超时没有救援。</p>
 <p><strong>本机存档</strong>　进度自动保存在当前浏览器，出海途中也能接着玩。清除网站数据后进度会重置。</p></aside>
 </section>
 </main>
@@ -141,6 +143,7 @@ figcaption{font-size:12px}#sale{padding:17px}.pick button{font-size:14px}
 <script src="frontier.js"></script>
 <script src="shore.js"></script>
 <script src="ocean.js"></script>
+<script src="tide.js"></script>
 <script src="raid.js"></script>
 <script>
 document.getElementById('designs').innerHTML=Raid.designs.map(d=>'<p><strong>'+d.name+'　₵ '+d.cost+'</strong><br>'+d.parts.map(k=>Coast.goods[k][0]).join(' ＋ ')+'<br>'+d.note+'</p>').join('');

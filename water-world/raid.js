@@ -85,10 +85,13 @@ const Raid = (() => {
       description: '炮弹能穿透第一艘船。集齐港钥可用。',
     },
   ];
+  const T = typeof module === 'undefined' ? Tide : require('./tide.js');
   const crew = [
-    ['林澈', '轮机长', '修理包多恢复 25 点船体。'],
-    ['以赛亚', '炮手', '换弹时间缩短四分之一。'],
-    ['芙蕾雅', '领航员', '加速提前 3 秒就绪。'],
+    ['林澈', '轮机长', '过载提速 8 秒，随后降速 6 秒。抢修多恢复 25 点。'],
+    ['以赛亚', '炮手', '锁定瞬间装填，3 秒增伤三成并暴露位置。换弹快四分之一。'],
+    ['芙蕾雅', '领航员', '测深侦察敌船，无视浅滩减速。加速提前 3 秒就绪。'],
+    ['老鬼', '打捞人', '拖网收取附近货箱。多一个压舱格。'],
+    ['沙丁', '走私客', '假旗隐蔽 10 秒。增加四格容量。'],
   ];
   const kits = [
     ['外挂装甲', 420, '额外承受 55 点伤害。'],
@@ -130,13 +133,14 @@ const Raid = (() => {
     p.mod = p.mod === i ? -1 : i;
     return true;
   }
-  const bays = (s) => F.slots(s) + ships[s.ship].bays - 4 + (s.mod === 1 ? 2 : 0);
+  const bays = (s) => F.slots(s) + (s.officer === 4 ? 4 : 0) + ships[s.ship].bays - 4 + (s.mod === 1 ? 2 : 0);
   const delay = (s) => guns[s.gun].reload * (s.officer === 1 ? 0.75 : 1) * (s.mod === 0 ? 0.76 : 1);
   const operations = [
     ['近岸搜撤', '捞起潜水表，在绿圈接应船旁停稳。'],
     ['截运金条', '截住驶向西堤的灰鲭号，抢下金条再撤离。'],
     ['夺取港钥', '击沉旗舰，带着港钥甩开追兵。'],
     ['登陆夺点', '下船搜物资，夺下电台。带建材回港，建起第一座工场。'],
+    ['浮标会战', '守住三座浮标，或全歼三波守军。'],
   ];
   function upgrade(p) {
     if (!p) return p;
@@ -338,7 +342,7 @@ const Raid = (() => {
   const idx = (n, size) => Number.isInteger(n) && n >= 0 && n < size;
   function fit(p, kind, i) {
     if (p.run) return false;
-    if (kind === 'task' && idx(i, operations.length)) {
+    if (kind === 'task' && idx(i, 4)) {
       p.task = i;
       p.plan = null;
       return true;
@@ -431,7 +435,21 @@ const Raid = (() => {
   }
   const search = (r) => S.enter(r, localSite(r));
   const collect = (r, index) => r.foot != null && S.take(r, index, bays(r));
-  const changeSector = (p) => O.cross(p, { makeEnemy, drop, random });
+  function restoreWreck(p) {
+    const r = p.run,
+      w = p.wreck;
+    if (!w || r.fleet || w.zone !== r.zone || w.sector != r.sector) return;
+    for (const k of w.items) drop(r, w, k).wreck = true;
+    r.mark = 'wreck';
+    delete p.wreck;
+    T.log(r, '收到沉船信号');
+  }
+  function changeSector(p) {
+    if (p.run?.fleet || !O.cross(p, { makeEnemy, drop, random })) return false;
+    delete p.run.radioGate;
+    restoreWreck(p);
+    return true;
+  }
   function stow(p, index, returning = false) {
     const src = returning ? p.pack : p.stash,
       dst = returning ? p.stash : p.pack;
@@ -482,9 +500,7 @@ const Raid = (() => {
     return '';
   }
   function loadFactor(r) {
-    const weight = C.mass(r.cargo),
-      threshold = C.limits[r.ship] + (r.mod === 1 ? 80 : 0);
-    return Math.max(0.68, 1 - 0.22 * Math.max(0, weight / threshold - 0.5));
+    return T.factor(T.ratio(r));
   }
   function bay(r, rnd) {
     r.gates[0] = { ...C.point(253, 945), name: '西堤', time: 6 };
@@ -674,10 +690,13 @@ const Raid = (() => {
     return r;
   }
   function aimPoint(r) {
+    if (r.fleet && r.mark === 'flag') return T.goal(r);
+    if (r.mark === 'wreck') return r.loot.find((o) => o.wreck) || nearest(r, r.gates);
     if (r.mark === 'watch') return r.loot.find((o) => o.k === 1) || nearest(r, r.gates);
     if (r.mark === 'runner') return runner(r) || r.loot.find((o) => o.prize) || nearest(r, r.gates);
     if (typeof r.mark === 'number') return O.sitesFor(r)[r.mark];
-    if (r.mark === 'exit0' || r.mark === 'exit1') return r.gates[Number(r.mark.slice(-1))];
+    if (r.mark === 'exit0' || r.mark === 'exit1' || (r.mark === 'exit2' && r.gates.length === 3))
+      return r.gates[Number(r.mark.slice(-1))];
     return r.enemies.find((e) => e.kind === 3) || r.loot.find((o) => o.k === 6) || nearest(r, r.gates);
   }
   function nearest(o, list) {
@@ -768,6 +787,8 @@ const Raid = (() => {
     }
     r.loot.splice(r.loot.indexOf(o), 1);
     r.cargo.push(o.k);
+    T.log(r, (o.wreck ? '捞回' : '装船') + goods[o.k][0] + ' · 载重 ' + Math.round(T.ratio(r) * 100) + '%');
+    if (o.wreck && !r.loot.some((o) => o.wreck) && r.mark === 'wreck') toExit(r);
     if (o.k === 6) {
       trace(r, 'key');
       toExit(r);
@@ -844,6 +865,7 @@ const Raid = (() => {
     const v =
       ships[r.ship].speed *
       loadFactor(r) *
+      T.speed(r) *
       (r.diesel > 0 ? 1.2 : 1) *
       (r.cargo.includes(6) ? 0.86 : 1) *
       (r.dash ? 2.1 : 1) *
@@ -879,7 +901,12 @@ const Raid = (() => {
         gun: r.gun,
         ttl: w.range + 46,
         hit: -1,
-        power: r.pierce > 0 ? Math.round(w.power * 1.55) : w.power,
+        power: Math.round(
+          w.power *
+            (r.pierce > 0 ? 1.55 : 1) *
+            (r.officer === 1 && r.active > 0 ? 1.3 : 1) *
+            (r.fleet?.role === 0 ? 1.55 : 1),
+        ),
       });
       if (r.pierce > 0) r.pierce--;
       events(r, 'fire', '', r, r.gun);
@@ -941,6 +968,12 @@ const Raid = (() => {
     }
   }
   function hitPlayer(r, power, source) {
+    if (r.sealed) {
+      if (['快艇', '炮艇', '护卫舰'].includes(source)) power = Math.min(power, Math.floor(r.max * 0.12));
+      if (source === '撞击' && !r.officer) power = Math.ceil(power * 0.7);
+      r.preHull = r.hp;
+      T.log(r, source + ' −' + power + '　船体 ' + Math.max(0, r.hp - power));
+    }
     r.hp = Math.max(0, r.hp - power);
     r.hit = 0.4;
     r.cause = source;
@@ -954,20 +987,29 @@ const Raid = (() => {
     count(e, 'hit', dt);
     count(e, 'seen', dt);
     count(e, 'wait', dt);
+    const escort =
+      r.fleet &&
+      nearest(
+        e,
+        r.fleet.allies.filter((a) => a.hp > 0 && !blocked(r, e, a)),
+      );
+    const target =
+      escort && distance(e, escort) < 615 && (r.cloud || distance(e, escort) < distance(r, e)) ? escort : r;
+    const spotted = target !== r || !r.cloud;
     const spec = foes[e.kind],
       boss = e.kind === 3,
-      d = distance(e, r),
-      toward = bearing(e, r);
-    const line = !blocked(r, e, r);
+      d = distance(e, target),
+      toward = bearing(e, target);
+    const line = !blocked(r, e, target);
     const loud = r.dash > 0 || r.seconds - (r.lastShot ?? -10) < 1.6;
     if (
-      !r.cloud &&
+      spotted &&
       ((line && d < (r.zone === 1 ? 510 : 615) + (boss ? 95 : 0)) || (loud && d < (r.zone === 1 ? 590 : 734)))
     ) {
       e.seen = 7;
-      e.last = { x: r.x, y: r.y };
+      e.last = { x: target.x, y: target.y };
     }
-    const chase = e.seen > 0 && !r.cloud;
+    const chase = e.seen > 0 && spotted;
     e.angle += dt * 0.46;
     let dir = bearing(e, { x: e.home.x + 110 * Math.cos(e.angle), y: e.home.y + 110 * Math.sin(e.angle) });
     if (chase) {
@@ -985,11 +1027,17 @@ const Raid = (() => {
     }
     e.dir = turn(e.dir, dir, dt * 2.1);
     e.v = spec.speed * (e.aim ? 0.17 : chase ? 1.0 : 0.44);
+    if (r.sealed && T.shallow(r, e)) e.v *= 0.65;
     move(r, e, Math.cos(e.dir) * e.v * dt, Math.sin(e.dir) * e.v * dt, boss ? 44 : 25);
     if (e.aim) {
       const a = e.aim;
       a.left -= dt;
       if (a.left <= 0) {
+        if (r.fleet)
+          for (const boat of r.fleet.allies) {
+            if (boat.hp > 0 && a.spots.some((p) => distance(p, boat) < a.radius + 12 && !blocked(r, e, p)))
+              boat.hp = Math.max(0, boat.hp - spec.damage);
+          }
         const pos = a.spots.find((p) => distance(p, r) < a.radius + 12 && !blocked(r, e, p));
         if (pos)
           hitPlayer(
@@ -1002,8 +1050,8 @@ const Raid = (() => {
         e.wait = spec.gap * (1 - r.zone * 0.077);
       }
     } else if (chase && line && d < spec.range && !e.wait) {
-      const x = r.x + r.vx * 0.38,
-        y = r.y + r.vy * 0.38;
+      const x = target.x + (target.vx || 0) * 0.38,
+        y = target.y + (target.vy || 0) * 0.38;
       if ((boss || e.kind === 2) && (e.salvo = (e.salvo || 0) + 1) % 3 === 2 && d > 205) {
         sendFish(r, e, bearing(e, { x, y }), true);
         e.wait = spec.gap + 0.75;
@@ -1029,6 +1077,7 @@ const Raid = (() => {
     events(r, 'hit', String(n), e, n);
     if (e.hp > 0) return;
     r.kills++;
+    T.log(r, '击沉第 ' + r.kills + ' 艘敌舰');
     trace(r, 'kill', e);
     r.enemies.splice(r.enemies.indexOf(e), 1);
     // The crew's sealed kit floats near the wreck, independent of its hold.
@@ -1112,6 +1161,7 @@ const Raid = (() => {
   function settle(p, won, reason) {
     const r = p.run;
     if (!r) return null;
+    const record = T.account(p, r, won);
     const key = won && r.cargo.includes(6),
       fresh = key && !p.keys.includes(r.zone);
     const domain = won ? F.returnHome(p, r) : { fresh: [], income: 0 };
@@ -1131,6 +1181,7 @@ const Raid = (() => {
     p.kills += r.kills;
     trace(r, 'end');
     const result = {
+      ...record,
       domain,
       boardKills: r.boardKills,
       sector: r.sector,
@@ -1159,11 +1210,28 @@ const Raid = (() => {
     p.run = null;
     return result;
   }
+  function drift(p, id) {
+    return T.resolve(p, id, settle, random);
+  }
+  function sinking(p, reason) {
+    return T.sink(p.run, reason) ? null : settle(p, false, reason);
+  }
+  function sortie(p, role) {
+    const r = p.run;
+    T.prepare(p);
+    if (role != null && idx(role, 3)) T.deploy(r, role);
+    else restoreWreck(p);
+  }
   function tick(p, input, dt) {
     const r = p.run;
     if (!r) return null;
+    if (r.drift) {
+      if (r.drift.film > 0) r.drift.film = Math.max(0, r.drift.film - dt);
+      else if ((r.drift.left -= dt) <= 0) return drift(p, 2);
+      return null;
+    }
     r.seconds += dt;
-    if (r.seconds >= maps[r.zone][3]) return settle(p, false, '封锁合拢');
+    if (r.seconds >= T.period(r)) return settle(p, false, '封锁合拢');
     if (!r.path.length || r.seconds - r.path.at(-1)[2] >= 1) trace(r);
     if (r.foot != null) {
       if (r.delivery === 'moving' && runner(r)) smuggler(r, runner(r), dt);
@@ -1171,23 +1239,30 @@ const Raid = (() => {
       if (r.marine.hp <= 0) return settle(p, false, '岸上阵亡');
       return null;
     }
+    T.update(r, dt, hitPlayer);
+    if (!r.hp) return sinking(p, r.cause);
+    if (r.fleet) {
+      const win = T.fleet(r, dt, { makeEnemy, damage, move, nearest, distance, blocked, bearing });
+      if (win) return settle(p, true, win);
+    }
     player(r, dt, input);
     swim(r, dt);
-    if (!r.hp) return settle(p, false, r.cause);
+    if (!r.hp) return sinking(p, r.cause);
     for (const mine of r.mines.slice()) {
       if (distance(r, mine) < 97) {
         hitPlayer(r, 36, '水雷');
         events(r, 'splash', '', mine, 137);
         r.mines.splice(r.mines.indexOf(mine), 1);
-        if (!r.hp) return settle(p, false, '水雷');
+        if (!r.hp) return sinking(p, '水雷');
       }
     }
     ordnance(r, dt);
+    if (!r.hp) return sinking(p, r.cause);
     pursuers(r, dt);
     for (const e of r.enemies.slice()) {
       enemy(r, e, dt);
       if (e.hp > 0 && e.leg !== lane.length) contact(r, e);
-      if (!r.hp) return settle(p, false, r.cause);
+      if (!r.hp) return sinking(p, r.cause);
     }
 
     const exit = r.gates.findIndex((g) => distance(g, r) < 162);
@@ -1249,7 +1324,7 @@ const Raid = (() => {
       kits(o.kit);
     const moduleId = (i) => i === -1 || idx(i, designs.length);
     const track = (o) =>
-      (o.path == null || list(o.path, (a) => list(a, num, 3) && a.length === 3, 750)) &&
+      (o.path == null || list(o.path, (a) => list(a, num, 3) && a.length === 3, 1500)) &&
       (o.marks == null ||
         list(
           o.marks,
@@ -1279,6 +1354,15 @@ const Raid = (() => {
     if (
       !object(p) ||
       !kitState(p) ||
+      (p.orders != null && !idx(p.orders, 4)) ||
+      (p.wreck &&
+        !(
+          pos(p.wreck) &&
+          sector(p.wreck.sector) &&
+          idx(p.wreck.zone, 3) &&
+          cargo(p.wreck.items) &&
+          p.wreck.items.length <= 64
+        )) ||
       !flags(p.flags) ||
       (p.stock && (!list(p.stock, nat, 8) || p.stock.length !== 8)) ||
       (p.bags && !list(p.bags, (n) => idx(n, 4), 4))
@@ -1354,6 +1438,19 @@ const Raid = (() => {
     )
       return false;
     return (
+      (!r.sealed ||
+        (cargo(r.sealed) &&
+          r.sealed.length <= 6 &&
+          all(r, 'cool active black orders') &&
+          list(r.journal, (j) => Array.isArray(j) && num(j[0]) && typeof j[1] === 'string', 8))) &&
+      (!r.drift || (all(r.drift, 'left chance film') && typeof r.drift.cause === 'string')) &&
+      (!r.fleet ||
+        (idx(r.fleet.role, 3) &&
+          all(r.fleet, 'wave next service prize') &&
+          list(r.fleet.allies, (a) => all(a, 'x y hp dir cd'), 6) &&
+          list(r.fleet.buoys, (b) => all(b, 'x y progress'), 3) &&
+          r.fleet.buoys.length === 3 &&
+          list(r.fleet.lines, (l) => all(l, 'x y b c left'), 20))) &&
       outfit(r) &&
       track(r) &&
       (r.mod == null || moduleId(r.mod)) &&
@@ -1365,14 +1462,16 @@ const Raid = (() => {
         r,
         'x y dir vx vy gunDir serial hp max fix smoke cloud dash boost seconds mag hit wait reload kills hold alarm arrivals exit lock stake cycle seed',
       ) &&
-      (['flag', 'exit0', 'exit1', 'runner', 'watch'].includes(r.mark) || idx(r.mark, O.sitesFor(r).length)) &&
+      ((r.mark === 'exit2' && r.gates?.length === 3) ||
+        ['wreck', 'flag', 'exit0', 'exit1', 'runner', 'watch'].includes(r.mark) ||
+        idx(r.mark, O.sitesFor(r).length)) &&
       cargo(r.cargo) &&
       all(r, 'scan diesel pierce') &&
       list(r.holds, (h) => object(h) && typeof h.opened === 'boolean' && cargo(h.items), C.sites.length) &&
       r.holds.length === O.sitesFor(r).length &&
       (!r.search || (all(r.search, 'id span left') && idx(r.search.id, C.sites.length))) &&
-      list(r.gates, (g) => all(g, 'x y time') && typeof g.name === 'string', 2) &&
-      r.gates.length === 2 &&
+      list(r.gates, (g) => all(g, 'x y time') && typeof g.name === 'string', 3) &&
+      r.gates.length === (r.radioGate ? 3 : 2) &&
       list(r.mines, pos, 12) &&
       nat(r.contract) &&
       list(r.rocks, (o) => all(o, 'x y size') && idx(o.k, 9), 50) &&
@@ -1393,6 +1492,8 @@ const Raid = (() => {
   }
   return {
     limit,
+    drift,
+    sortie,
     changeSector,
     random,
     distance,

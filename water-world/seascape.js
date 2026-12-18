@@ -8,15 +8,20 @@ const Seascape = (() => {
     danger = '#ff775b';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const images = {};
-  const ready = Promise.all(
-    ['sea', 'shore', 'ships', 'scene-art', 'portrait', 'equipment', 'bay', 'freight', 'docks'].map((key) => {
-      const tex = (images[key] = new Image());
-      tex.src = getComputedStyle(document.querySelector('#textures .' + key))
-        .backgroundImage.slice(4, -1)
-        .replace(/^["']|["']$/g, '');
-      return tex.decode().catch(() => {});
-    }),
-  );
+  const preload = (keys) =>
+    Promise.all(
+      keys.map((key) => {
+        const tex = (images[key] = new Image());
+        tex.src = getComputedStyle(document.querySelector('#textures .' + key))
+          .backgroundImage.slice(4, -1)
+          .replace(/^["']|["']$/g, '');
+        return tex.decode().catch(() => {});
+      }),
+    );
+  const ready = preload(['sea', 'ships']);
+  let rest;
+  const load = () =>
+    (rest ??= Promise.all([ready, preload(['shore', 'bay', 'equipment', 'docks', 'freight'])]));
   const rand = A.random(27183),
     spray = Array.from({ length: 228 }, () => [rand(), rand(), rand()]);
   function line(c, pts, col, w = 1, fill) {
@@ -526,7 +531,7 @@ const Seascape = (() => {
     c.fillStyle = '#05212c';
     c.fillRect(0, 0, w, h);
     c.save();
-    if (Ocean.bay(r) && images.bay.naturalWidth) {
+    if (Ocean.bay(r) && images.bay?.naturalWidth) {
       const [x, y] = project({ x: -range, y: -range });
       c.globalAlpha = mini ? 0.52 : 0.9;
       c.drawImage(images.bay, x, y, range * 2 * u, range * 2 * u);
@@ -624,6 +629,19 @@ const Seascape = (() => {
       2,
     );
     c.setLineDash([]);
+    if (r.fleet) {
+      for (const b of r.fleet.buoys) {
+        const [x, y] = project(b);
+        circle(c, x, y, Math.max(9, u * 205), b.progress === 1 ? clear : gold, 3, '#fabc593d');
+        if (!mini) label(c, b.name, x, y, 20, gold);
+      }
+      for (const a of r.fleet.allies) if (a.hp > 0) circle(c, ...project(a), mini ? 5 : 7, null, 0, cyan);
+    }
+    if (r.sealed && Tide.front(r) < 1900) {
+      let y = project({ x: 0, y: Tide.front(r) })[1];
+      c.fillStyle = '#170c27ba';
+      c.fillRect(0, y, w, Math.max(0, h - y));
+    }
     for (const [i, o] of r.gates.entries()) {
       const [x, y] = project(o);
       circle(c, x, y, 162 * u, clear, 3, '#3ae8a831');
@@ -1028,7 +1046,7 @@ const Seascape = (() => {
         on = (o, s = 230) => o.x > l.x - s && o.x < b.x + s && o.y > l.y - s && o.y < b.y + s;
       c.setTransform(unit * ratio, 0, 0, unit * ratio, -l.x * unit * ratio, -l.y * unit * ratio);
       texture(c, l.x, l.y, b.x, b.y, t, 1100, t * 2);
-      if (Ocean.bay(r) && images.bay.naturalWidth)
+      if (Ocean.bay(r) && images.bay?.naturalWidth)
         c.drawImage(images.bay, -range, -range, range * 2, range * 2);
       c.globalAlpha = r.zone ? 0.25 : 0.26;
       texture(c, l.x, l.y, b.x, b.y, t, 879, -t * 7);
@@ -1064,6 +1082,53 @@ const Seascape = (() => {
         );
       }
       c.globalAlpha = 1;
+      if (r.sealed) {
+        if (Tide.level(r) < 0.38)
+          for (const a of Tide.shoals) {
+            c.setLineDash([16, 10]);
+            circle(c, a.x, a.y, 145, '#ebd6a2aa', 2, '#f5da822b');
+            c.setLineDash([]);
+            label(c, '浅滩', a.x, a.y, 13 / unit, '#ffe1a4');
+          }
+        if (Tide.front(r) < 1900) {
+          const y = Tide.front(r);
+          c.fillStyle = '#110f21d4';
+          c.fillRect(-2000, y, 4000, 4000);
+          for (let j = 0; j < 4; j++)
+            line(
+              c,
+              Array.from({ length: 101 }, (_, i) => [
+                i * 40 - 2000,
+                y + j * 16 + Math.sin(i * 0.48 + t * 2 + j) * 11,
+              ]),
+              '#a589c593',
+              4,
+            );
+        }
+      }
+      if (r.fleet) {
+        for (const b of r.fleet.buoys) {
+          circle(c, b.x, b.y, 205, b.progress < 1 ? gold : clear, 3, '#f4b44119');
+          circle(c, b.x, b.y, 24, '#131212', 6, b.progress < 1 ? gold : clear);
+          glow(c, b.x, b.y, 66, '#ffcf4b95');
+          label(c, b.name, b.x, b.y - 56, 14 / unit, gold);
+        }
+        for (const a of r.fleet.allies)
+          if (a.hp > 0 && on(a)) {
+            ship(c, 1, a.x, a.y, a.dir, 103, t, 32);
+            label(c, '友 ' + a.hp, a.x, a.y - 65, 11 / unit, cyan);
+          }
+        for (const a of r.fleet.lines)
+          line(
+            c,
+            [
+              [a.x, a.y],
+              [a.b, a.c],
+            ],
+            cyan,
+            4,
+          );
+      }
       for (const [i, o] of r.gates.entries()) if (on(o, 340)) gate(o, i, r, t);
       for (const o of r.rocks)
         if (on(o)) {
@@ -1181,7 +1246,8 @@ const Seascape = (() => {
           glow(c, x, y, s * 1.24, col + '69');
           circle(c, x, y, s * 0.55, col + 'a7', 2);
           box(c, k, x, y, s);
-          if (k === 6 || A.distance(o, r) < 450) {
+          if (o.wreck) label(c, '沉船遗物', x, y - 55, 13 / unit, gold);
+          else if (k === 6 || A.distance(o, r) < 450) {
             label(c, A.goods[k][0] + ' ' + A.goods[k][1], x, y + s * 0.58 + 10 / unit, 12 / unit, col);
           } else diamond(c, x, y - s * 0.78, 6 / unit, col);
         }
@@ -1358,6 +1424,13 @@ const Seascape = (() => {
         }
       if (r.dash) glow(c, r.x, r.y, 155, '#62ffff5f');
       const len = [186, 195, 210][r.ship];
+      c.save();
+      const submerged = r.drift ? 1 - r.drift.film / Tide.cfg.film : 0;
+      c.globalAlpha = 1 - submerged;
+      c.translate(r.x, r.y);
+      c.rotate(submerged * 0.67);
+      c.scale(1 - submerged * 0.58, 1 - submerged * 0.4);
+      c.translate(-r.x, -r.y);
       ship(c, r.ship, r.x, r.y, r.dir, len, t, v, true);
       gunMount(
         c,
@@ -1368,6 +1441,19 @@ const Seascape = (() => {
         len / 244,
         Math.max(0, 1 - (r.seconds - (r.lastShot ?? -10)) * 7),
       );
+      c.restore();
+      if (r.drift) {
+        for (let i = 0; i < 12; i++)
+          circle(
+            c,
+            r.x + Math.cos(i * 2.38) * 60,
+            r.y + Math.sin(i * 2.38) * 56,
+            8 + ((i * 9 + t * 27) % 80),
+            '#d7fcff83',
+            1.6,
+          );
+        if (submerged === 1) circle(c, r.x, r.y, 15, '#ff974f', 8);
+      }
       if (r.cargo.includes(6)) glow(c, r.x, r.y, 32 + 15 * Math.sin(t * 7), '#ff762afe');
       const nose = [r.x + Math.cos(r.dir) * len * 0.65, r.y + Math.sin(r.dir) * len * 0.65];
       arrow(c, ...nose, r.dir, 8 / unit, '#c4fff6');
@@ -1430,5 +1516,5 @@ const Seascape = (() => {
     }
     return { paint, burst, reset, inverse, screen };
   }
-  return { view, splash, chart, ready, reduced, brief, wakeMap };
+  return { view, splash, chart, ready, load, reduced, brief, wakeMap };
 })();

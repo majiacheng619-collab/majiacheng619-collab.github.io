@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#081923">
 <meta name="robots" content="noindex,follow">
-<title>狂疯水世界 · 黑潮封锁</title>
+<title>黑潮行动 · 测试版</title>
 <meta name="description" content="在拆船湾登岸，搜集物资，夺取电台。驾驶武装船只穿过封锁，带着战利品建设自己的港口。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Cpath%20fill='%23ff853e'%20d='M16%200L29%2030L16%2023L3%2030Z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="deep.css">
@@ -14,7 +14,7 @@
 <main id="landing">
  <canvas id="rain" aria-hidden="true"></canvas>
  <header class="mast">
-  <div class="brand"><i data-ico="rose"></i><h1>狂疯水世界</h1><span>黑潮封锁</span></div>
+  <div class="brand"><i data-ico="rose"></i><h1>黑潮行动</h1><span>BLACK TIDE</span></div>
   <div class="tools"><strong id="bank"></strong>
     <button data-a="manual" aria-label="玩法说明" class="help"><i data-ico="book"></i></button>
     <button data-a="sound" class="audio" aria-label="切换声音"></button>
@@ -26,7 +26,7 @@
   <div id="cost"></div>
  </section>
  <section class="front">
-   <button id="chapterLine" data-a="record"><i data-ico="lock"></i><span id="campaign"></span><span id="keys"></span><i data-ico="forward"></i></button>
+   <button id="chapterLine" data-a="dispatch"><i data-ico="lock"></i><span id="campaign"></span><span id="keys"></span><i data-ico="forward"></i></button>
    <button id="zoneChoice" data-a="dock 0"><span id="portName"></span><span id="chartTime"></span><small>更换海域 <i data-ico="forward"></i></small></button>
    <div id="operations" role="group" aria-label="出港计划"></div>
    <p id="teaser"></p>
@@ -43,7 +43,8 @@
 </main>
 <main id="world" hidden>
  <canvas id="waterline" aria-label="拖动海面或按方向键驾驶，按住空格开火。" tabindex="0"></canvas>
- <div id="hud">
+ <div id="drifting" hidden><section><header><strong id="driftTime"></strong><button data-a="pause">暂停</button></header><p id="driftGoods"></p><button id="skipSink" data-a="skipSink">跳过沉船动画</button><div class="body" id="salvage"></div></section></div>
+<div id="hud"><div id="readout"><button data-a="cargo"><b id="draft"></b><small id="seaState"></small></button><button data-a="skill" id="skill"></button></div><output id="probe" hidden></output>
    <div id="toprow">
     <button id="vital" data-a="cargo"><span class="portrait" id="avatar"></span><span id="state"><span id="boat"></span><b id="health"><i></i></b><span id="hp"></span></span></button>
     <button id="load" data-a="cargo"><i data-ico="box"></i><span><b id="worth"></b><small id="space"></small></span></button>
@@ -79,6 +80,7 @@
 <script src="frontier.js"></script>
 <script src="shore.js"></script>
 <script src="ocean.js"></script>
+<script src="tide.js"></script>
 <script src="raid.js"></script>
 <script src="mooring.js"></script>
 <script src="quay.js"></script>
