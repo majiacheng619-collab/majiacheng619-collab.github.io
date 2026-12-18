@@ -14,7 +14,7 @@ OBSOLETE_SOURCE=('visitor-service','portfolio-source/analytics','portfolio-sourc
 OBSOLETE_ARCHIVE=('assets/fonts/OFL.txt', '.gitignore','assets/favicon.99c44e666ff1.svg','assets/apple-touch-icon.e2c55cba898e.png','assets/game-cover.jpg','assets/portrait-white-480.d1f641e10fd2.webp')
 # 我逐次发现全部自撰文档，避免新增说明漏过固定名单。
 DOCS=tuple(sorted(p.relative_to(ROOT).as_posix() for p in ROOT.rglob('*.md')
-                  if '.git' not in p.parts and not any(x in p.parts for x in ('site','_site','node_modules')))) + ('portfolio-source/game-overrides/LICENSE.txt',)
+                  if '.git' not in p.relative_to(ROOT).parts and not any(x in p.relative_to(ROOT).parts for x in ('site','_site','node_modules')))) + ('portfolio-source/game-overrides/LICENSE.txt',)
 
 
 def document_errors(name, text):
