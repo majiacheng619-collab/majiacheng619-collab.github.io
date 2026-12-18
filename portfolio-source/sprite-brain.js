@@ -15,7 +15,7 @@
     {id:'poster-proof', title:'面包挑战现场海报', section:'现场海报', test:/海报|(?:面包挑战|活动).*(?:原件|原图|物料)/, path:/^poster\/view\.html$/, followups:[]},
     {id:'live-proof', title:'直播荣誉凭证', section:'直播荣誉凭证', test:/直播.{0,8}(?:荣誉|获奖|奖项|凭证|证书)|家乡荣耀季|青山湖区.{0,6}(?:百强|100强)/, path:/^honor\/index\.html#livestream-honor$/, followups:[]},
     {id:'contact', title:'联系与个人简历', section:'联系与合作', test:/联系|邮箱|电话|手机|微信|合作|简历|履历|\b(?:contact|email|resume|cv)\b|reach you|get in touch/, path:/^contact\//, followups:['适合什么岗位？','30秒了解嘉程','有哪些项目成果？']},
-    {id:'island', title:'狂疯水世界', section:'狂疯水世界', test:/水世界|搜打撤|黑潮封锁|灰鲭号|拆船湾|截运金条|鱼雷|港钥|船市|撤离|海岛|海上经营|出航|water[ -]?world/, path:/^water-world\/index[.]html$/, followups:[]},
+    {id:'island', title:'黑潮行动', section:'黑潮行动', test:/黑潮行动|浮标会战|水世界|搜打撤|黑潮封锁|灰鲭号|拆船湾|截运金条|鱼雷|港钥|船市|撤离|海岛|海上经营|出航|water[ -]?world/, path:/^water-world\/index[.]html$/, followups:[]},
     {id:'game', title:'萌芽保卫队与数字产品', section:'萌芽保卫队', test:/萌芽|游戏|塔防|codex|\bgame\b/, path:/projects\/sprout-patrol\/|#digital-work$/, followups:['项目是如何交付的？','会用哪些工具？']},
     {id:'livestream', title:'直播运营实践', section:'直播运营', test:/直播|主播|直播间|抖音/, path:/#livestream$/, followups:['有哪些实际成果？','电商教学','适合什么岗位？']},
     {id:'store', title:'门店经营实践', section:'门店经营', test:/门店|餐饮|餐厅|炸鸡|加盟|采购|实体店/, path:/#store$/, followups:['具体做了哪些行动？','活动策划','适合什么岗位？']},

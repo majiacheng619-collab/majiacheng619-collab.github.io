@@ -126,7 +126,7 @@ test('highlighting treats queries and source passages as text, including regex s
   }
 });
 test('featured game and course queries lead to the playable game and the full case',()=>{
-  for(const query of ['狂疯水世界','海上经营','水世界游戏在哪','黑潮封锁','搜打撤','灰鲭号','截运金条','拆船湾']) {
+  for(const query of ['黑潮行动','浮标会战','狂疯水世界','海上经营','水世界游戏在哪','黑潮封锁','搜打撤','灰鲭号','截运金条','拆船湾']) {
     assert.equal(context.search(query)[0].url,'water-world/index.html');
   }
   assert.equal(context.search('知识付费')[0].url,'experience/index.html#ecommerce');

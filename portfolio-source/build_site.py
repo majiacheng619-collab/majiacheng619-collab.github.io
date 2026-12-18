@@ -52,7 +52,7 @@ from work_story import catalogue, detail_guide
 from poster_view import render_poster_view
 render_poster_view(render, poster_preview, dimensions[poster_preview])
 home=build_home(img, cta, poster_preview)
-render('index.html','马嘉程','我是马嘉程，南昌理工学院智能制造工程专业 2027 届本科生。我做过电商知识付费和直播运营，也上线了网页游戏《狂疯水世界》和《萌芽保卫队》。',home)
+render('index.html','马嘉程','我是马嘉程，南昌理工学院智能制造工程专业 2027 届本科生。我做过电商知识付费和直播运营，也上线了网页游戏《黑潮行动》和《萌芽保卫队》。',home)
 
 # A shared, quiet layout for every portfolio destination.
 def detail_open(name): return f'<div class="detail-page detail-{name}">'

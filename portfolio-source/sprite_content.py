@@ -6,7 +6,7 @@ import re
 # Discovery vocabulary is separate from the source copy. It helps visitors ask
 # in their own words without presenting aliases as claims about the candidate.
 SECTIONS = {
-    'water-world': ('狂疯水世界', '水世界 黑潮封锁 海上搜打撤 海陆搜打撤 拆船湾 远海 登陆夺点 据点 物资 背包 海上领地 登岸 灰鲭号 截运金条 鱼雷 港钥 撤离 船市 舰炮 海岛 海上经营 出航 water world'),
+    'water-world': ('黑潮行动', '狂疯水世界 浮标会战 舰队会战 港务电台 水世界 黑潮封锁 海上搜打撤 海陆搜打撤 拆船湾 远海 登陆夺点 据点 物资 背包 海上领地 登岸 灰鲭号 截运金条 鱼雷 港钥 撤离 船市 舰炮 海岛 海上经营 出航 water world'),
     'education': ('教育经历', '学历 学厉 教育背景 学校 院校 毕业院校 毕业学校 大学 本科 专科 专业 毕业时间 什么时候毕业 哪里读书 在哪上学 读什么专业 第几届 应届生 education degree university college'),
     'roles': ('求职方向', '求职 应聘 招聘 职业方向 工作方向 岗位匹配 适合什么工作 能做什么岗位 找工作 招人 候选人 career job hiring'),
     'skills': ('工具与工作方法', '技能 能力 工作方法 擅长什么 会什么软件 办公软件 数据整理 数据透视表 查找匹配 提示词 ai工具 skills tools excel word powerpoint ppt canva'),
