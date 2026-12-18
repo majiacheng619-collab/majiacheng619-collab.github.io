@@ -166,16 +166,16 @@ test('Rocks stop shots. Smoke breaks incoming locks. Repair, armour and speed ha
 test('Replacing cheap cargo, collecting a key, alerting pursuers and discarding the key', () => {
   const p = profile(),
     r = p.run;
-  r.cargo = [1, 0, 4, 3];
+  r.cargo = [1, 0, 4, 3, ...Array(A.bays(r) - 4).fill(1)];
   r.enemies = [];
   const o = { k: 6, x: r.x, y: r.y, id: 91 };
   r.loot.push(o);
   step(p, 0.05);
-  assert.deepEqual(r.cargo, [1, 4, 3, 6]);
+  assert.deepEqual(r.cargo, [1, 4, 3, ...Array(A.bays(r) - 4).fill(1), 6]);
   assert.ok(r.mark.startsWith('exit'));
   step(p, 4.1);
   assert.ok(r.arrivals === 1 && r.enemies.length);
-  assert.ok(A.toss(r, 3));
+  assert.ok(A.toss(r, r.cargo.length - 1));
   assert.ok(!r.cargo.includes(6));
   step(p, 1);
   assert.equal(r.alarm, 0);
@@ -313,48 +313,47 @@ test('Loot is seeded, every item has a source in the bay, and geometry stays con
     assert.equal(p.run.holds.length, C.sites.length);
     for (const e of p.run.enemies) assert.equal(C.outside(e), false);
   }
-  assert.equal(seen.size, A.goods.length);
+  assert.equal(seen.size, require('./frontier.js').core);
   assert.equal(seen.size, 23);
 });
-test('A damaged search is interrupted. The ferry card opens the bonded warehouse exactly once', () => {
+test('Boarding requires proximity, customs consumes one pass, and a cleared locker stays empty', () => {
   const p = profile(),
-    r = p.run;
-  r.enemies = [];
-  r.loot = [];
+    r = p.run,
+    S = require('./shore.js');
   const visit = (i) => {
-    r.x = C.sites[i].x;
-    r.y = C.sites[i].y;
+    Object.assign(r, { x: C.sites[i].x, y: C.sites[i].y });
     assert.equal(A.localSite(r).id, i);
   };
+  const nearLocker = () => Object.assign(r.marine, { x: 720, y: 1055 });
+  const leave = () => {
+    Object.assign(r.marine, { x: 720, y: 1190 });
+    assert.equal(S.interact(r), 'board');
+  };
+  assert.ok(A.search(r));
   visit(12);
   assert.match(A.search(r), /门卡/);
-  assert.ok(!A.collect(r, 12, 0));
   visit(6);
-  assert.equal(A.search(r), 'searching');
-  r.hit = 0.4;
-  step(p, 0.2);
-  assert.equal(r.search, null);
-  assert.equal(r.holds[6].opened, false);
-  A.search(r);
-  step(p, 0.4, { fire: true });
-  assert.equal(r.search, null);
-  A.search(r);
-  step(p, 3);
-  assert.ok(A.collect(r, 6, 0));
-  assert.deepEqual(r.cargo, [16]);
+  assert.equal(A.search(r), '');
+  assert.equal(A.collect(r, 0), false);
+  nearLocker();
+  assert.ok(A.collect(r, 0));
+  assert.equal(r.cargo[0], 16);
+  leave();
   visit(12);
-  assert.equal(A.search(r), 'searching');
-  step(p, 2);
-  assert.ok(A.valid(JSON.parse(JSON.stringify(p))));
-  step(p, 3);
-  assert.equal(A.search(r), 'open');
+  assert.equal(A.search(r), '');
   assert.equal(r.cargo.length, 0);
-  assert.ok(A.collect(r, 12, 0));
+  assert.ok(A.valid(JSON.parse(JSON.stringify(p))));
+  nearLocker();
+  assert.ok(A.collect(r, 0));
   assert.equal(r.cargo[0], 18);
-  visit(6);
-  assert.ok(!A.collect(r, 12, 0));
+  while (A.collect(r, 0)) {}
+  leave();
+  assert.equal(A.search(r), '');
+  nearLocker();
+  assert.equal(A.collect(r, 0), false);
+  leave();
+  assert.equal(A.collect(r, 0), false);
   dock(p);
-  assert.ok(p.found.includes(18));
   assert.ok(p.stash.includes(18));
   assert.ok(A.valid(p));
 });
@@ -363,7 +362,8 @@ test('Deploy two supplies from storage. Field repairs, signals, plate, gun swap 
   p.stash = [21, 20, 2];
   assert.ok(A.stow(p, 0));
   assert.ok(A.stow(p, 0));
-  assert.ok(!A.stow(p, 0));
+  assert.ok(A.stow(p, 0));
+  assert.ok(A.stow(p, 2, true));
   const r = A.launch(p, 42);
   assert.deepEqual(r.cargo, [21, 20]);
   assert.deepEqual(p.stash, [2]);
@@ -408,11 +408,11 @@ test('Deploy two supplies from storage. Field repairs, signals, plate, gun swap 
 });
 test('Full cargo may exchange cheap driftwood but cannot silently replace a customs pass or a port key', () => {
   const r = profile().run;
-  r.cargo = [6, 16, 3, 3];
+  r.cargo = [6, 16, 3, 3, ...Array(A.bays(r) - 4).fill(3)];
   const o = r.loot[0];
   o.k = 18;
   assert.ok(A.take(r, o));
-  assert.deepEqual(r.cargo, [6, 16, 3, 18]);
+  assert.deepEqual(r.cargo, [6, 16, ...Array(A.bays(r) - 3).fill(3), 18]);
 });
 
 test('Old guest saves can resume at sea with ammunition, path and yard defaults', () => {
@@ -507,11 +507,11 @@ test('Shipyard components are consumed once and a single chosen design survives 
   assert.ok(A.install(p, 0));
   assert.ok(A.delay(p) < A.guns[0].reload);
   assert.ok(A.install(p, 1));
-  assert.equal(A.bays(p), 6);
+  assert.equal(A.bays(p), 22);
   const cost = p.cash;
   assert.ok(A.install(p, 0));
   assert.equal(p.cash, cost);
-  assert.equal(A.bays(p), 4);
+  assert.equal(A.bays(p), 20);
   assert.ok(A.install(p, 2));
   assert.deepEqual(p.stash, []);
   const r = A.launch(p, 8);
@@ -519,7 +519,7 @@ test('Shipyard components are consumed once and a single chosen design survives 
   assert.ok(!A.install(p, 1));
   A.settle(p, false, '弃船');
   assert.ok(A.install(p, 1));
-  assert.equal(A.bays(p), 6);
+  assert.equal(A.bays(p), 22);
   assert.equal(p.mod, 1);
   assert.ok(A.valid(p));
 });

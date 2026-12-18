@@ -2449,3 +2449,140 @@ h1 {
   color: #ffca7a;
   margin-top: 3px;
 }
+
+/* Shore leave */
+.fieldIcon svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(1px 3px 3px #0008);
+}
+@media (min-width: 1186px) and (min-height: 611px) {
+  #prompt {
+    bottom: calc(221px + env(safe-area-inset-bottom));
+  }
+}
+
+#operations button {
+  padding-inline: 2px;
+  font-size: clamp(12px, 3.3vw, 15px);
+  white-space: nowrap;
+}
+@media (max-width: 386px), (max-height: 500px) {
+  #operations {
+    gap: 3px;
+  }
+  #operations button {
+    font-size: 12px;
+  }
+}
+#harborPlan,
+#globe {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+}
+#globe {
+  touch-action: none;
+  cursor: crosshair;
+}
+.atlasBox {
+  position: relative;
+}
+.atlasBox > div {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  display: grid;
+  gap: 4px;
+}
+.body .atlasBox button {
+  background: #061a24de;
+  color: var(--pale);
+  padding: 0;
+  width: 44px;
+  font-size: 21px;
+  min-height: 44px;
+}
+.supplies,
+.families {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.supplies span {
+  padding: 6px;
+  background: #09212a;
+  font-size: 14px;
+  color: var(--muted);
+}
+.supplies b {
+  color: #c5e8de;
+  font: 700 15px var(--mono);
+}
+.supplies em {
+  font: 700 13px var(--mono);
+  color: var(--glow);
+}
+.owned span {
+  display: inline-block;
+  margin: 6px;
+  padding: 5px 9px;
+  color: var(--aqua);
+  background: #0e3842;
+}
+.owned summary,
+.footGear summary {
+  line-height: 44px;
+  cursor: pointer;
+  color: var(--aqua);
+}
+.families.list {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.body .families button {
+  padding: 4px;
+}
+#world.ashore #telegraph small {
+  display: none;
+}
+#world.ashore #helm svg {
+  opacity: 0.6;
+}
+#world.ashore #radar {
+  border-radius: 4px;
+}
+#world.ashore #scope {
+  border-radius: 2px;
+}
+#world.ashore #search {
+  max-width: 60vw;
+  font-size: 14px;
+  white-space: nowrap;
+  padding: 0 10px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .landingFx.ashore #waterline {
+    animation: approach 0.37s ease-out;
+  }
+  @keyframes approach {
+    from {
+      opacity: 0.25;
+      transform: scale(0.84);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+@media (max-width: 395px) {
+  .body .families button,
+  .supplies span {
+    font-size: 13px;
+  }
+  .supplies {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

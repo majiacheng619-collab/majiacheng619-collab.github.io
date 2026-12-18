@@ -265,7 +265,7 @@
     shot = -1;
     $('film').hidden = false;
     $('world').hidden = $('landing').hidden = true;
-    text('sortie', A.maps[r.zone][0] + '　/　' + A.operations[r.operation][0]);
+    text('sortie', port(r) + '　/　' + A.operations[r.operation][0]);
     frameFilm(0);
     sync();
   }
@@ -281,7 +281,7 @@
       const target = A.aimPoint(r);
       const plan =
         typeof r.mark === 'number'
-          ? '已标记' + target.name + '。靠近后停船搜查。'
+          ? target.name + '可以靠船。搜完前厅，向北端电台推进。'
           : [
               '快艇后面有块潜水表。捞上来，去西堤换钱。',
               '灰鲭号从旧渡口运金条。西堤外海有接应，别让它跑了。',
@@ -325,7 +325,7 @@
   const manifest = (arr) =>
     arr.length
       ? '<div class="rowlist">' +
-        arr.map((i) => '<span>' + icon(A.goods[i][2]) + A.goods[i][0] + '</span>').join('') +
+        arr.map((i) => '<span>' + itemArt(i) + A.goods[i][0] + '</span>').join('') +
         '</div>'
       : '';
   const ledger = (...items) =>
@@ -342,10 +342,10 @@
     text('campaign', data.keys.length === 3 ? '零号港已解封' : '零号港');
     text('keys', '港钥 ' + data.keys.length + '/3');
     const s = data.run || data;
-    const op = s.zone ? 2 : ((data.run ? s.operation : data.task) ?? 2),
+    const op = (data.run ? s.operation : data.task) ?? 3,
       active = !!data.run;
     text('bank', cash(data.cash));
-    text('portName', A.maps[s.zone][0]);
+    text('portName', port(s));
     text('chartTime', duration(A.maps[s.zone][3] - (s.seconds || 0)));
     text('hull', A.ships[s.ship].name + '号');
     text('rig', A.guns[s.gun].name + '  /  ' + (s.mod >= 0 ? A.designs[s.mod].name : A.ships[s.ship].kind));
@@ -353,23 +353,27 @@
     for (const btn of document.querySelectorAll('.secondary button,#zoneChoice,#roster'))
       btn.disabled = active;
     $('operations').innerHTML =
-      !active && !s.zone
-        ? A.operations
-            .map(([name], i) => button('task ' + i, name, op === i && data.plan == null ? 'chosen' : ''))
+      !active && s.sector == null
+        ? (s.zone ? [3, 2] : [3, 0, 1, 2])
+            .map((i) =>
+              button('task ' + i, A.operations[i][0], op === i && data.plan == null ? 'chosen' : ''),
+            )
             .join('')
         : '';
-    $('operations').hidden = active || !!s.zone;
+    $('operations').hidden = active || s.sector != null;
     for (const b of $('operations').children)
       b.setAttribute('aria-pressed', String(b.classList.contains('chosen')));
-    textOf('enter', active ? '继续突围' : '出港 · ' + A.maps[s.zone][0]);
+    textOf('enter', active ? (s.foot != null ? '继续岸上行动' : '继续突围') : '出港 · ' + port(s));
     text(
       'teaser',
       active
-        ? '战局已暂停。' + fleetName(s) + '，船体 ' + s.hp + ' / ' + s.max + '。'
-        : s.zone
-          ? A.maps[s.zone][2] + '  夺回港钥。'
+        ? s.foot != null
+          ? '战局暂停 · ' + esc(O.sitesFor(s)[s.foot].name) + '　生命 ' + s.marine.hp + ' / ' + s.marine.max
+          : '战局已暂停。' + fleetName(s) + '，船体 ' + s.hp + ' / ' + s.max + '。'
+        : s.sector != null
+          ? '远海 · 登岸夺下电台，或沿边界驶入相邻航区。'
           : data.plan != null
-            ? '航标已设在' + C.sites[data.plan].name + '，靠近后停船搜查。'
+            ? '航标已设在' + C.sites[data.plan].name + '，靠近后登岸，搜查前厅。'
             : A.operations[op][1],
     );
     V.splash($('rain'), 0, s);
@@ -402,8 +406,24 @@
           '先打掉快艇，贴近货箱自动打捞。随时进绿圈，停留到接应完成。返港卖货，换更快的船和更好的枪。',
         ],
         [
-          '物资点',
-          '拆船湾海图上的小方块是物资点。靠近后按搜查或 F，开火、移动、挨炮都会中断。旧渡口有海关门卡。B 打开货舱，可换炮、用补给或抛货减重。',
+          '登岸',
+          '靠近码头按 F 或点登岸。向北走到箱子旁按 F。移动躲开红线，按住开火击倒守卫。靠近背囊搜枪，点背包换装。',
+        ],
+        [
+          '占领',
+          '清除守卫，在北端接管电台。侧室配电箱开启对面的保险库和货梯。下层关闭危险源，可以拿到金砖。回到南侧码头按 F 登船，沿箭头撤离。死亡会丢失本次收获和未登记的领地。',
+        ],
+        [
+          '建造',
+          '回港后进领地，拆解建材。首次登陆前厅的两批建材可建浮桥工场。每次成功撤离，驻军会交付物资。',
+        ],
+        [
+          '远海',
+          '远海图可点选航区，海上到边界按 F 换区。时间、伤势和战利品跟着你。相同航区一趟只能进入一次。',
+        ],
+        [
+          '陆战操作',
+          'E 包扎、Q 震撼、Shift 冲刺、R 换弹、M 平面图、B 背包。撤离前回到码头登船。上岸时船只避战，封锁和运金船时间照常流逝。',
         ],
         [
           '转运赚双倍',
@@ -438,7 +458,7 @@
         (online
           ? '<div class="web"><a href="WaterWorld.zip" download>下载离线版</a><a href="brief.html">玩法介绍</a></div>'
           : ''),
-      '海上搜打撤　/　单人',
+      '海陆搜打撤　/　单人',
     );
   }
   function pause() {
@@ -462,6 +482,66 @@
     '">' +
     C.grades[A.goods[k][3]] +
     '</span>';
+  function itemArt(k) {
+    if (k < F.core) return icon(A.goods[k][2]);
+    const s = F.spec(k);
+    let body = '';
+    if (s) {
+      const col = ['#9a704c', '#967944', '#576e6f', '#416779', '#675756', '#506549', '#8d5232', '#555673'][
+        s.t.f
+      ];
+      body =
+        '<g transform="translate(11,11)"><path fill="#121e22" d="M1 9L16 1H63V44L47 54H1Z"/>' +
+        '<path fill="' +
+        col +
+        '" d="M2 10L15 2H61V44L48 52H2Z"/>' +
+        '<path fill="#04111e80" d="M48 10L62 2V44L48 53Z"/><path fill="#ffffff35" d="M2 10L15 2H61L48 10Z"/>' +
+        '<path stroke="#191f1d" stroke-width="4" d="M12 52V10L24 2M39 52V10L52 2"/>' +
+        '<path fill="#dadbc6" d="M17 18H34V39H17Z"/><path stroke="#362e29" stroke-width="2" d="M20 22H30M20 32H30M20 35H29"/>' +
+        '<path stroke="#e8b75a" stroke-width="3" d="M53 19L58 16M53 25L58 22"/></g>';
+    } else if (k <= 26) {
+      const len = [15, 25, 22, 30][k - 23],
+        stock = ['#536463', '#735d41', '#955431', '#62634c'][k - 23];
+      body =
+        '<g transform="rotate(-32 43 40)"><path fill="' +
+        stock +
+        '" stroke="#161f25" d="M3 38L29 34L29 40L16 42L5 51L2 50Z"/>' +
+        '<path stroke="#acbabb" stroke-width="3" d="M47 34H' +
+        (54 + len) +
+        '"/>' +
+        '<path stroke="#11181c" stroke-width="3" d="M47 36H' +
+        (54 + len) +
+        '"/>' +
+        '<path fill="#384444" stroke="#101d22" d="M23 31H' +
+        (k === 23 ? 54 : 68) +
+        'V39H50L51 55L42 56L41 40H36L31 51L26 50L29 40H23Z"/>' +
+        '<path stroke="#8c9994" stroke-width="2" d="M26 33H51M44 46L45 53"/>' +
+        '<rect x="50" y="37" width="' +
+        (k === 23 ? 5 : 16) +
+        '" height="6" fill="' +
+        stock +
+        '"/>' +
+        (k === 26
+          ? '<path stroke="#111" stroke-width="8" d="M26 26H49"/><path stroke="#abbcb3" stroke-width="3" d="M28 24H49"/>'
+          : '') +
+        '</g>';
+    } else if (k === 27) {
+      body =
+        '<path fill="#55604c" stroke="#111d23" stroke-width="3" d="M23 13H33L38 23H48L54 13H63V29L69 36V64H17V36L23 29Z"/><path stroke="#292f2a" stroke-width="5" d="M23 41H63M23 49H63M23 57H63"/><path stroke="#a5b294" stroke-width="4" d="M33 31H53"/>';
+    } else if (k === 29) {
+      body =
+        '<g transform="rotate(28 44 40)"><rect x="31" y="18" width="24" height="50" rx="6" fill="#445550" stroke="#9bafa4"/><path stroke="#c5a865" stroke-width="5" d="M32 29H54M32 57H54"/><path stroke="#141e23" stroke-width="9" d="M37 42H50"/><circle cx="52" cy="15" r="7" fill="none" stroke="#a1aea7" stroke-width="2"/></g>';
+    } else {
+      body =
+        '<path fill="#a3aa94" stroke="#384742" stroke-width="3" d="M14 26H72V61H14Z"/><path stroke="#872e29" stroke-width="7" d="M42 31V55M30 43H54"/><path stroke="#788981" fill="none" stroke-width="5" d="M29 26V17H54V26"/>';
+    }
+    return (
+      '<i class="thumb fieldIcon"><svg width="86" height="76" viewBox="0 0 86 76" aria-hidden="true">' +
+      body +
+      '</svg></i>'
+    );
+  }
+
   function itemLine(k, buttons = '', more = '', qty = 1) {
     const [name, price, cell, grade, kg, kind, info] = A.goods[k];
     const part = A.designs.find((spec, i) => spec.parts.includes(k) && !data.built.includes(i));
@@ -470,7 +550,7 @@
       '<div class="lootLine" style="--grade:' +
       C.colors[grade] +
       '">' +
-      icon(cell) +
+      itemArt(k) +
       '<div class="lootDesc"><strong>' +
       name +
       (qty > 1 ? ' × ' + qty : '') +
@@ -500,7 +580,7 @@
       button('book', '物资图鉴') +
       '</div>';
     const held = data.pack.map((k, i) => itemLine(k, button('unpack ' + i, '放回'))).join('');
-    const plan = held ? heading('下趟随船　' + data.pack.length + ' / 2') + held : '';
+    const plan = held ? heading('下趟随船　' + data.pack.length + ' / ' + stashCap) + held : '';
     if (!data.stash.length) return safe + plan + desc('仓库里没有散货。拖船上的货得撤出来才算你的。');
     const counts = new Map();
     for (const k of data.stash) counts.set(k, (counts.get(k) || 0) + 1);
@@ -511,20 +591,21 @@
         const use =
           k === 4 || k === 5
             ? button('keep ' + i, '装船', 'buy')
-            : C.usable.includes(k) || k === 16
-              ? button('pack ' + i, '随船', 'buy', data.pack.length >= 2)
+            : F.packable(k)
+              ? button('pack ' + i, '随船', 'buy', data.pack.length >= stashCap)
               : '';
         return itemLine(k, use + button('sell ' + i, '卖一件'), '', q);
       });
     return (
       safe +
+      pair(button('base', '领地 · 拆解建材'), button('packers', '更换背包')) +
       plan +
       '<div class="price-row"><span>仓库总值　<span class="brass">' +
       cash(A.value(data.stash)) +
       '</span></span>' +
       button('sellall', '全部出售', 'hot') +
       '</div>' +
-      desc('可以选两件带出港，占用货舱。留下的物资不会因沉船丢失。') +
+      desc('可选 12 件随船。枪械可带去登岸，原料可以在领地拆解。') +
       rows.join('')
     );
   }
@@ -532,6 +613,7 @@
   function book() {
     const categories = ['全部', '补给', '武器', '贵重', '其他'];
     const list = A.goods
+      .slice(0, F.core)
       .map((v, i) => i)
       .filter(
         (i) =>
@@ -541,7 +623,11 @@
     modal(
       'fleet',
       '物资图鉴',
-      desc('按单件列出收购价与装箱重量。物资只有成功撤出才会盖章。') +
+      desc('船用与交易品 23 件，登岸装备 8 件。另有 240 种原料，分 24,000 种包装规格。') +
+        button('library 0', '原料与回收价格', 'wide buy') +
+        '<details class="footGear"><summary>登岸装备 · 8 件</summary>' +
+        F.field.map((_, j) => itemLine(F.core + j)).join('') +
+        '</details>' +
         '<div class="tabs">' +
         categories.map((v, i) => button('filter ' + i, v, v === filter ? 'chosen' : '')).join('') +
         '</div>' +
@@ -561,30 +647,17 @@
       'dock 3',
     );
   }
-  function holdList(site) {
+  function holdList() {
     const stats = A.ships[r.ship],
       mass = C.mass(r.cargo),
       drop = (i) => button('drop ' + i, '抛弃');
-    const show = site && r.holds[site.id].opened;
-    let field = '';
-    if (show) {
-      const items = r.holds[site.id].items;
-      field =
-        heading(site.name + '　/　剩 ' + items.length + ' 件') +
-        items
-          .map((k, i) => itemLine(k, button('grab ' + i, '装货', 'buy', r.cargo.length >= A.bays(r))))
-          .join('') +
-        (items.length
-          ? button('graball', '按单价装到满舱', 'wide', r.cargo.length >= A.bays(r))
-          : desc('已经搜空。')) +
-        (items.length && r.cargo.length >= A.bays(r) ? desc('满舱了。可以在下方用掉或抛弃一件货。') : '');
-    }
     const contents = r.cargo
       .map((k, i) =>
         itemLine(
           k,
-          (C.usable.includes(k) ? button('use ' + i, k === 4 || k === 5 ? '换装' : '使用', 'buy') : '') +
-            drop(i),
+          (C.usable.includes(k) || (k >= F.core && k < F.offset)
+            ? button('use ' + i, k === 4 || k === 5 ? '换装' : '使用', 'buy')
+            : '') + drop(i),
         ),
       )
       .join('');
@@ -604,7 +677,6 @@
       cash(A.value(r.cargo)) +
       '</b></div>' +
       (buffs.length ? desc(buffs.join('　/　')) : '') +
-      field +
       (r.contract
         ? '<div class="notice">转运箱封存中。撤离可收 ' +
           cash(2 * r.contract) +
@@ -613,24 +685,27 @@
           '。</div>'
         : '') +
       heading('我的货舱　' + r.cargo.length + ' / ' + A.bays(r)) +
-      (contents || desc('靠近漂浮物自动捞取。驶到蓝色码头旁，按「搜查」翻找物资。')) +
+      (contents || desc('靠近漂浮物自动捞取。蓝色码头可登岸，步行后靠近箱子搜查。')) +
       desc('满舱时漂浮物会替换便宜货，门卡、港钥和截获的金条会保留。箱子里的货可以自己挑。') +
       pair(button('map', '战术海图'), button('pin near', '标记最近撤离点', 'hot')) +
       button('close', '继续航行', 'wide')
     );
   }
   function cargo() {
-    const site = A.localSite(r);
-    const panel = site && r.holds[site.id].opened;
-    modal(
-      'hold',
-      panel ? site.name : '船上物资',
-      holdList(site),
-      fleetName(r) + '　/　' + A.crew[r.officer][0],
-    );
+    if (walking()) return personCargo();
+    modal('hold', '船上物资', holdList(), fleetName(r) + '　/　' + A.crew[r.officer][0]);
   }
   function chartOptions(world) {
-    if (world.zone) return '';
+    if (!O.bay(world))
+      return (
+        heading('可登陆地点') +
+        '<div class="landing-list">' +
+        O.sitesFor(world)
+          .map((s) => button('site ' + s.id, esc(s.name), s.id === world.mark ? 'marked' : ''))
+          .join('') +
+        '</div>' +
+        (world.sector != null ? desc('驶到边缘换区。已经过 ' + world.visited.length + ' 个航区。') : '')
+      );
     return (
       '<div class="districts">' +
       C.areas
@@ -652,7 +727,7 @@
               .map((s) =>
                 button(
                   'site ' + s.id,
-                  s.name + (world.holds[s.id].items.length ? '' : ' · 空'),
+                  s.name + (world.rooms?.[s.id]?.secured ? ' · 已接管' : ''),
                   world.mark === s.id ? 'marked' : '',
                 ),
               )
@@ -664,6 +739,7 @@
     );
   }
   function map(preview = false) {
+    if (!preview && walking()) return floorPlan();
     const world = preview ? A.launch(A.profile(), 390) : r;
     if (preview) A.order(world, data.task);
     const boss = world.enemies.some((e) => e.kind === 3);
@@ -692,12 +768,12 @@
       );
     modal(
       'chart',
-      A.maps[world.zone][0],
+      port(world),
       '<canvas width="760" height="760" id="big" aria-label="战术海图"></canvas><div class="legend"><span class="win">绿圈 撤离</span><span class="loss">红色 敌船</span><span style="color:var(--glow)">橙色 港钥</span><span>白色 我</span></div>' +
         desc(
           preview
             ? '点蓝色方块或展开下方港区，选一处作为出发航标。敌船位置每局会变。'
-            : '点海图设置航标。蓝方块可搜查，黄方块要门卡，绿圈可撤离。',
+            : '点海图设置航标。蓝方块可登岸，黄方块要门卡，绿圈可撤离。',
         ) +
         (preview ? '' : '<div class="routes">' + options.join('') + '</div>') +
         chartOptions(world),
@@ -719,7 +795,7 @@
             A.runner(world) || world.loot.find((o) => o.prize),
             world.enemies.find((o) => o.kind === 3) || world.loot.find((o) => o.k === 6),
           ].filter(Boolean);
-      const nearest = A.nearest(p, world.zone ? goals : goals.concat(C.sites));
+      const nearest = A.nearest(p, goals.concat(O.sitesFor(world)));
       if (A.distance(p, nearest) < 285) {
         if (nearest.area !== undefined) action('site ' + nearest.id);
         else if (nearest.kind === 4 || nearest.prize) pin('runner');
@@ -740,7 +816,14 @@
     const summary = equipment
       ? item[2]
       : vessel
-        ? item.kind + ' · ' + knots(item.speed) + ' 节 · 船体 ' + item.hp + ' · ' + item.bays + ' 格'
+        ? item.kind +
+          ' · ' +
+          knots(item.speed) +
+          ' 节 · 船体 ' +
+          (item.hp + 10 * data.base[0]) +
+          ' · ' +
+          A.bays({ ...data, ship: i }) +
+          ' 格'
         : '单发 ' + item.power + ' · 射程 ' + Math.round(item.range * 0.14) + ' 米';
     const control = fitted
       ? equipment
@@ -786,7 +869,8 @@
     let page = '';
     if (!tab) {
       page =
-        desc('夺回三把港钥，重开零号港船闸。也可以先带一船货回来，攒钱换炮。') +
+        pair(button('atlas', '远海航区', 'buy'), button('base', '我的领地')) +
+        desc('选择近海登陆，或打开远海图，选择新的驻地。') +
         '<div class="stores">' +
         A.maps
           .map(([name, flag, hint, time], i) =>
@@ -806,7 +890,7 @@
                 '</small></span><em>' +
                 (data.keys.includes(i) ? '已取回' : ['近海', '危险', '重兵'][i]) +
                 '</em>',
-              'stockline ' + (i === data.zone ? 'chosen' : ''),
+              'stockline ' + (i === data.zone && data.sector == null ? 'chosen' : ''),
             ),
           )
           .join('') +
@@ -821,7 +905,7 @@
         '　/　' +
         A.bays(data) +
         ' 格货舱</p></div></div>' +
-        (data.zone === 0
+        (data.zone === 0 && data.sector == null
           ? button(
               'preview',
               data.plan == null ? '拆船湾海图 · 选择物资点' : '航标 · ' + C.sites[data.plan].name,
@@ -941,9 +1025,9 @@
         '<span>沉船损失 ' +
         cash(A.price(data)) +
         '</span></div>' +
-        button('start', '出港 · ' + A.maps[data.zone][0], 'hot') +
+        button('start', '出港 · ' + port(data), 'hot') +
         '</div>',
-      '港钥 ' + data.keys.length + ' / 3　　' + A.maps[data.zone][0],
+      '港钥 ' + data.keys.length + ' / 3　　' + port(data),
     );
   }
   function refreshStore(msg) {
@@ -1022,12 +1106,31 @@
       .join('、');
     modal(
       'result',
-      o.won ? (o.fresh ? '港钥已送达' : '成功撤离') : o.reason === '封锁合拢' ? '错过撤离' : '船只损失',
+      o.won
+        ? o.fresh
+          ? '港钥已送达'
+          : '成功撤离'
+        : o.reason === '封锁合拢'
+          ? '错过撤离'
+          : o.reason === '岸上阵亡'
+            ? '岸上阵亡'
+            : '船只损失',
       '<canvas id="track" width="890" height="331" aria-label="本局航迹"></canvas><div class="keyline"><span>白点 起航　 <b>×</b> 击沉　 ◎ 终点</span><span>造成伤害 ' +
         o.gunnery.damage +
         '</span></div>' +
         (o.delivery === 'taken' && o.won ? '<div class="banner">截运成功　·　金条已入库</div>' : '') +
         message +
+        (o.domain?.fresh.length
+          ? '<div class="banner">新驻地 · ' + o.domain.fresh.map(F.flagName).join('、') + '</div>'
+          : '') +
+        (o.boardKills || o.domain?.income
+          ? desc(
+              '击倒 ' +
+                (o.boardKills || 0) +
+                ' 名守卫' +
+                (o.domain?.income ? '　·　驻军送来 ' + o.domain.income + ' 份材料' : ''),
+            )
+          : '') +
         ledger(
           [o.won ? '带出货值' : '丢失货值', cash(worth)],
           ['击沉', o.kills + ' 艘'],
@@ -1040,10 +1143,15 @@
                 ? '已弃船。'
                 : o.reason === '封锁合拢'
                   ? '外海已封锁。'
-                  : '被' + esc(o.reason) + '击沉。') +
+                  : o.reason === '岸上阵亡'
+                    ? '未能返回码头。'
+                    : '被' + esc(o.reason) + '击沉。') +
                 (lost ? '损失 ' + lost + '（' + cash(o.stake) + '）。' : '') +
                 '钱包和仓库里的货还在。港务处已备好免费船和机枪。',
             )) +
+        (o.won && (o.domain?.fresh.length || o.cargo.some((k) => k >= F.offset))
+          ? button('base', '领地 · 拆解和建造', 'wide hot')
+          : '') +
         manifest(o.cargo) +
         (o.contract
           ? '<div class="notice">' +
@@ -1128,11 +1236,536 @@
     view.reset();
     view.paint(r, 0, null);
     sync();
-    if (r.contract) tell('转运中，撤离可收 ' + cash(2 * r.contract), 4);
+    if (walking()) tell('已返回' + here().name);
+    else if (r.contract) tell('转运中，撤离可收 ' + cash(2 * r.contract), 4);
     else if (r.operation === 1) tell('拦截灰鲭号 · 金条在它的货舱里', 3);
     else if (r.zone === 1) tell('雾里有水雷，别靠近红灯', 3);
   }
+  const F = Frontier,
+    S = Shore,
+    O = Ocean;
+  const port = (s) => F.areaName(s.zone, s.sector);
+  const here = () => O.sitesFor(r)[r.foot];
+  const walking = () => r?.foot != null;
+  const stashCap = 12;
+  function packers() {
+    modal(
+      'fleet',
+      '行装与背包',
+      desc('背包决定步行速度和陆海共用的载量。带上船的战利品撤离后入库。背包只需购置一次。') +
+        F.packs
+          .map(([name, slots, price, speed], i) =>
+            entry(
+              name + '　' + slots + ' 格',
+              '步行速度 ' +
+                Math.round(speed * 100) +
+                '%　·　含货架等共 ' +
+                A.bays({ ...data, bag: i }) +
+                ' 格',
+              button(
+                'bag ' + i,
+                i === data.bag ? '使用中' : data.bags.includes(i) ? '换上' : cash(price),
+                i === data.bag ? 'chosen' : 'buy',
+                i === data.bag || (!data.bags.includes(i) && data.cash < price),
+              ),
+            ),
+          )
+          .join('') +
+        heading('下趟随船　' + data.pack.length + ' / ' + stashCap) +
+        desc('可带枪械、护甲、药品和门卡。出港自动装备第一把步枪或短枪，其他装备在背包里使用。') +
+        pair(button('dock 3', '挑选物资', 'hot'), button('dock 2', '更换船员')),
+      '零号港　/　' + cash(data.cash),
+    );
+  }
+  function camp() {
+    if (data.run) return;
+    const available = Array(8).fill(0);
+    let money = 0;
+    for (const k of data.stash) {
+      const a = F.spec(k);
+      if (a) {
+        available[a.t.f] += a.count;
+        money += A.goods[k][1];
+      }
+    }
+    const n = data.flags.length;
+    modal(
+      'fleet',
+      '我的领地',
+      '<canvas id="harborPlan" width="960" height="300"></canvas>' +
+        '<div class="price-row"><strong>驻守 ' +
+        n +
+        ' 处</strong>' +
+        button('atlas', '远海图') +
+        '</div>' +
+        desc(
+          n
+            ? '每次成功返港，驻军提供 ' + Math.min(12, n) + ' 份轮换材料。'
+            : '在码头尽头的电台清掉守卫、接通信号，再驾船撤离。前厅的工具箱里有工场需要的材料。',
+        ) +
+        (n
+          ? '<details class="owned"><summary>查看驻地</summary>' +
+            data.flags
+              .slice(-40)
+              .reverse()
+              .map((k) => '<span>' + F.flagName(k) + '</span>')
+              .join('') +
+            '</details>'
+          : '') +
+        heading('材料库') +
+        '<div class="supplies">' +
+        F.lines
+          .map(
+            ([a, b], i) =>
+              '<span>' +
+              b +
+              ' <b>' +
+              data.stock[i] +
+              '</b>' +
+              (available[i] ? ' <em>+' + available[i] + '</em>' : '') +
+              '</span>',
+          )
+          .join('') +
+        '</div>' +
+        (money
+          ? button(
+              'salvage -1',
+              '拆解全部建材 · ' + available.reduce((a, b) => a + b, 0) + ' 份',
+              'wide hot',
+            ) +
+            desc('橙色数字为待拆数量。拆解会消耗可卖 ' + cash(money) + ' 的整批原料。枪械和船用物资保留。')
+          : '') +
+        F.projects
+          .map(([name, effect], i) => {
+            const { level, materials, price, flags } = F.cost(data, i);
+            const need = materials.map(
+              ([k, v]) =>
+                '<span class="' +
+                (data.stock[k] >= v ? 'win' : '') +
+                '">' +
+                F.lines[k][1] +
+                ' ' +
+                data.stock[k] +
+                '/' +
+                v +
+                '</span>',
+            );
+            if (flags) need.push('驻守 ' + n + '/' + flags);
+            const ready = materials.every(([k, v]) => data.stock[k] >= v) && data.cash >= price && n >= flags;
+            return entry(
+              name + '　' + (level ? level + ' 级' : '待建'),
+              effect + (level === 3 ? '' : '<br>' + need.join('　')),
+              button(
+                'build ' + i,
+                level === 3 ? '已建成' : level ? '升级 ' + cash(price) : '建造',
+                ready ? 'buy' : '',
+                level === 3 || !ready,
+              ),
+            );
+          })
+          .join('') +
+        (money
+          ? heading('按材料拆解') +
+            available
+              .map((n, i) =>
+                n ? entry(F.lines[i][0], F.lines[i][1] + ' × ' + n, button('salvage ' + i, '拆解')) : '',
+              )
+              .join('')
+          : '') +
+        pair(button('dock 4', '船厂改装'), button('dock 3', '查看仓库')),
+      '零号港　/　' + cash(data.cash),
+    );
+    // Render the four actual berths and the construction state of each facility.
+    const c = $('harborPlan').getContext('2d'),
+      { panel, container, word, rect, light, dot, trace } = Quay,
+      rand = A.random(343);
+    rect(c, 0, 0, 960, 300, '#073044');
+    for (let j = 0; j < 1800; j++)
+      rect(
+        c,
+        rand() * 960,
+        rand() * 300,
+        rand() * 23,
+        1 + rand() * 3,
+        rand() < 0.5 ? '#aeefff13' : '#001b3059',
+      );
+    panel(c, 0, 104, 960, 53, '#4b5b60');
+    trace(
+      c,
+      [
+        [0, 129],
+        [960, 129],
+      ],
+      '#cfbc77',
+      2,
+    );
+    for (let i = 0; i < 4; i++) {
+      const x = 120 + i * 240,
+        level = data.base[i];
+      panel(c, x - 94, 29, 188, 194, level ? '#716e61' : '#414f53');
+      for (let j = 0; j < 7; j++) rect(c, x - 78 + j * 26, 32, 1, 176, '#0e1c2061');
+      if (level) {
+        container(c, x - 68, 57, 130, 76, ['#9f5f36', '#8a9f9d', '#456f7a', '#766454'][i]);
+        if (i === 1) {
+          rect(c, x - 7, 66, 14, 52, '#8d3026');
+          rect(c, x - 26, 85, 52, 14, '#8d3026');
+        }
+        if (i === 2) {
+          dot(c, x, 94, 34, '#aec6c6');
+          dot(c, x + 4, 94, 28, '#576b76');
+          dot(c, x + 12, 90, 8, '#132731');
+        }
+        for (let j = 0; j < level; j++) container(c, x - 67 + j * 47, 149, 39, 47, '#658e8b');
+      } else {
+        c.setLineDash([9, 8]);
+        c.strokeStyle = '#b7d0c3';
+        c.lineWidth = 2;
+        c.strokeRect(x - 68, 55, 136, 138);
+        c.setLineDash([]);
+        word(c, '+', x, 137, 58, '#a8c5bb');
+      }
+      for (const j of [-84, 84]) {
+        light(c, x + j, 208, 48, level ? '#ffb04388' : '#46b6ce55');
+        dot(c, x + j, 208, 5, level ? '#ffd690' : '#77bac2');
+      }
+      word(c, F.projects[i][0], x, 272, 31, level ? '#ffce80' : '#b8ced5');
+    }
+  }
+  let pick = 5050,
+    zoom = 25,
+    chartZone = 0;
+  function atlas(reset = false) {
+    if (data.run) return;
+    if (reset) {
+      pick = data.sector ?? 5050;
+      chartZone = data.zone;
+      zoom = 25;
+    }
+
+    modal(
+      'fleet',
+      '远海航区',
+      '<div class="tabs">' +
+        A.maps.map(([n], j) => button('waters ' + j, n, chartZone === j ? 'chosen' : '')).join('') +
+        '</div>' +
+        '<div class="atlasBox"><canvas id="globe" width="720" height="468" aria-label="拖动海图选择航区"></canvas><div>' +
+        button('zoom 1', '＋') +
+        button('zoom -1', '−') +
+        '</div></div>' +
+        '<div class="price-row"><strong id="sectorName"></strong>' +
+        button('outer', '设为出发地', 'hot') +
+        '</div>' +
+        '<p id="sectorInfo" class="desc"></p>' +
+        pair(button('discover', '寻找未占领海区'), button('inshore', '返回近海')) +
+        desc(
+          '点选或拖动定位。海上开到边界即可换区，单次航行不能折返。每个航区有六处登陆点，夺下一座电台并撤离就能驻守。',
+        ) +
+        desc('金色十字标出驻地。十字准星下方显示首站和主要建材。每片外海横纵各 100 区。'),
+      '已驻守 ' + data.flags.filter((k) => k < 30000).length + ' 处　/　' + A.maps[chartZone][0],
+    );
+    const cv = $('globe'),
+      c = cv.getContext('2d'),
+      q = Quay;
+    const holdings = new Set(data.flags);
+    let x = pick % 100,
+      y = Math.floor(pick / 100),
+      w = 720 / zoom,
+      drag = null;
+    function draw() {
+      x = Math.min(99, Math.max(0, x));
+      y = Math.min(99, Math.max(0, y));
+      pick = Math.round(y) * 100 + Math.round(x);
+      const theme = O.sectorType(chartZone, pick),
+        owned = data.flags.includes(pick + chartZone * 10000);
+      text('sectorName', F.areaName(chartZone, pick));
+      text(
+        'sectorInfo',
+        (owned ? '己方驻守　' : '首站　') +
+          S.themes[theme][0] +
+          '　·　' +
+          S.themes[theme]
+            .slice(3)
+            .map((i) => F.lines[i][1])
+            .join(' / '),
+      );
+      q.rect(c, 0, 0, 720, 468, '#041926');
+      const pane = Math.ceil(zoom / 2) + 1;
+      for (let j = Math.max(0, Math.floor(y) - pane); j <= Math.min(99, Math.ceil(y) + pane); j++)
+        for (let i = Math.max(0, Math.floor(x) - pane); i <= Math.min(99, Math.ceil(x) + pane); i++) {
+          const id = j * 100 + i,
+            a = (i - x) * w + 360,
+            b = (j - y) * w + 234;
+          const seed = F.seedOf(id, chartZone),
+            rnd = A.random(seed);
+          const top = Math.sin(i * 0.36) + Math.cos(j * 0.31) + Math.sin((i - j) * 0.24);
+          q.rect(
+            c,
+            a - w / 2,
+            b - w / 2,
+            w - 0.55,
+            w - 0.55,
+            top > 0.3 ? '#144357' : top < -0.64 ? '#0a3042' : '#103b51',
+          );
+          for (let k = 0; k < 3; k++) {
+            const radius = (0.035 + rnd() * 0.105) * w;
+            q.dot(
+              c,
+              a + (rnd() - 0.5) * w * 0.57,
+              b + (rnd() - 0.5) * w * 0.58,
+              radius,
+              top > 0.3 ? '#6f938a' : '#407879',
+            );
+          }
+          if (zoom <= 14) q.word(c, F.code(id), a, b + w * 0.37, w * 0.18, '#9dc8c6');
+          if (holdings.has(id + chartZone * 10000)) {
+            q.rect(c, a - 3, b - 10, 6, 20, '#ffbd68');
+            q.rect(c, a - 10, b - 3, 20, 6, '#ffbd68');
+          }
+        }
+      c.strokeStyle = '#ffbc62';
+      c.lineWidth = 3;
+      c.strokeRect(360 - w / 2, 234 - w / 2, w, w);
+      q.trace(
+        c,
+        [
+          [335, 234],
+          [385, 234],
+        ],
+        '#ffdc91',
+        2,
+      );
+      q.trace(
+        c,
+        [
+          [360, 209],
+          [360, 259],
+        ],
+        '#ffdc91',
+        2,
+      );
+    }
+    cv.onpointerdown = (e) => {
+      drag = [x, y, e.clientX, e.clientY];
+      cv.setPointerCapture(e.pointerId);
+    };
+    cv.onpointermove = (e) => {
+      if (!drag) return;
+      const unit = zoom / cv.clientWidth;
+      x = drag[0] + (drag[2] - e.clientX) * unit;
+      y = drag[1] + (drag[3] - e.clientY) * unit;
+      draw();
+    };
+    cv.onpointerup = (e) => {
+      if (!drag) return;
+      if (Math.hypot(e.clientX - drag[2], e.clientY - drag[3]) < 5) {
+        const b = cv.getBoundingClientRect();
+        x = drag[0] + ((e.clientX - b.left - b.width / 2) * zoom) / b.width;
+        y = drag[1] + ((e.clientY - b.top - b.height / 2) * zoom) / b.width;
+      }
+      x = Math.round(x);
+      y = Math.round(y);
+      drag = null;
+      draw();
+    };
+    cv.onpointercancel = () => (drag = null);
+    draw();
+  }
+  function indexBook(f, which = -1, page = 0) {
+    const selected = F.types[which];
+    const list = selected ? Array.from({ length: 20 }, (_, j) => F.offset + which * 100 + 20 * page + j) : [];
+    modal(
+      'fleet',
+      selected ? selected.name : '物资目录',
+      selected
+        ? desc(selected.category + ' · 不同标准、成色和包装决定重量、售价与拆解产量。') +
+            '<div class="tabs">' +
+            [0, 1, 2, 3, 4]
+              .map((i) => button('variants ' + which + ' ' + i, i + 1 + '', page === i ? 'chosen' : ''))
+              .join('') +
+            '</div>' +
+            list
+              .map((k) => itemLine(k, '', data.found.includes(k) ? '<p class="win">已带出</p>' : ''))
+              .join('')
+        : '<div class="families">' +
+            F.lines.map(([name], i) => button('library ' + i, name, f === i ? 'chosen' : '')).join('') +
+            '</div>' +
+            desc('点物资可查不同规格和回收价格。已带出的种类会留下记录。') +
+            '<div class="families list">' +
+            F.types
+              .map((o, i) =>
+                f !== o.f
+                  ? ''
+                  : button(
+                      'variants ' + i + ' 0',
+                      o.name,
+                      data.found.some((k) => Math.floor((k - F.offset) / 100) === i) ? 'chosen' : '',
+                    ),
+              )
+              .join('') +
+            '</div>',
+      '回收目录　/　' + F.lines[f][0],
+      selected ? 'library ' + f : 'book',
+    );
+  }
+  function personCargo(source = false) {
+    const m = r.marine,
+      z = source && S.near(r),
+      w = S.weapon(m),
+      name = z?.items ? z.name : F.packs[r.bag][0];
+    const rows = z?.items
+      ? z.items
+          .map((k, i) => itemLine(k, button('grab ' + i, '拿取', 'buy', r.cargo.length >= A.bays(r))))
+          .join('')
+      : '';
+    modal(
+      'hold',
+      esc(name),
+      (rows
+        ? button('graball', '装入背包 · ' + z.items.length + ' 件', 'hot wide', r.cargo.length >= A.bays(r)) +
+          rows +
+          heading('背包　' + r.cargo.length + ' / ' + A.bays(r))
+        : '') +
+        desc('手持 ' + w[0] + '　·　护甲 ' + m.armor + '　·　绷带 ' + m.heal + '　·　震撼弹 ' + m.flash) +
+        (r.cargo.length
+          ? r.cargo
+              .map((k, i) =>
+                itemLine(
+                  k,
+                  (k >= F.core && k < F.offset ? button('use ' + i, k < 27 ? '换枪' : '使用', 'buy') : '') +
+                    ([3, 6, 16].includes(k) ? '' : button('drop ' + i, '放下')),
+                ),
+              )
+              .join('')
+          : desc('沿通道进入仓库，靠近箱子或守卫背囊后搜取。')) +
+        button('close', '继续行动', 'wide'),
+      r.cargo.length + ' / ' + A.bays(r) + ' 格　·　' + cash(A.value(r.cargo)),
+    );
+  }
+  function floorPlan() {
+    modal(
+      'chart',
+      r.lower ? S.belowName(S.scene(r)) : esc(here().name),
+      '<canvas id="big" width="760" height="760"></canvas>' +
+        (r.lower
+          ? desc(
+              '从南面货梯回去。北侧的' +
+                esc(S.scene(r).lever.name) +
+                '可以关闭危险源，解锁另一侧的封存物资。',
+            )
+          : desc('白色为自己，红点是守卫，浅蓝箱子可以搜刮。配电箱控制另一侧的保险库闸门。') +
+            desc('消灭所有守卫后接通北端电台，再从南侧码头登船。也可以放弃电台，带着搜到的物资先走。')) +
+        button('close', '继续行动', 'hot wide'),
+      S.themes[S.scene(r).kind][0] + '　/　室内平面图',
+    );
+    Quay.plan($('big'), r);
+  }
+  function landHud() {
+    const m = r.marine,
+      w = S.weapon(m),
+      l = S.scene(r),
+      t = S.target(r),
+      o = S.near(r),
+      n = l.guards.filter((g) => g.hp > 0).length;
+    const left = A.maps[r.zone][3] - r.seconds;
+    text('time', duration(Math.ceil(left)));
+    text('boat', A.crew[r.officer][0]);
+    text('hp', m.hp + ' / ' + m.max);
+    $('health').firstElementChild.style.width = (100 * m.hp) / m.max + '%';
+    $('health').firstElementChild.style.background = m.hp < m.max * 0.34 ? '#ff7054' : '';
+    text('space', '背包 ' + r.cargo.length + '/' + A.bays(r));
+    text('worth', cash(A.value(r.cargo)));
+    text('dest', r.lower ? S.belowName(l) : here().name);
+    text(
+      'route',
+      r.lower
+        ? l.power
+          ? '已解锁 · 搜查封存柜'
+          : '关闭' + l.lever.name
+        : l.secured
+          ? '已接管 · 返回南侧'
+          : n
+            ? '剩余守卫 ' + n + '　›'
+            : '接通北侧电台　›',
+    );
+    text('ammo', m.reload ? '换弹 ' + m.reload.toFixed(1) + 's' : w[0] + '  ' + m.mag + '/' + w[3]);
+    $('rounds').style.setProperty('--ammo', (100 * m.mag) / w[3] + '%');
+    text(
+      'cross',
+      manualAim ? '手动瞄准' : t ? '锁定 · ' + Math.round(A.distance(m, t) / 25) + ' m' : '按住开火追瞄',
+    );
+    $('fire').classList.toggle('active', firing || keys.has(' '));
+    $('fire').classList.toggle('ready', !!t && !m.reload);
+    textOf('fix', '包扎 ' + m.heal);
+    textOf('smoke', '震撼 ' + m.flash);
+    textOf('boost', m.sprint ? Math.ceil(m.sprint) + 's' : '冲刺');
+    $('fix').disabled = !m.heal || m.hp >= m.max;
+    $('smoke').disabled = !m.flash;
+    $('boost').disabled = m.sprint > 0;
+    text('way', '护甲 ' + m.armor);
+    $('telegraph').style.setProperty('--course', m.dir + 'rad');
+    $('notice').hidden = r.seconds >= noticeEnd;
+    $('helm').hidden = !!joy || keys.size > 0;
+    $('search').hidden = !o;
+    $('search').disabled = false;
+    const keyboard = matchMedia('(pointer:fine)').matches;
+    if (o)
+      text(
+        'search',
+        (keyboard ? 'F　' : '') +
+          (o === S.boat
+            ? '返回船上'
+            : o === S.mast
+              ? '接管电台'
+              : o === l.lift
+                ? r.lower
+                  ? '乘梯返回'
+                  : '乘梯下潜'
+                : o === l.lever
+                  ? l.lower
+                    ? '关闭危险源'
+                    : '接通电源'
+                  : '搜查 · ' + o.name),
+      );
+    const danger = l.guards.some((g) => g.hp > 0 && g.warn > 0);
+    const hint = danger
+      ? '守卫瞄准，横移避开'
+      : left < 45
+        ? '封锁将至 · 立即返回南侧登船'
+        : r.lower
+          ? l.power
+            ? '从南侧货梯返回上层'
+            : '避开红圈 · 关闭北侧危险源'
+          : l.secured
+            ? '从南侧登船，驶进绿圈撤离'
+            : !n
+              ? '北端电台可以接管'
+              : m.y > 985
+                ? keyboard
+                  ? 'W 向前 · F 搜查 · 空格开火'
+                  : '向上拖动前进，靠近箱子搜查'
+                : m.y < 310 && n
+                  ? '在平面图上查看剩余守卫'
+                  : '';
+    text('prompt', hint);
+    $('prompt').hidden = !hint;
+    $('prompt').className = danger ? 'danger' : '';
+    if (engine) engine.frequency.setTargetAtTime(28, audio.currentTime, 0.1);
+    Quay.plan($('scope'), r, true);
+  }
+
   function update() {
+    const onFoot = walking();
+    $('world').classList.toggle('ashore', onFoot);
+    $('tube').hidden = onFoot;
+    const steering = onFoot ? '拖动行走' : '拖动航行';
+    if ($('helm').querySelector('small').textContent !== steering) {
+      $('helm').querySelector('small').textContent = steering;
+      $('radar').querySelector('small').textContent = onFoot ? '平面图' : '海图';
+      $('radar').setAttribute('aria-label', onFoot ? '打开平面图' : '打开战术海图');
+      $('telegraph').classList.remove('loud');
+    }
+    if (onFoot) return landHud();
+    text('boat', A.ships[r.ship].name + '号');
     const ship = A.ships[r.ship],
       gun = A.guns[r.gun],
       target = A.target(r),
@@ -1150,15 +1783,11 @@
       site = typeof r.mark === 'number',
       has = r.cargo.includes(6);
     const near = A.localSite(r);
-    $('search').hidden = !near || !!r.search;
-    if (near) {
-      const status = r.holds[near.id];
-      $('search').disabled = status.items.length === 0;
-      text(
-        'search',
-        status.items.length ? (status.opened ? '查看' : '搜查') + ' · ' + near.name : '已搜空',
-      );
-    }
+    const seam = O.seam(r);
+    $('search').hidden = !near && !seam;
+    $('search').disabled = false;
+    if (near) text('search', (matchMedia('(pointer:fine)').matches ? 'F　' : '') + '登岸 · ' + near.name);
+    else if (seam) text('search', '换区 · ' + F.code(seam.id));
     text(
       'dest',
       r.mark === 'runner'
@@ -1212,23 +1841,19 @@
     );
     $('notice').hidden = r.seconds >= noticeEnd;
     let hint = '';
-    if (!started)
+    if (near && r.operation === 3 && !r.rooms[near.id]) hint = '停泊就绪 · 登岸后向北进入仓库';
+    else if (!started)
       hint = matchMedia('(pointer:fine)').matches ? 'WASD 掌舵 · 按住空格开火' : '拖动海面掌舵，按住开火';
     else if (r.exit >= 0)
       hint =
-        '正在撤离　' +
-        (r.gates[r.exit].time - r.hold).toFixed(1) +
-        ' 秒' +
-        (danger ? '　留在圈内躲炮' : '');
-    else if (r.search) hint = '搜查中　' + Math.max(0, r.search.left).toFixed(1) + ' 秒　·　移动中断';
+        '正在撤离　' + (r.gates[r.exit].time - r.hold).toFixed(1) + ' 秒' + (danger ? '　留在圈内躲炮' : '');
     else if (danger) hint = '敌炮瞄准！开出红圈';
     else if (has) hint = '港钥在船上 · ' + (r.cloud ? '烟幕生效中' : Math.ceil(r.alarm) + ' 秒后暴露位置');
     else if (left < 46) hint = '即将封锁！开海图找最近的绿圈';
     else if (near && !r.holds[near.id].opened && near.lock && !r.cargo.includes(16))
       hint = '先去旧渡口取门卡';
-    else if (near && !r.holds[near.id].opened) hint = '停船搜查 · 移动或开火会中断';
-    else if (r.seconds < 9 && !r.kills)
-      hint = target ? '按住开火，松开停射' : '向巡逻艇靠近，进入射程再开火';
+    else if (near && !r.holds[near.id].opened) hint = '在码头登陆，向北搜索';
+    else if (r.seconds < 9 && !r.kills) hint = target ? '按住开火，松开停射' : '向巡逻艇靠近，进入射程再开火';
     else if (r.mines.some((m) => A.distance(m, r) < 240)) hint = '前方水雷，绕开红灯';
     else if (r.kills && r.cargo.length === 0 && r.seconds < 25 && r.mark === 'flag')
       hint = '靠近货箱打捞，点海图找绿圈撤离';
@@ -1245,8 +1870,7 @@
     text('way', knots(Math.hypot(r.vx, r.vy)) + ' 节');
     $('telegraph').style.setProperty('--course', r.dir + 'rad');
     $('telegraph').classList.toggle('loud', r.dash > 0 || r.seconds - (r.lastShot ?? -10) < 1.6);
-    if (engine)
-      engine.frequency.setTargetAtTime(40 + Math.hypot(r.vx, r.vy) * 0.32, audio.currentTime, 0.1);
+    if (engine) engine.frequency.setTargetAtTime(40 + Math.hypot(r.vx, r.vy) * 0.32, audio.currentTime, 0.1);
     V.chart($('scope'), r, true);
   }
 
@@ -1274,7 +1898,7 @@
       filter.connect(gain);
       if (audio.createStereoPanner && r) {
         const pan = audio.createStereoPanner();
-        pan.pan.value = Math.max(-0.85, Math.min(0.85, (v.x - r.x) / 460));
+        pan.pan.value = Math.max(-0.85, Math.min(0.85, (v.x - (walking() ? r.marine.x : r.x)) / 460));
         gain.connect(pan);
         pan.connect(audio.destination);
       } else gain.connect(audio.destination);
@@ -1293,12 +1917,9 @@
   }
   function events() {
     for (const e of r.fx) {
-      view.burst(e);
+      if (!walking()) view.burst(e);
       fxSound(e);
-      if (e.type === 'opened') {
-        persist();
-        cargo();
-      }
+
       if (['interrupt', 'incoming', 'launch', 'radio'].includes(e.type)) tell(e.msg);
       if (['kill', 'ping', 'exit', 'boost', 'smoke', 'heal'].includes(e.type))
         tell(e.msg, e.type === 'kill' ? 2.4 : 1.35);
@@ -1308,22 +1929,23 @@
     r.fx.length = 0;
   }
   function steer() {
-    let x =
-      Number(keys.has('d') || keys.has('arrowright')) - Number(keys.has('a') || keys.has('arrowleft'));
+    let x = Number(keys.has('d') || keys.has('arrowright')) - Number(keys.has('a') || keys.has('arrowleft'));
     let y = Number(keys.has('s') || keys.has('arrowdown')) - Number(keys.has('w') || keys.has('arrowup'));
     if (x || y) dest = null;
     else if (joy) {
       x = joy.dx;
       y = joy.dy;
     } else if (dest) {
-      const d = A.distance(dest, r);
-      if (d < 31 || r.seconds > dest.until) dest = null;
+      const self = walking() ? r.marine : r;
+      const d = A.distance(dest, self);
+      if (d < (walking() ? 9 : 31) || r.seconds > dest.until) dest = null;
       else {
-        x = (dest.x - r.x) / Math.max(d, 67);
-        y = (dest.y - r.y) / Math.max(d, 67);
+        x = (dest.x - self.x) / Math.max(d, 67);
+        y = (dest.y - self.y) / Math.max(d, 67);
       }
     }
-    if (mouseAim) manualAim = { a: A.bearing(r, view.inverse(mouseAim.x, mouseAim.y)) };
+    if (mouseAim)
+      manualAim = { a: A.bearing(walking() ? r.marine : r, view.inverse(mouseAim.x, mouseAim.y)) };
     return {
       x,
       y,
@@ -1458,38 +2080,147 @@
       case 'site':
         if (mode === 'sea') pin(i);
         else {
-          data.plan = i;
           A.fit(data, 'map', 0);
+          data.plan = i;
           storeTab = 0;
           refreshStore('已选 ' + C.sites[i].name);
         }
         break;
+      case 'bag':
+        if (F.pack(data, i)) {
+          persist();
+          title();
+          packers();
+        }
+        break;
+      case 'packers':
+        packers();
+        break;
+      case 'base':
+        if (mode === 'report') title();
+        camp();
+        break;
+      case 'salvage': {
+        const sum = F.recycle(data, i);
+        persist();
+        title();
+        camp();
+        tip('已拆解 · 获得 ' + sum + ' 份材料');
+        break;
+      }
+      case 'build': {
+        const scroll = el.scrollTop;
+        if (F.build(data, i)) {
+          persist();
+          title();
+          camp();
+          el.scrollTop = scroll;
+          tip(F.projects[i][0] + ' · ' + data.base[i] + ' 级');
+          beep(697, 0.04, 0.21, 0.12);
+        }
+        break;
+      }
+      case 'atlas':
+        atlas(true);
+        break;
+      case 'waters':
+        chartZone = i;
+        atlas();
+        break;
+      case 'zoom':
+        zoom = Math.max(7, Math.min(100, i > 0 ? Math.floor(zoom / 2) : zoom * 2));
+        atlas();
+        break;
+      case 'discover': {
+        let first = crypto.getRandomValues(new Uint32Array(1))[0] % 10000;
+        for (let j = 0; j < 10000; j++) {
+          pick = (first + j) % 10000;
+          if (!data.flags.includes(pick + chartZone * 10000)) break;
+        }
+        atlas();
+        break;
+      }
+      case 'inshore':
+      case 'outer':
+        if (!data.run) {
+          data.zone = chartZone;
+          O.choose(data, cmd === 'outer' ? pick : null);
+          data.task = 3;
+          persist();
+          title();
+          hide();
+          tip('已选择 ' + port(data));
+        }
+        break;
+      case 'library':
+        indexBook(i);
+        break;
+      case 'variants':
+        indexBook(F.types[i].f, i, Number(n));
+        break;
       case 'search': {
-        const status = A.search(r);
-        if (status === 'open') cargo();
-        else if (status === 'searching') {
-          dest = null;
-          started = true;
-          update();
-        } else tell(status);
+        if (walking()) {
+          const done = S.interact(r);
+          if (done === 'case') {
+            personCargo(true);
+            return;
+          }
+          if (done === 'lift') {
+            stopInput();
+            view.reset();
+            view.paint(r, 0, null);
+            tell(r.lower ? '下层 · ' + S.belowName(S.scene(r)) : '返回上层');
+          } else if (done === 'board') {
+            if (r.operation === 3 || r.claims.length) A.toExit(r);
+            r.cloud = Math.max(2, r.cloud);
+            stopInput();
+            view.reset();
+            view.paint(r, 0, null);
+            tell('已登船 · 驶入绿圈撤离，或继续探索', 3);
+          } else tell(done);
+        } else {
+          const seam = O.seam(r);
+          if (!A.localSite(r) && seam) {
+            if (!A.changeSector(data)) return tell('航路已封，选择另一个方向。');
+            stopInput();
+            view.reset();
+            view.paint(r, 0, null);
+            tell('进入 ' + port(r));
+          } else {
+            const error = A.search(r);
+            if (error) return tell(error);
+            stopInput();
+            view.reset();
+            view.paint(r, 0, null);
+            noticeEnd = 0;
+            $('world').classList.remove('landingFx');
+            void $('world').offsetWidth;
+            $('world').classList.add('landingFx');
+            beep(212, 0.05, 0.22);
+          }
+        }
+        started = true;
+        update();
+        persist();
         break;
       }
       case 'grab':
       case 'graball': {
-        const loc = A.localSite(r);
-        if (!loc) return;
-        const hold = r.holds[loc.id];
+        if (!walking()) return;
+        const box = S.near(r);
+        if (!box?.items) return;
+        const before = r.cargo.length;
         if (cmd === 'graball') {
-          hold.items.sort((x, y) => A.goods[y][1] - A.goods[x][1]);
-          while (A.collect(r, loc.id, 0)) {}
-        } else A.collect(r, loc.id, i);
+          while (box.items.length && A.collect(r, 0)) {}
+        } else A.collect(r, i);
         persist();
-        if (!hold.items.length) {
+        if (!box.items.length) {
           hide();
-          tell('已装船 · ' + cash(A.value(r.cargo)));
-        } else cargo();
+          tell('装入背包 ' + (r.cargo.length - before) + ' 件 · ' + cash(A.value(r.cargo)), 1.5);
+        } else personCargo(true);
         break;
       }
+
       case 'use': {
         const done = A.use(r, i);
         if (done) tip(done);
@@ -1516,12 +2247,12 @@
         const parts = data.stash.some((k) =>
           A.designs.some((d, i) => !data.built.includes(i) && d.parts.includes(k)),
         );
-        if (parts || data.stash.some((k) => k === 4 || k === 5)) {
+        if (parts || data.stash.some((k) => k === 4 || k === 5 || k >= F.core)) {
           modal(
             'confirm',
             '确认清空仓库？',
             desc(
-              (parts ? '有船厂能用的改装零件。' : '有能直接装船的武器。') +
+              (parts ? '有船厂能用的改装零件。' : '有可用的装备或建材。') +
                 '全部出售可得 ' +
                 cash(A.value(data.stash)) +
                 '。',
@@ -1545,7 +2276,8 @@
         cargo();
         break;
       case 'drop':
-        A.toss(r, i);
+        if (walking()) S.discard(r, i);
+        else A.toss(r, i);
         cargo();
         persist();
         break;
@@ -1559,7 +2291,7 @@
         launchTube();
         break;
       case 'reload':
-        if (A.reload(r)) {
+        if ((walking() ? S : A).reload(r)) {
           started = true;
           update();
           beep(118, 0.035, 0.1);
@@ -1568,7 +2300,7 @@
       case 'fix':
       case 'boost':
       case 'smoke':
-        if (A.gear(r, cmd)) {
+        if ((walking() ? S : A).gear(r, cmd)) {
           started = true;
           events();
           update();
@@ -1609,6 +2341,7 @@
   const inPlay = () => !el.open && mode === 'sea' && !document.hidden;
   function launchTube(a) {
     if (!inPlay()) return;
+    if (walking()) return;
     if (A.torpedo(r, a)) {
       started = true;
       events();
@@ -1658,9 +2391,10 @@
     started = true;
     if (e.pointerType === 'mouse') {
       mouseAim = { x: e.clientX, y: e.clientY, id: e.pointerId };
-      manualAim = { a: A.bearing(r, view.inverse(mouseAim.x, mouseAim.y)) };
+      manualAim = { a: A.bearing(walking() ? r.marine : r, view.inverse(mouseAim.x, mouseAim.y)) };
       firing = true;
       tapFire = 0.105;
+      if (walking()) return;
       const target = A.nearest(
         view.inverse(e.clientX, e.clientY),
         r.enemies.filter((o) => A.visible(r, o)),
@@ -1670,6 +2404,7 @@
     }
     pointer = { x: e.clientX, y: e.clientY, id: e.pointerId };
     dest = null;
+    if (walking()) return;
     const p = view.inverse(e.clientX, e.clientY),
       o = A.nearest(
         p,

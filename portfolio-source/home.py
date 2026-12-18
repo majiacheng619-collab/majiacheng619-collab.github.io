@@ -54,9 +54,9 @@ def featured(img):
       <div class="sea-feature">
       <a class="island-lead" href="water-world/" aria-label="立即开玩《狂疯水世界》">
         {img('water-world/assets/breakout.webp','狂疯水世界实机泊位，鸬鹚号拖船在栈桥旁待命',eager=True)}
-        <span class="island-kind">海上搜打撤 · 单人</span>
+        <span class="island-kind">海陆搜打撤 · 单人</span>
         <div class="island-caption" id="water-world">
-          <div><h2>狂疯水世界</h2><p>截住运金船，把金条带回港。</p></div>
+          <div><h2>狂疯水世界</h2><p>登岸夺下电台，建起自己的港口。</p></div>
           <span class="launch-island"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path fill="currentColor" d="M3 1v14L15 8Z"/></svg>立即开玩</span>
         </div>
       </a>

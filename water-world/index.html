@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#081923">
 <meta name="robots" content="noindex,follow">
 <title>狂疯水世界 · 黑潮封锁</title>
-<meta name="description" content="驾驶武装船只闯入封锁区。伏击巡逻艇，夺回三艘旗舰的港钥，在追兵赶上前安全撤离。">
+<meta name="description" content="在拆船湾登岸，搜集物资，夺取电台。驾驶武装船只穿过封锁，带着战利品建设自己的港口。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Cpath%20fill='%23ff853e'%20d='M16%200L29%2030L16%2023L3%2030Z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="deep.css">
 </head>
@@ -33,9 +33,10 @@
    <button data-a="start" class="action" id="enter"><span>出港</span><i data-ico="forward"></i></button>
    <div class="secondary">
     <button data-a="dock 1"><i data-ico="store"></i>船市</button>
-    <button data-a="dock 2"><i data-ico="crew"></i>船员</button>
+    <button data-a="base"><i data-ico="yard"></i>领地</button>
     <button data-a="dock 3"><i data-ico="box"></i>仓库</button>
-    <button data-a="dock 4"><i data-ico="yard"></i>改装</button>
+    <button data-a="packers"><i data-ico="crew"></i>背包</button>
+    <button data-a="atlas"><i data-ico="rose"></i>远海</button>
    </div>
  </section>
  <footer class="baseline"><div class="links"><span id="localStatus">本机自动保存</span><a href="brief.html" class="online">航行手册</a><a href="../" class="online">个人主页</a></div></footer>
@@ -75,8 +76,12 @@
 <div id="textures" aria-hidden="true"><i class="sea"></i><i class="shore"></i><i class="ships"></i><i class="scene-art"></i><i class="portrait"></i><i class="equipment"></i><i class="freight"></i><i class="bay"></i><i class="docks"></i></div>
 <noscript>游戏需要浏览器启用 JavaScript。</noscript>
 <script src="coast.js"></script>
+<script src="frontier.js"></script>
+<script src="shore.js"></script>
+<script src="ocean.js"></script>
 <script src="raid.js"></script>
 <script src="mooring.js"></script>
+<script src="quay.js"></script>
 <script src="seascape.js"></script>
 <script src="expedition.js"></script>
 </body>

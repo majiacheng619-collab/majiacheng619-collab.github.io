@@ -101,6 +101,9 @@ const Raid = (() => {
     ['北方封锁线', '白鲨号', '两艘护卫舰贴身护航，旗舰会齐射。', 230],
   ];
   const C = typeof module !== 'undefined' ? require('./coast.js') : Coast;
+  const F = typeof module !== 'undefined' ? require('./frontier.js') : Frontier;
+  const O = typeof module !== 'undefined' ? require('./ocean.js') : Ocean;
+  const S = typeof module !== 'undefined' ? require('./shore.js') : Shore;
   const goods = C.goods;
   const foes = [
     { name: '快艇', hp: 54, speed: 90, range: 320, damage: 15, gap: 2.6, wind: 1.05 },
@@ -127,12 +130,13 @@ const Raid = (() => {
     p.mod = p.mod === i ? -1 : i;
     return true;
   }
-  const bays = (s) => ships[s.ship].bays + (s.mod === 1 ? 2 : 0);
+  const bays = (s) => F.slots(s) + ships[s.ship].bays - 4 + (s.mod === 1 ? 2 : 0);
   const delay = (s) => guns[s.gun].reload * (s.officer === 1 ? 0.75 : 1) * (s.mod === 0 ? 0.76 : 1);
   const operations = [
     ['近岸搜撤', '捞起潜水表，在绿圈接应船旁停稳。'],
     ['截运金条', '截住驶向西堤的灰鲭号，抢下金条再撤离。'],
     ['夺取港钥', '击沉旗舰，带着港钥甩开追兵。'],
+    ['登陆夺点', '下船搜物资，夺下电台。带建材回港，建起第一座工场。'],
   ];
   function upgrade(p) {
     if (!p) return p;
@@ -150,6 +154,9 @@ const Raid = (() => {
       r.marks ??= [];
       r.gunnery ??= { fired: 0, hits: 0, damage: 0 };
     }
+    F.migrate(p);
+    if (r && r.zone && !r.places) O.populate(r, { makeEnemy, drop, random });
+    if (r) r.search = null;
     return p;
   }
   const lane = [
@@ -163,7 +170,17 @@ const Raid = (() => {
   ].map((v) => C.point(...v));
   function order(r, task) {
     if (r.seconds || r.contract || r.operation !== null || !idx(task, operations.length)) return false;
-    r.operation = r.zone ? 2 : task;
+    r.operation = r.sector != null ? 3 : r.zone && task !== 3 ? 2 : task;
+    if (r.operation === 3) {
+      r.mark = nearest(r, O.sitesFor(r))?.id ?? 'flag';
+      if (O.bay(r)) {
+        r.x = 96;
+        r.y = 1156;
+        r.dir = -1.12;
+        r.gunDir = r.dir;
+        r.mark = 0;
+      }
+    }
     if (r.operation === 0) r.mark = 'watch';
     if (r.operation === 1) {
       const runner = makeEnemy(r, 4, lane[0].x, lane[0].y, 0);
@@ -205,7 +222,7 @@ const Raid = (() => {
       e.x += Math.cos(a) * d;
       e.y += Math.sin(a) * d;
     }
-    if (!e.wait && !r.cloud && distance(r, e) < 527 && !blocked(r, e, r)) {
+    if (r.foot == null && !e.wait && !r.cloud && distance(r, e) < 527 && !blocked(r, e, r)) {
       // The stern launcher cannot correct its course once the wake appears.
       sendFish(r, e, bearing(e, { x: r.x + r.vx * 0.58, y: r.y + r.vy * 0.58 }), true);
       e.wait = 5.4;
@@ -285,7 +302,8 @@ const Raid = (() => {
       version: 3,
       built: [],
       mod: -1,
-      task: 0,
+      task: 3,
+      ...F.defaults(),
       sound: true,
       cash: 600,
       ships: [0, 0, 0],
@@ -331,6 +349,9 @@ const Raid = (() => {
     }
     if (kind === 'map' && idx(i, maps.length)) {
       p.zone = i;
+      p.plan = null;
+      p.sector = null;
+      if (i && p.task !== 3) p.task = 2;
       return true;
     }
     if (kind === 'kit' && idx(i, kits.length)) {
@@ -370,7 +391,7 @@ const Raid = (() => {
     return true;
   }
   function makeEnemy(r, kind, x, y, phase) {
-    if (!r.zone) {
+    if (O.bay(r)) {
       const point = { x, y };
       C.constrain(point, 49);
       x = point.x;
@@ -404,64 +425,25 @@ const Raid = (() => {
     return b;
   }
 
-  // Board a flybridge or open a waterside locker only while physically alongside.
   function localSite(r) {
-    if (r.zone !== 0) return null;
-    const site = nearest(r, C.sites);
-    return distance(r, site) <= 142 && !blocked(r, r, site) ? site : null;
+    const site = nearest(r, O.sitesFor(r));
+    return site && distance(r, site) <= 152 && !blocked(r, r, site) ? site : null;
   }
-  function search(r) {
-    const s = localSite(r);
-    if (!s) return '驶入搜查范围再试。';
-    const hold = r.holds[s.id];
-    if (hold.opened) return 'open';
-    if (s.lock && !r.cargo.includes(16)) return '缺海关门卡。旧渡口的值班室有一张。';
-    r.search = { id: s.id, left: s.seconds / (r.lamp ? 2 : 1), span: s.seconds / (r.lamp ? 2 : 1) };
-    return 'searching';
-  }
-  function searchTick(r, input, dt) {
-    if (!r.search) return;
-    const site = localSite(r),
-      q = r.search;
-    if (!site || site.id !== q.id || input.fire || input.x || input.y || r.hit > 0.25) {
-      r.search = null;
-      events(r, 'interrupt', '搜查中断，船上货物未变');
-      return;
-    }
-    if ((q.left -= dt) > 0) return;
-    r.search = null;
-    if (site.lock) {
-      const i = r.cargo.indexOf(16);
-      if (i < 0) {
-        events(r, 'interrupt', '需要海关门卡');
-        return;
-      }
-      r.cargo.splice(i, 1);
-    }
-    r.holds[site.id].opened = true;
-    events(r, 'opened', site.name, site, site.id);
-  }
-  function collect(r, id, index) {
-    const hold = r.holds[id];
-    if (!hold?.opened || localSite(r)?.id !== id || !idx(index, hold.items.length)) return false;
-    if (r.cargo.length >= bays(r)) return false;
-    r.cargo.push(hold.items.splice(index, 1)[0]);
-    return true;
-  }
+  const search = (r) => S.enter(r, localSite(r));
+  const collect = (r, index) => r.foot != null && S.take(r, index, bays(r));
+  const changeSector = (p) => O.cross(p, { makeEnemy, drop, random });
   function stow(p, index, returning = false) {
     const src = returning ? p.pack : p.stash,
       dst = returning ? p.stash : p.pack;
-    if (
-      p.run ||
-      !idx(index, src.length) ||
-      (!returning && (dst.length >= 2 || (!C.usable.includes(src[index]) && src[index] !== 16)))
-    )
+    if (p.run || !idx(index, src.length) || (!returning && (dst.length >= 12 || !F.packable(src[index]))))
       return false;
     dst.push(src.splice(index, 1)[0]);
     return true;
   }
   function use(r, i) {
     const k = r.cargo[i];
+    if (k >= F.core && k < F.offset) return F.use(r, i);
+    if (r.foot != null) return '回到船上才能安装舰载物资。';
     if (!C.usable.includes(k)) return '无法在海上使用。';
     if ([9, 17].includes(k) && r.hp >= r.max) return '船体完好。';
     if (k === 2 && !r.boost) return '推进器已经就绪。';
@@ -507,7 +489,7 @@ const Raid = (() => {
   function bay(r, rnd) {
     r.gates[0] = { ...C.point(253, 945), name: '西堤', time: 6 };
     r.rocks = C.reefs.map((a) => ({ ...a }));
-    // The three coastlines always have different layouts. Only the bay has shore parties.
+    // Guaranteed bay supplies are kept in the entrance locker at each landing.
     for (const s of C.sites) {
       const items = [...s.always, s.pool[Math.floor(rnd() * s.pool.length)]];
       if (s.area && rnd() > 0.75) items.push(s.pool[Math.floor(rnd() * s.pool.length)]);
@@ -542,9 +524,10 @@ const Raid = (() => {
     if (p.run) return p.run;
     const { ship, gun, kit, zone, officer, cycle } = p;
     if ((ship && !p.ships[ship]) || (gun && !p.guns[gun])) throw Error('出港装备已变更');
-    const max = ships[ship].hp + (kit[0] ? 55 : 0);
+    const max = ships[ship].hp + p.base[0] * 10 + (kit[0] ? 55 : 0);
     const r = {
       seed,
+      sector: p.sector,
       mod: p.mod ?? -1,
       tubes: p.mod === 2 ? 3 : 2,
       tubeWait: 0,
@@ -612,6 +595,11 @@ const Raid = (() => {
     p.kit = [false, false, false];
     p.last = null;
     p.run = r;
+    F.deploy(r, p);
+    if (r.sector != null) {
+      O.populate(r, { makeEnemy, drop, random });
+      return r;
+    }
     const rnd = random(seed),
       side = rnd() > 0.5 ? 1 : -1;
     const boss = { x: Math.round((rnd() - 0.5) * 620), y: -940 - Math.floor(rnd() * 290) };
@@ -682,12 +670,13 @@ const Raid = (() => {
         if (o.angle !== undefined) o.angle += PI / 2;
       }
     }
+    O.populate(r, { makeEnemy, drop, random });
     return r;
   }
   function aimPoint(r) {
     if (r.mark === 'watch') return r.loot.find((o) => o.k === 1) || nearest(r, r.gates);
     if (r.mark === 'runner') return runner(r) || r.loot.find((o) => o.prize) || nearest(r, r.gates);
-    if (typeof r.mark === 'number') return C.sites[r.mark];
+    if (typeof r.mark === 'number') return O.sitesFor(r)[r.mark];
     if (r.mark === 'exit0' || r.mark === 'exit1') return r.gates[Number(r.mark.slice(-1))];
     return r.enemies.find((e) => e.kind === 3) || r.loot.find((o) => o.k === 6) || nearest(r, r.gates);
   }
@@ -751,7 +740,7 @@ const Raid = (() => {
         k,
       );
     b.noPick = r.seconds + 4;
-    if (!r.zone) C.constrain(b, 16);
+    if (O.bay(r)) C.constrain(b, 16);
     if (k === 6) r.alarm = 0;
     if (k === 3 && r.delivery === 'taken' && !r.cargo.includes(3)) {
       b.prize = true;
@@ -765,7 +754,7 @@ const Raid = (() => {
     if (r.cargo.length >= bays(r)) {
       const low = r.cargo.reduce(
         (i, k, j) =>
-          k === 6 || k === 16 || (k === 3 && r.delivery === 'taken')
+          k === 6 || k === 16 || k >= F.core || (k === 3 && r.delivery === 'taken')
             ? i
             : i === -1 || goods[k][1] < goods[r.cargo[i]][1]
               ? j
@@ -806,7 +795,7 @@ const Raid = (() => {
     return Math.hypot(a.x + x * t - o.x, a.y + y * t - o.y);
   }
   const blocked = (r, a, b) =>
-    (!r.zone && C.clips(a, b)) || r.rocks.some((o) => segment(a, b, o) < o.size * 0.8);
+    (O.bay(r) && C.clips(a, b)) || r.rocks.some((o) => segment(a, b, o) < o.size * 0.8);
   function visible(r, e) {
     return r.scan > 0 || distance(r, e) < (r.zone === 1 ? 550 : 920) || e.aim || e.kind >= 3 || e.hit > 0;
   }
@@ -821,7 +810,7 @@ const Raid = (() => {
   function move(r, o, dx, dy, rad) {
     o.x = clamp(o.x + dx, -limit, limit);
     o.y = clamp(o.y + dy, -limit, limit);
-    if (!r.zone) C.constrain(o, rad);
+    if (O.bay(r)) C.constrain(o, rad);
     for (const rock of r.rocks) {
       const d = distance(o, rock),
         min = rad + rock.size * 0.79;
@@ -839,8 +828,7 @@ const Raid = (() => {
     o[key] = Math.max(0, o[key] - dt);
   }
   function player(r, dt, input) {
-    for (const k of ['boost', 'dash', 'wait', 'cloud', 'hit', 'diesel', 'scan', 'tubeWait'])
-      count(r, k, dt);
+    for (const k of ['boost', 'dash', 'wait', 'cloud', 'hit', 'diesel', 'scan', 'tubeWait']) count(r, k, dt);
     const w = guns[r.gun];
     if (r.reload) {
       count(r, 'reload', dt);
@@ -974,8 +962,7 @@ const Raid = (() => {
     const loud = r.dash > 0 || r.seconds - (r.lastShot ?? -10) < 1.6;
     if (
       !r.cloud &&
-      ((line && d < (r.zone === 1 ? 510 : 615) + (boss ? 95 : 0)) ||
-        (loud && d < (r.zone === 1 ? 590 : 734)))
+      ((line && d < (r.zone === 1 ? 510 : 615) + (boss ? 95 : 0)) || (loud && d < (r.zone === 1 ? 590 : 734)))
     ) {
       e.seen = 7;
       e.last = { x: r.x, y: r.y };
@@ -1044,6 +1031,12 @@ const Raid = (() => {
     r.kills++;
     trace(r, 'kill', e);
     r.enemies.splice(r.enemies.indexOf(e), 1);
+    // The crew's sealed kit floats near the wreck, independent of its hold.
+    if (e.kind !== 4) {
+      const bag = { x: e.x + Math.cos(e.dir + 1.57) * 45, y: e.y + Math.sin(e.dir + 1.57) * 45 };
+      if (O.bay(r)) C.constrain(bag, 12);
+      drop(r, bag, [27, 23, 24, 26][e.kind]);
+    }
     if (e.kind === 4) {
       const prize = drop(r, e, 3);
       prize.prize = true;
@@ -1121,6 +1114,7 @@ const Raid = (() => {
     if (!r) return null;
     const key = won && r.cargo.includes(6),
       fresh = key && !p.keys.includes(r.zone);
+    const domain = won ? F.returnHome(p, r) : { fresh: [], income: 0 };
     if (won) {
       if (r.ship) p.ships[r.ship]++;
       if (r.gun) p.guns[r.gun]++;
@@ -1137,6 +1131,9 @@ const Raid = (() => {
     p.kills += r.kills;
     trace(r, 'end');
     const result = {
+      domain,
+      boardKills: r.boardKills,
+      sector: r.sector,
       path: r.path,
       marks: r.marks,
       gunnery: r.gunnery,
@@ -1168,6 +1165,12 @@ const Raid = (() => {
     r.seconds += dt;
     if (r.seconds >= maps[r.zone][3]) return settle(p, false, '封锁合拢');
     if (!r.path.length || r.seconds - r.path.at(-1)[2] >= 1) trace(r);
+    if (r.foot != null) {
+      if (r.delivery === 'moving' && runner(r)) smuggler(r, runner(r), dt);
+      S.tick(r, input, dt);
+      if (r.marine.hp <= 0) return settle(p, false, '岸上阵亡');
+      return null;
+    }
     player(r, dt, input);
     swim(r, dt);
     if (!r.hp) return settle(p, false, r.cause);
@@ -1186,7 +1189,7 @@ const Raid = (() => {
       if (e.hp > 0 && e.leg !== lane.length) contact(r, e);
       if (!r.hp) return settle(p, false, r.cause);
     }
-    searchTick(r, input, dt);
+
     const exit = r.gates.findIndex((g) => distance(g, r) < 162);
     if (r.exit !== exit) {
       r.hold = 0;
@@ -1208,6 +1211,7 @@ const Raid = (() => {
     if (start < 0 || !o.cargo.every((k, i) => p.stash[start + i] === k)) return false;
     p.stash.length = start;
     p.zone = (o.zone + 1) % 3;
+    p.sector = null;
     const r = launch(p, seed);
     r.contract = value(o.cargo);
     toExit(r);
@@ -1223,6 +1227,7 @@ const Raid = (() => {
     p.cycle++;
     p.keys = [];
     p.zone = 0;
+    p.sector = null;
     return true;
   }
 
@@ -1258,21 +1263,34 @@ const Raid = (() => {
           400,
         )) &&
       (o.gunnery == null || all(o.gunnery, 'fired hits damage')) &&
-      (o.operation == null || idx(o.operation, 3));
+      (o.operation == null || idx(o.operation, operations.length));
     const log = (o) =>
       outfit(o) &&
       track(o) &&
       all(o, 'stake seconds kills contract') &&
       typeof o.reason === 'string' &&
       cargo(o.cargo);
-    if (!object(p)) return false;
+    const sector = (n) => n == null || idx(n, 10000);
+    const flags = (a) => a == null || list(a, (n) => idx(n, 30045), 30045);
+    const kitState = (s) =>
+      (s.bag == null || idx(s.bag, 4)) &&
+      (!s.base || (list(s.base, (n) => idx(n, 4), 4) && s.base.length === 4)) &&
+      sector(s.sector);
+    if (
+      !object(p) ||
+      !kitState(p) ||
+      !flags(p.flags) ||
+      (p.stock && (!list(p.stock, nat, 8) || p.stock.length !== 8)) ||
+      (p.bags && !list(p.bags, (n) => idx(n, 4), 4))
+    )
+      return false;
     if (p.version === 2)
       return (
         object(p.main) && Array.isArray(p.main.history) && nat(p.main.lives) && typeof p.sound === 'boolean'
       );
     if (
       p.version !== 3 ||
-      (p.task != null && !idx(p.task, 3)) ||
+      (p.task != null && !idx(p.task, operations.length)) ||
       (p.mod != null && !moduleId(p.mod)) ||
       (p.built != null && !list(p.built, (i) => idx(i, designs.length), 3)) ||
       (p.plan != null && !idx(p.plan, C.sites.length)) ||
@@ -1287,7 +1305,7 @@ const Raid = (() => {
       (p.gun && !p.guns[p.gun]) ||
       !list(p.keys, (k) => idx(k, 3), 3) ||
       !cargo(p.pack) ||
-      p.pack.length > 2 ||
+      p.pack.length > 12 ||
       !cargo(p.found) ||
       !cargo(p.stash) ||
       !list(p.log, log, 8) ||
@@ -1296,6 +1314,45 @@ const Raid = (() => {
       return false;
     if (p.run === null) return true;
     const r = p.run;
+    if (
+      !object(r) ||
+      !kitState(r) ||
+      !flags(r.claims) ||
+      (r.visited && !list(r.visited, (n) => idx(n, 10000), 1000)) ||
+      (r.places &&
+        !list(
+          r.places,
+          (o) => pos(o) && idx(o.id, 15) && idx(o.theme, 8) && typeof o.name === 'string',
+          15,
+        )) ||
+      (r.foot != null && (!idx(r.foot, O.sitesFor(r).length) || !r.rooms?.[r.foot] || !pos(r.marine))) ||
+      (r.marine &&
+        (!all(r.marine, 'hp max armor mag heal flash reload sprint dash wait hit') ||
+          !idx(r.marine.weapon, F.arms.length))) ||
+      (r.rooms &&
+        ((!r.rooms[15 + r.foot] && r.lower) ||
+          !object(r.rooms) ||
+          !Object.values(r.rooms).every(
+            (l) =>
+              object(l) &&
+              idx(l.kind, 8) &&
+              pos(l.lever) &&
+              pos(l.lift) &&
+              (!l.lower || list(l.hazards, (h) => all(h, 'x y phase'), 16)) &&
+              list(
+                l.guards,
+                (g) =>
+                  all(g, 'x y hp max k dir cd hit stun walk phase alert warn') &&
+                  idx(g.k, 3) &&
+                  idx(g.gun - 23, 4),
+                12,
+              ) &&
+              list(l.blocks, (b) => all(b, 'x y w h k'), 80) &&
+              list(l.trails, (t) => all(t, 'x y b c ttl'), 60) &&
+              list(l.cases, (b) => pos(b) && typeof b.name === 'string' && cargo(b.items), 500),
+          )))
+    )
+      return false;
     return (
       outfit(r) &&
       track(r) &&
@@ -1308,12 +1365,11 @@ const Raid = (() => {
         r,
         'x y dir vx vy gunDir serial hp max fix smoke cloud dash boost seconds mag hit wait reload kills hold alarm arrivals exit lock stake cycle seed',
       ) &&
-      (['flag', 'exit0', 'exit1', 'runner', 'watch'].includes(r.mark) ||
-        (!r.zone && idx(r.mark, C.sites.length))) &&
+      (['flag', 'exit0', 'exit1', 'runner', 'watch'].includes(r.mark) || idx(r.mark, O.sitesFor(r).length)) &&
       cargo(r.cargo) &&
       all(r, 'scan diesel pierce') &&
       list(r.holds, (h) => object(h) && typeof h.opened === 'boolean' && cargo(h.items), C.sites.length) &&
-      r.holds.length === (r.zone ? 0 : C.sites.length) &&
+      r.holds.length === O.sitesFor(r).length &&
       (!r.search || (all(r.search, 'id span left') && idx(r.search.id, C.sites.length))) &&
       list(r.gates, (g) => all(g, 'x y time') && typeof g.name === 'string', 2) &&
       r.gates.length === 2 &&
@@ -1337,6 +1393,7 @@ const Raid = (() => {
   }
   return {
     limit,
+    changeSector,
     random,
     distance,
     bearing,

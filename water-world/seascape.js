@@ -9,15 +9,13 @@ const Seascape = (() => {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const images = {};
   const ready = Promise.all(
-    ['sea', 'shore', 'ships', 'scene-art', 'portrait', 'equipment', 'bay', 'freight', 'docks'].map(
-      (key) => {
-        const tex = (images[key] = new Image());
-        tex.src = getComputedStyle(document.querySelector('#textures .' + key))
-          .backgroundImage.slice(4, -1)
-          .replace(/^["']|["']$/g, '');
-        return tex.decode().catch(() => {});
-      },
-    ),
+    ['sea', 'shore', 'ships', 'scene-art', 'portrait', 'equipment', 'bay', 'freight', 'docks'].map((key) => {
+      const tex = (images[key] = new Image());
+      tex.src = getComputedStyle(document.querySelector('#textures .' + key))
+        .backgroundImage.slice(4, -1)
+        .replace(/^["']|["']$/g, '');
+      return tex.decode().catch(() => {});
+    }),
   );
   const rand = A.random(27183),
     spray = Array.from({ length: 228 }, () => [rand(), rand(), rand()]);
@@ -528,7 +526,7 @@ const Seascape = (() => {
     c.fillStyle = '#05212c';
     c.fillRect(0, 0, w, h);
     c.save();
-    if (!r.zone && images.bay.naturalWidth) {
+    if (Ocean.bay(r) && images.bay.naturalWidth) {
       const [x, y] = project({ x: -range, y: -range });
       c.globalAlpha = mini ? 0.52 : 0.9;
       c.drawImage(images.bay, x, y, range * 2 * u, range * 2 * u);
@@ -580,12 +578,12 @@ const Seascape = (() => {
       if (mini) circle(c, x, y, o.size * u, null, 0, '#7591968c');
       else structure(c, o.k, x, y, 2.1 * o.size * u);
     }
-    if (!r.zone) {
-      for (const s of Coast.sites) {
+    if (Ocean.sitesFor(r).length) {
+      for (const s of Ocean.sitesFor(r)) {
         const [x, y] = project(s),
-          used = r.holds[s.id].items.length === 0,
+          used = r.rooms?.[s.id]?.secured,
           mark = r.mark === s.id;
-        const color = used ? '#64838c' : s.lock ? '#ffe188' : '#8be4ff';
+        const color = used ? '#71f6ac' : s.lock ? '#ffe188' : '#8be4ff';
         const size = mini ? 4 : 8;
         c.fillStyle = color;
         c.strokeStyle = '#00212e';
@@ -594,7 +592,12 @@ const Seascape = (() => {
         c.strokeRect(x - size, y - size, 2 * size, 2 * size);
         if (mark) circle(c, x, y, mini ? 9 : 18, '#fff', 3);
       }
-      if (!mini)
+      if (!mini && !Ocean.bay(r))
+        for (const s of Ocean.sitesFor(r)) {
+          const [x, y] = project(s);
+          label(c, s.name, x, y - 18, 19, '#bfeeff');
+        }
+      if (!mini && Ocean.bay(r))
         for (let i = 0; i < Coast.areas.length; i++) {
           const [x, y] = project(Coast.labels[i]);
           label(c, Coast.areas[i][0], x, y, 24, '#fff5da');
@@ -698,7 +701,7 @@ const Seascape = (() => {
     const pt = (x, y) => [w * 0.5 + (x - X) * z, h * 0.5 + (y - Y) * z];
     c.fillStyle = '#012631';
     c.fillRect(0, 0, w, h);
-    const base = !r.zone ? images.bay : images.sea;
+    const base = Ocean.bay(r) ? images.bay : images.sea;
     if (base.naturalWidth) c.drawImage(base, ...pt(-range, -range), range * 2 * z, range * 2 * z);
     for (const a of r.rocks) structure(c, a.k, ...pt(a.x, a.y), a.size * 1.8 * z);
     c.fillStyle = '#00151f5c';
@@ -976,8 +979,35 @@ const Seascape = (() => {
         label(c, Math.round(A.distance(o, r) * 0.14) + ' m', tx, ty + 14, 11, '#f2f3eb');
       }
     }
+    let ashore = false;
     function paint(r, dt, joy, aim = null) {
+      if (ashore !== (r.foot != null)) {
+        ashore = !ashore;
+        reset();
+        resize();
+      }
       if (w !== canvas.clientWidth || h !== canvas.clientHeight) resize();
+      if (ashore) {
+        seaTime += dt;
+        const m = r.marine;
+        unit = Math.max(0.56, Math.min(1.37, w / 558, h / 726));
+        cy = h * (h > w ? 0.534 : 0.55);
+        const rate = reduced.matches ? 1 : Math.min(1, dt * 10);
+        X = X == null ? m.x : X + (m.x + Math.cos(m.dir) * 28 - X) * rate;
+        Y = Y == null ? m.y : Y + (m.y + Math.sin(m.dir) * 42 - Y) * rate;
+        const l = inverse(0, 0);
+        c.setTransform(unit * ratio, 0, 0, unit * ratio, -l.x * unit * ratio, -l.y * unit * ratio);
+        texture(c, l.x, l.y, l.x + w / unit, l.y + h / unit, seaTime, 1090, seaTime * 4);
+        Quay.draw(c, r, { ...l, w: w / unit, h: h / unit, u: unit, t: seaTime }, { ship });
+        c.setTransform(ratio, 0, 0, ratio, 0, 0);
+        c.fillStyle = shade;
+        c.fillRect(0, 0, w, h);
+        if (joy) {
+          circle(c, joy.x, joy.y, 46, '#e5fffe9a', 1.5, '#0c222797');
+          circle(c, joy.x + joy.dx * 37, joy.y + joy.dy * 37, 19, '#fff', 1, '#ffffff72');
+        }
+        return;
+      }
       seaTime += dt;
       const t = reduced.matches ? 0 : seaTime,
         lock = A.target(r);
@@ -998,7 +1028,8 @@ const Seascape = (() => {
         on = (o, s = 230) => o.x > l.x - s && o.x < b.x + s && o.y > l.y - s && o.y < b.y + s;
       c.setTransform(unit * ratio, 0, 0, unit * ratio, -l.x * unit * ratio, -l.y * unit * ratio);
       texture(c, l.x, l.y, b.x, b.y, t, 1100, t * 2);
-      if (!r.zone && images.bay.naturalWidth) c.drawImage(images.bay, -range, -range, range * 2, range * 2);
+      if (Ocean.bay(r) && images.bay.naturalWidth)
+        c.drawImage(images.bay, -range, -range, range * 2, range * 2);
       c.globalAlpha = r.zone ? 0.25 : 0.26;
       texture(c, l.x, l.y, b.x, b.y, t, 879, -t * 7);
       c.globalAlpha = 1;
@@ -1061,14 +1092,14 @@ const Seascape = (() => {
             }
           }
         }
-      if (!r.zone)
-        for (const site of Coast.sites)
+      if (Ocean.sitesFor(r).length)
+        for (const site of Ocean.sitesFor(r))
           if (on(site, 150)) {
             const { x, y, id } = site,
               marked = id === r.mark,
               inside = A.distance(r, site) <= 142;
             const hold = r.holds[id],
-              used = hold.items.length === 0;
+              used = r.rooms?.[id]?.secured;
             const tint = used ? '#839da6' : site.lock ? '#ffcf68' : '#92e8ff';
             c.save();
             c.translate(x, y);
@@ -1079,6 +1110,14 @@ const Seascape = (() => {
             }
             c.globalAlpha = used ? 0.52 : 1;
             for (let j = 0; j < 2; j++) circle(c, 0, 0, 48 + ((t * 11 + j * 18) % 36), tint + '4d', 2);
+            // Extend the dock past the landing light to show the actual boarding area.
+            c.fillStyle = '#182a31';
+            c.fillRect(-86, -62, 170, 125);
+            for (let k = -83; k <= 72; k += 12) {
+              c.fillStyle = k % 3 ? '#837261' : '#5e584c';
+              c.fillRect(k, -57, 11, 115);
+            }
+            for (const i of [-79, 74]) for (const j of [-56, 45]) circle(c, i, j, 7, '#bac4bc', 1, '#243f44');
             const port = images.docks,
               cell = [0, 8, 2, 3, 0, 3, 4, 8, 5, 6, 7, 4, 1, 7, 6][id];
             if (port.naturalWidth) {
@@ -1088,7 +1127,7 @@ const Seascape = (() => {
               const row = Math.floor(cell / 3),
                 sy = [0, 414, 794][row],
                 sh = [406, 368, 416][row];
-              c.drawImage(port, (cell % 3) * 418 + 2, sy, 414, sh, -66, -66, 132, (132 * sh) / 414);
+              c.drawImage(port, (cell % 3) * 418 + 2, sy, 414, sh, -82, -97, 164, (164 * sh) / 414);
               c.shadowBlur = 0;
               c.shadowOffsetY = 0;
             }
@@ -1104,9 +1143,9 @@ const Seascape = (() => {
             }
             if (!used || inside) {
               const show = marked || inside || A.distance(r, site) < 550;
-              if (show) {
+              if (show && !inside) {
                 const size = 12 / unit;
-                label(c, used ? '已搜空' : site.name, 0, 63 + size, size, tint);
+                label(c, used ? '已接管' : site.name, 0, 63 + size, size, tint);
                 if (!hold.opened && site.lock) label(c, '需门卡', 0, 63 + size * 2.43, size, '#ffcf68');
               } else diamond(c, 0, 0, 7 / unit, tint);
             }
