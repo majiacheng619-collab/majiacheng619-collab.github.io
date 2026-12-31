@@ -1,0 +1,114 @@
+<div class="field-guide">
+<header class="intro">
+ <img class="key-art" src="west/rush0.webp" width="1254" height="621" fetchpriority="high" alt="">
+ <nav class="wrap" aria-label="作品导航"><a href="../projects/mad-water/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>游戏介绍</a></nav>
+ <div class="wrap cover">
+  <div class="kicker"><svg viewBox="0 0 58 55" aria-hidden="true"><path fill="currentColor" d="M1 38 29 0l28 38-17-7-11-15L18 31zM1 43l18-7 10 4 10-4 18 7-18-1-10 5-10-5zm8 5 10-2 10 5 10-5 10 2-20 7z"/></svg>海陆搜撤，单人，V11</div>
+  <h1>狂疯水世界</h1>
+  <p>开局有 600 币。游到码头，<br>拿上保险丝，循着绿灯回港。</p>
+  <div class="guide-actions">
+   <a class="play" href="./"><svg aria-hidden="true" viewBox="0 0 16 16"><path fill="currentColor" stroke="none" d="M3 1v14l12-7z"/></svg> 网页试玩</a>
+   <a class="tap taptap" href="{{TAPTAP}}" rel="noopener noreferrer" target="_blank">TapTap 详情 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5H6m13 0v13"/></svg></a>
+  </div>
+ </div>
+</header>
+<nav class="guide-index" aria-label="玩法章节">
+ <div class="wrap"><strong>玩法手册</strong>
+  <a href="#first-run">泅渡</a><a href="#loadout">装包</a><a href="#harbor-map">海图</a><a href="#refit">船坞</a><a href="#field-controls">操作</a>
+ </div>
+</nav>
+<div class="wrap guide-chapters">
+ <section class="voyage" id="first-run" aria-labelledby="first-title">
+  <div>
+   <div class="label">01　/　首次泅渡</div>
+   <h2 id="first-title">带回一盒保险丝</h2>
+   <div id="stages" role="group" aria-label="切换实机画面">
+    <button type="button" aria-pressed="true" aria-controls="step0"><b>靠岸</b><span>保留默认的泅渡，点「开始行动」。靠近拖船修造厂，点右侧「登岸」。</span></button>
+    <button type="button" aria-pressed="false" aria-controls="step1"><b>搜查</b><span>向前走到入口工具箱。找到陶瓷保险丝，点「安全箱」收好，阵亡也能带回。</span></button>
+    <button type="button" aria-pressed="false" aria-controls="step2"><b>接应</b><span>原路退到码头下水。游向两盏绿灯之间的接应船，在撤离区停留 4 秒。</span></button>
+   </div>
+  </div>
+  <div class="stage">
+   <figure id="step0"><a data-shot="inlet" href="../projects/mad-water/screens/index.html#inlet"><img src="guide/inlet.jpg" width="1088" height="544" alt="水面视角下，拖船修造厂的登岸入口"></a><figcaption>泅渡靠岸　/　实机画面</figcaption></figure>
+   <figure id="step1" hidden><a data-shot="firstloot" href="../projects/mad-water/screens/index.html#firstloot"><img src="guide/firstloot.jpg" width="1088" height="544" alt="打开的工具箱里有四枚陶瓷保险丝，搜索面板提供安全箱选项"></a><figcaption>搜查工具箱　/　实机画面</figcaption></figure>
+   <figure id="step2" hidden><a data-shot="rescue" href="../projects/mad-water/screens/index.html#rescue"><img src="guide/rescue.jpg" width="1088" height="544" alt="南堤接应船停在两盏绿色航标灯之间"></a><figcaption>南堤接应　/　实机画面</figcaption></figure>
+   <p class="aside">首次成功撤离前，泅渡自由探索港口，取回入口工具箱的物资并原路下水，才有南堤接应。成功撤离至少获得 100 经验，升到 2 级便能去断桥航道。4 级解锁北方封锁线。</p>
+  </div>
+ </section>
+
+ <section class="load" id="loadout" aria-labelledby="load-title">
+  <div>
+   <div class="label">02　/　随身物资</div>
+   <h2 id="load-title">背包还空着，怎么就超重了？</h2>
+   <p>一块封存金砖只占 850 毫升，却有 12.5 公斤。点选物资试装，看看什么时候得放弃第二把枪。</p>
+   <figure class="photo"><a data-shot="carry" href="../projects/mad-water/screens/index.html#carry"><img src="guide/carry.jpg" width="1280" height="720" loading="lazy" alt="出发整备界面，枪械、胸挂、口袋、背包、安全箱和船舱分别显示用量"></a><figcaption>出发整备　/　实机画面</figcaption></figure>
+  </div>
+  <div class="bench">
+   <div class="bench-head"><h3>试装巡逻背包</h3><button type="button" class="quiet" id="reset-kit">重置</button></div>
+   <div class="stats" aria-live="polite">
+    <span>随身负重 <strong id="weight"></strong><meter id="kg" min="0" max="33" aria-label="随身负重占比"></meter></span>
+    <span>背包容积 <strong id="space"></strong><meter id="litres" min="0" max="20" aria-label="背包容积占比"></meter></span>
+    <span>步速 <strong id="pace"></strong></span>
+   </div>
+   <div id="packing"></div>
+   <p id="limit" role="status"></p>
+   <p class="aside">枪身、弹匣、备弹和穿戴都计重。长枪占挂点，小件物资能装进口袋。试装沿用游戏内规则，不读写存档。</p>
+  </div>
+ </section>
+
+ <section id="harbor-map" class="district" aria-labelledby="chart-title">
+  <div>
+   <div class="label">03　/　港口海图</div>
+   <h2 id="chart-title">带着门卡去海关</h2>
+   <p>我在旧渡口留了一张海关门卡。拿到后可以横穿海湾去开保税库，也可以先撤离，下一趟再来。</p>
+   <div id="district-map" role="group" aria-label="选择港区查看物资"></div>
+  </div>
+  <div class="district-info" aria-live="polite">
+   <h3 id="area-title"></h3><p id="area-instruction"></p>
+   <div id="manifest"></div>
+   <p class="aside">表中列出各处可能找到的物资、单件重量和收购价。每局搜到的组合会有变化。</p>
+  </div>
+ </section>
+
+ <section id="refit" class="works" aria-labelledby="hull-title">
+  <div>
+   <div class="label">04　/　船坞整备</div>
+   <h2 id="hull-title">从拖船改到游轮</h2>
+   <p>船市里花 280 币买下「鸬鹚」，就有了自己的船舱。依次改建到「海燕」「银湾」「远星」，在甲板安装联动炮塔、自动炮塔、应急泵站或货架。大型船体能装两套设施。</p>
+   <figure class="photo"><a data-shot="sea" href="../projects/mad-water/screens/index.html#sea"><img src="guide/sea.jpg" width="1280" height="720" loading="lazy" alt="配有两座炮塔的远星号驶近拖船修造厂"></a><figcaption>远星号　/　实机画面</figcaption></figure>
+  </div>
+  <div id="sale" class="bench">
+   <h3>卖掉潜水表，还是再跑一趟？</h3>
+   <p>假设已经有船、解锁了断桥航道，手里还有 600 币。刚带回的潜水表能卖 325 币。接下转运，安全送达后报酬翻倍。</p>
+   <div class="choice" role="group" aria-label="试算潜水表收益">
+    <button id="sell" type="button" aria-pressed="true">现在卖掉</button>
+    <button id="ship" type="button" aria-pressed="false">接下转运</button>
+   </div>
+   <div aria-live="polite"><strong id="balance"></strong><p id="reason"></p></div>
+   <details><summary>船厂的三种改装图纸</summary><div id="designs"></div></details>
+  </div>
+ </section>
+
+ <section id="field-controls" class="controls" aria-labelledby="controls-title">
+  <div>
+   <div class="label">05　/　操作</div>
+   <h2 id="controls-title">准备好就出发</h2>
+   <p><b>手机</b>　横屏操作。左手移动，右手滑动转向。按住移动的同时可以切枪、换弹或射击。点弹药数换弹。</p>
+   <p><b>电脑</b>　WASD 移动，鼠标左键射击，右键开镜。F 互动，R 换弹，C 蹲伏，E 治疗，G 投掷。</p>
+   <p class="aside">需支持 WebGL。换设备前，回港从「操控设置 → 进度备份」导出，再到新设备导入。若显示「临时进度」，刷新或退出前必须手动备份。</p>
+   <a class="tap" href="./">网页试玩</a>
+  </div>
+  <figure><a data-shot="land" href="../projects/mad-water/screens/index.html#land"><img src="guide/land.jpg" width="1280" height="720" loading="lazy" alt="持 AK-47 从码头进入修造厂，前方是集装箱和守卫"></a><figcaption>登岸交战　/　实机画面</figcaption></figure>
+ </section>
+</div>
+</div>
+<script src="coast.js"></script>
+<script src="frontier.js"></script>
+<script src="outfit.js"></script>
+<script src="refit.js"></script>
+<script src="loadout.js"></script>
+<script src="shore.js"></script>
+<script src="ocean.js"></script>
+<script src="tide.js"></script>
+<script src="raid.js"></script>
+<script src="guide/guide.js"></script>

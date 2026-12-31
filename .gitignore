@@ -1,0 +1,6 @@
+portfolio-source/site/
+__pycache__/
+*.pyc
+_site/
+deploy.next.zip
+

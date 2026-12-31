@@ -1,0 +1,29 @@
+The MIT License
+
+Copyright © 2010-2023 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+Poly Haven CC0 1.0 assets, obtained from polyhaven.com
+industrial_sunset_puresky (sky.webp), concrete_wall_004, concrete_floor_02,
+rusty_metal, metal_plate, rock_face_03, weathered_planks, corrugated_iron.
+
+Additional models and surfaces from Poly Haven (CC0), adapted and quantized for mobile rendering:
+metal_toolbox, ammo_box, medical_box, old_military_crate, wooden_crate_02, barrel_03, metal_jerrycan, bolt_action_rifle_7_62, denim_fabric_04, fabric_leather_02, metal_plate_02, concrete_floor_02, container_side, rusty_painted_metal.
+https://polyhaven.com/license

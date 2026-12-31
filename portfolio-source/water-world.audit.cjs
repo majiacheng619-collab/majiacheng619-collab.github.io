@@ -1,0 +1,195 @@
+'use strict';
+const assert = require('node:assert/strict');
+const path = require('node:path');
+
+module.exports = async function auditHarbor(browser, origin, screenshot) {
+  const p = await browser.newPage({
+    viewport: {width:390,height:844}, hasTouch:true, isMobile:true, deviceScaleFactor:0.75, serviceWorkers:'block',
+  });
+  const errors = [];
+  p.on('pageerror', e => errors.push(e.message));
+  p.on('response', r => { if (r.status() >= 400) errors.push(r.url()); });
+  p.setDefaultTimeout(90000);
+  const state = () => p.evaluate(() => JSON.parse(localStorage.getItem('undertow.v2.guest')));
+  const capture = async name => {
+    if (screenshot) await p.screenshot({path:path.join(screenshot,'harbor-' + name + '.png'), timeout:90000});
+  };
+  const action = command => p.evaluate(key => {
+    const root = document.querySelector('#sheet[open]') || document;
+    const node = [...root.querySelectorAll('[data-a]')].find(b => b.dataset.a === key && b.offsetWidth && !b.disabled);
+    if (!node) throw Error(key + ' unavailable in ' + (root.className || 'game') + ': ' +
+      [...root.querySelectorAll('button:enabled')].filter(b=>b.offsetWidth).map(b=>b.dataset.a||b.id).join(','));
+    node.click();
+  }, command);
+  // Bound SwiftShader work on runner CPUs. No game code, settings or saves are replaced.
+  await p.addInitScript(() => {
+    if (!/\/water-world\/(index.html)?$/.test(location.pathname)) return;
+    let id=0, stamp=0;
+    const jobs = new Map();
+    window.requestAnimationFrame = fn => {jobs.set(++id,fn);return id;};
+    window.cancelAnimationFrame = key => jobs.delete(key);
+    window.framesForReview = (n=1) => {
+      for(let i=0; i<n; i++){
+        const frames = [...jobs.values()];
+        jobs.clear();
+        stamp=(stamp||performance.now())+112;
+        frames.forEach(fn=>fn(stamp));
+      }
+    };
+  });
+  const step = n => p.evaluate(n => window.framesForReview(n), n);
+  const take = async sel => {
+    const box=await p.locator(sel).boundingBox();
+    assert.ok(box, sel+' visible');
+    await p.touchscreen.tap(box.x + box.width/2, box.y + box.height/2);
+  };
+  const game=origin+'/water-world/';
+  await p.goto(game);
+  assert.equal(await p.title(),'狂疯水世界');
+  assert.ok(await p.locator('#turn').isVisible());
+  assert.equal(await p.locator('video,[data-a="full"],#film,#watch,[data-a="atlas"]').count(),0);
+  await p.setViewportSize({width:844,height:390});
+  await p.evaluate(()=>document.fonts.ready);
+  assert.ok(!await p.locator('#turn').isVisible());
+  assert.equal(await p.innerText('#targetPort'),'港口');
+  await capture('port');
+  await take('#choosePlan');
+  await p.waitForSelector('#sheet.maps[open]');
+  assert.equal(await p.locator('button.areaArt:disabled').count(),2);
+  await action('close');
+  await take('#openLoad');
+  assert.deepEqual(await p.locator('.zones .sectionKey b').allTextContents(),['枪械','胸挂','口袋','背包','安全箱']);
+  await action('bin bag');
+  assert.match(await p.innerText('dialog'),/20 L/);
+  await action('close');
+  await action('sound');
+  assert.equal((await state()).swim,true);
+  await take('#sailNow');
+  await p.waitForFunction(()=>document.querySelector('#world.swimming:not([hidden])'),null,{polling:100});
+  await step(2);
+  await capture('swim');
+  assert.equal((await state()).run.zone,0);
+  await take('#search');
+  await step(2);
+  assert.ok(await p.locator('#world.ashore').isVisible());
+  assert.ok(await p.evaluate(()=>!!(waterline.getContext('webgl2')||waterline.getContext('webgl'))));
+  await capture('pier');
+  await p.keyboard.down('w');
+  await step(4);
+  await p.keyboard.up('w');
+  await take('#search');
+  await step(7);
+  await capture('search');
+  await action('grabSafe 0 10233');
+  await action('zipUp');
+  await action('pause');
+  const before=await state();
+  assert.equal(before.run.foot,0);
+  assert.deepEqual(before.run.bins,['safe']);
+  assert.deepEqual(before.run.cargo,[10233]);
+  await p.reload();
+  await action('start');
+  await p.waitForFunction(()=>document.querySelector('#world.ashore:not([hidden])'),null,{polling:100});
+  assert.deepEqual((await state()).run.cargo,[10233]);
+  await action('map');
+  assert.match(await p.innerText('dialog'),/电台/);
+  await action('close');
+  await action('pause');
+  await action('surrender');
+  await action('abandon');
+  await p.waitForSelector('.result');
+  await step(1);
+  await capture('extraction');
+  const saved=await state();
+  assert.equal(saved.run,null);
+  assert.equal(saved.losses,1);
+  assert.deepEqual(saved.stash,[10233]);
+  assert.equal(saved.cash,600);
+  await action('close');
+  await action('dock 1');
+  await action('fit ship 0');
+  await action('close');
+  const paid=await state();
+  assert.equal(paid.cash,320);
+  assert.equal(paid.swim,false);
+  await action('carry');
+  assert.equal(await p.locator('.zones .sectionKey').count(),6);
+  await action('bin ship');
+  assert.match(await p.innerText('dialog'),/400 L/);
+  await action('close');
+  await action('start');
+  await p.waitForFunction(()=>document.querySelector('#world:not([hidden])'),null,{polling:100});
+  await step(2);
+  await action('map');
+  assert.equal(await p.locator('.districts summary').count(),6);
+  assert.equal(await p.locator('.landing-list button').count(),15);
+  assert.ok(await p.locator('#big').evaluate(c=>c.toDataURL().length>10000));
+  await capture('navigation');
+  await action('close');
+  await action('pause');
+  const atSea=await state();
+  assert.equal(atSea.run.ship,0);
+  assert.equal(atSea.run.swim,false);
+  await p.setViewportSize({width:390,height:844});
+  await p.goto(game+'brief.html');
+  assert.equal(await p.locator('a.tap[target="_blank"]').evaluate(a=>a.href),
+    'https://www.taptap.cn/app/1181611?utm_medium=&utm_source=copy&share_id=');
+  assert.equal(await p.locator('a.play').evaluate(a=>a.href),game);
+  assert.equal(await p.locator('#district-map button').count(),6);
+  for(const id of ['loadout','harbor-map','refit','field-controls','first-run']){
+    await p.locator('.guide-index a[href="#'+id+'"]').click();
+    await p.waitForURL('**#'+id);
+    await p.waitForSelector('.guide-index a[aria-current][href="#'+id+'"]');
+    assert.ok(await p.locator('#'+id).evaluate(s=>s.getBoundingClientRect().top>=46));
+  }
+  assert.match(await p.innerText('#manifest'),/海关门卡/);
+  await p.locator('#district-map button').nth(4).click();
+  assert.match(await p.innerText('#manifest'),/封存金砖/);
+  assert.match(await p.innerText('#manifest'),/2480/);
+  assert.equal(await p.locator('#designs p').count(),3);
+  await p.click('#ship');
+  assert.match(await p.innerText('#balance'),/1250/);
+  await p.click('#sell');
+  assert.match(await p.innerText('#balance'),/925/);
+  const add = label=>p.getByRole('button',{name:'装入'+label,exact:true}).click();
+  const empty = await p.innerText('#weight');
+  await add('封存金砖');
+  await add('封存金砖');
+  await add('AK-47');
+  await add('M4A1');
+  assert.match(await p.innerText('#limit'),/超重/);
+  assert.match(await p.innerText('#weight'),/32.986/);
+  const full=p.url();
+  await p.locator('[data-shot="carry"]').click();
+  await p.locator('.photo-story[data-frame="carry"]').waitFor();
+  await p.locator('[data-photo-return]').click();await p.waitForURL(full);
+  await p.waitForFunction(()=>document.querySelector('#weight')?.innerText.includes('32.986'));
+  assert.match(await p.innerText('#limit'),/超重/);
+  await p.click('#reset-kit');
+  assert.equal(await p.innerText('#weight'),empty);
+  await p.locator('#stages button').last().click();
+  assert.ok(await p.locator('#step2').isVisible());
+  const guideURL=p.url();
+  assert.equal(await p.locator('dialog').count(),0);
+  await p.locator('#step2 a').click();
+  await p.locator('.photo-story[data-frame="rescue"]').waitFor();
+  assert.match(await p.innerText('.photo-caption'),/接应/);
+  await p.keyboard.press('ArrowRight');
+  assert.match(await p.innerText('.photo-caption'),/整备/);
+  await p.locator('#gallery-prev').tap();
+  assert.match(await p.innerText('.photo-caption'),/接应/);
+  await p.locator('#rescue img').evaluate(i=>i.decode());
+  await p.keyboard.press('Escape');
+  await p.waitForURL(guideURL);
+  await p.waitForFunction(()=>document.querySelector('#step2 a')===document.activeElement);
+  assert.match(await p.innerText('#manifest'),/封存金砖/);
+  assert.match(await p.innerText('#balance'),/925/);
+  assert.equal(await p.innerText('#weight'),empty);
+  for (const width of [320,390,768,900,1344]) {
+    await p.setViewportSize({width,height:844});
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Guide overflow at '+width);
+  }
+  assert.deepEqual(await state(),atSea);
+  assert.deepEqual(errors,[]);
+  console.log('MadWater verified: landscape, buying, WebGL, loot, resume, safe return, cargo, maps and interactive field guide.');
+};

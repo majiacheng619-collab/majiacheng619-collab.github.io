@@ -1,0 +1,88 @@
+/* The search field belongs to the header and expands into reading space. */
+.sprite{display:none;font-family:var(--system-text);color:#1d1d1f;isolation:isolate}
+.sprite[data-open]{display:block}
+.sprite :is(button,a,input,summary,[tabindex]):focus-visible{outline:3px solid #0071e3;outline-offset:2px}
+.sprite input,.sprite button{font-family:inherit;letter-spacing:normal}
+.sprite svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.sprite-panel{
+ --pad:max(22px,calc((100vw - 980px) / 2));--theme-link:#06c;--subtle:#616164;--line:#d2d2d7;
+ position:relative;width:100%;margin-top:var(--find-offset,0px);color:#1d1d1f;background:#fafafc;
+ display:flex;flex-direction:column;text-align:left
+}
+.sprite[data-sprite-tone="dark"] .sprite-panel{background:#161617;color:#f5f5f7;--line:#454548;--subtle:#b8b8bb;--theme-link:#63b3ff}
+.sprite-top{position:absolute;inset:30px var(--pad) auto auto;z-index:1}
+.sprite-close{display:flex;align-items:center;justify-content:center;font-size:14px;background:none;color:var(--theme-link);min-height:44px;min-width:44px;border:none;padding:0}
+.sprite-close:hover{text-decoration:underline}
+.sprite-form{display:flex;flex:none;align-items:center;gap:10px;min-height:48px;margin:28px calc(var(--pad) + 55px) 30px var(--pad)}
+.sprite-form>svg{width:22px;height:22px;color:var(--subtle);flex:none}
+.sprite .sprite-form input{
+ width:100%;min-width:0;height:44px;font-size:24px;line-height:1.16;color:inherit;font-weight:600;
+ padding:0;background:none;border:0;appearance:none;-webkit-appearance:none;border-radius:0
+}
+.sprite-form input:focus{outline:none!important}
+.sprite[data-key-nav] .sprite-form:has(input:focus-visible){box-shadow:inset 0 -2px 0 var(--theme-link)}
+.sprite-form input::placeholder{color:var(--subtle);opacity:1}
+.sprite-form input::-webkit-search-cancel-button{display:none}
+.sprite-form button{display:grid;place-items:center;min-width:44px;min-height:44px;border:0;background:none;color:var(--theme-link);font-size:15px;padding:0}
+.sprite-form button:disabled{display:none}
+.sprite-form .sprite-clear-input{color:var(--subtle);font-size:14px}
+.sprite-scroll{flex:auto;min-height:0;padding:0 var(--pad) 48px}
+.sprite-quick{display:none}
+.sprite[data-sprite-state="welcome"] .sprite-quick{display:block}
+.sprite-quick h3{font-size:12px;color:var(--subtle);line-height:1.4;font-weight:400;letter-spacing:normal;margin-bottom:8px}
+.sprite-quick a{display:flex;text-decoration:none;font-weight:600;align-items:center;gap:10px;min-height:34px;color:inherit;font-size:14px;border-radius:6px;padding-inline:9px;margin-inline:-9px}
+.sprite-quick a::before{content:"→";font-weight:400;color:var(--subtle)}
+.sprite-quick a:hover,.sprite-quick a:focus-visible{background:#85859014}
+.sprite-quick a:hover::before{color:inherit}
+.sprite-results{max-width:760px;display:grid}
+.sprite-answer{animation:sprite-result-in .32s ease-out backwards}
+.sprite-answer-title{margin-bottom:14px;font-size:24px;line-height:1.3;letter-spacing:-.015em;overflow-wrap:anywhere}
+.sprite-answer-paragraph,.sprite-result p,.sprite-empty p{color:var(--subtle);font-size:15px;line-height:1.6;white-space:pre-line;overflow-wrap:anywhere}
+.sprite-answer-paragraph{margin-bottom:14px}
+.sprite-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 24px;margin-bottom:14px}
+.sprite-facts>div{min-width:0}
+.sprite-facts dt{margin-bottom:4px;color:var(--subtle);font-size:13px;line-height:1.4}
+.sprite-facts dd{margin:0;font-size:16px;line-height:1.6;font-weight:500;white-space:pre-line;overflow-wrap:anywhere}
+.sprite-answer[data-sprite-topic="education"] .sprite-facts{grid-template-columns:1fr}
+.sprite-sources{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:12px;padding-top:8px;border-top:1px solid var(--line)}
+.sprite-answer-source,.sprite-resume,.sprite-result h4 a{display:inline-flex;align-items:center;min-height:44px;font-size:16px;line-height:1.5;color:var(--theme-link)}
+.sprite-answer-source:hover,.sprite-resume:hover,.sprite-result h4 a:hover{text-decoration:underline}
+.sprite-result{position:relative;padding:12px 0;border-bottom:1px solid var(--line);animation:sprite-result-in .32s both}
+.sprite-result h4{font-size:17px;line-height:1.5;font-weight:600}
+.sprite-result h4 a::after{content:"";position:absolute;inset:0}
+.sprite mark{color:inherit;background:#55a1ef30;border-radius:2px;padding:0 1px}
+.sprite-empty strong{font-size:18px;line-height:1.5;font-weight:600}
+.sprite-empty p{margin-top:8px}
+@media screen and (min-width:834px){
+ .sprite[data-open]{position:fixed;inset:var(--nav-height) 0 0;z-index:82;background:#0004;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+ .sprite-panel{max-height:calc(var(--find-height,100dvh) - var(--nav-height));overflow-y:auto;overscroll-behavior:contain}
+}
+@media screen and (max-width:833px){
+ .sprite-panel{--pad:clamp(32px,12vw,64px);min-height:var(--find-height,100svh)}
+ .sprite-top{inset:0 13px auto auto}
+ .sprite-close{font-size:15px;height:48px}
+ .sprite-form{margin:48px var(--pad) 42px;gap:9px;min-height:50px}
+ .sprite[data-sprite-state]:not([data-sprite-state="welcome"]) .sprite-form{margin-bottom:25px;gap:4px}
+ .sprite .sprite-form input:not(:placeholder-shown){font-size:20px}
+ .sprite-quick h3{font-size:14px;margin-bottom:6px}
+ .sprite-quick a{font-size:17px;gap:14px;min-height:44px}
+ .sprite-answer-title{font-size:22px}
+}
+.sprite[data-keyboard] .sprite-panel{height:var(--find-height);min-height:0}
+.sprite[data-keyboard] .sprite-form{margin-bottom:16px}
+.sprite[data-keyboard] .sprite-scroll{overflow:auto;overscroll-behavior:contain;padding-bottom:12px}
+@media(max-height:520px){.sprite-form{margin-bottom:8px}.sprite-scroll{padding-bottom:12px}}
+@media(max-width:359px){.sprite-facts{grid-template-columns:1fr}.sprite-panel{--pad:30px}}
+@keyframes sprite-result-in{from{opacity:0;transform:translateY(-8px)}}
+@media(prefers-reduced-motion:no-preference){
+ .sprite[data-open] .sprite-panel{animation:find-open .24s cubic-bezier(.4,0,.6,1)}
+ @keyframes find-open{from{clip-path:inset(0 0 100%)}to{clip-path:inset(0)}}
+ .sprite-quick>:is(h3,a){animation:sprite-result-in .32s .08s ease-out backwards}
+ .sprite-quick a:nth-child(3){animation-delay:.10s}
+ .sprite-quick a:nth-child(4){animation-delay:.12s}
+ .sprite-quick a:nth-child(5){animation-delay:.14s}
+ .sprite-quick a:nth-child(6){animation-delay:.16s}
+ .sprite-quick a:nth-child(7){animation-delay:.18s}
+ @media(max-width:833px){.sprite[data-open] .sprite-panel{animation-duration:.426s}}
+}
+@media print{.sprite[data-open]{display:none}}

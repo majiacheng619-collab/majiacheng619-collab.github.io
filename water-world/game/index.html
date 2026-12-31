@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#081923">
+<meta name="robots" content="noindex,follow">
+<title>狂疯水世界</title>
+<meta name="description" content="在港口登岸，搜集物资，夺取电台。驾驶武装船只穿过封锁，带着战利品建设自己的港口。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Cpath%20fill='%23ff853e'%20d='M16%200L29%2030L16%2023L3%2030Z'/%3E%3C/svg%3E">
+<script src="media.js"></script>
+<link rel="stylesheet" href="deep.css">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="screen-orientation" content="landscape">
+<meta name="x5-orientation" content="landscape">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preload" href="assets/operative.webp" as="image">
+<link rel="stylesheet" href="landscape.css">
+<link rel="stylesheet" href="combat.css">
+<link rel="stylesheet" href="harbor.css">
+<link rel="preload" href="assets/barlow.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="field.css">
+<link rel="stylesheet" href="cargo.css">
+<link rel="stylesheet" href="screens.css">
+</head>
+<body>
+<main id="landing" class="harbor">
+ <div class="scene"></div><canvas id="rain" aria-hidden="true"></canvas>
+ <div class="dockbar">
+  <div class="identity"><strong id="bank"></strong><button id="localStatus" data-a="portSave" hidden>进度备份</button></div>
+  <div class="toggles">
+    <button id="tryGuns" data-a="range"><i data-ico="target"></i>靶场</button>
+    <button data-a="controls" aria-label="操控设置"><i data-ico="adjust"></i></button>
+    <button data-a="sound" class="audio" aria-label="切换声音"></button>
+  </div>
+ </div>
+ <div id="settlement">
+   <div id="masthead"><svg viewBox="0 0 58 55" aria-hidden="true"><path fill="#f1b755" d="M1 38 29 0l28 38-17-7-11-15L18 31zM1 43l18-7 10 4 10-4 18 7-18-1-10 5-10-5zm8 5 10-2 10 5 10-5 10 2-20 7z"/></svg><div><b id="harborTitle">狂疯水世界</b><small>MAD WATER</small></div></div>
+   <nav id="harborNav">
+    <button data-a="packers" class="mainNav"><i data-ico="vest"></i>战术配装</button>
+    <button data-a="carry" id="openLoad"><i data-ico="pack"></i>随身物资</button>
+    <button data-a="dock 3"><i data-ico="box"></i>物资仓库<small id="stock"></small></button>
+    <button data-a="dock 1"><i data-ico="hull"></i>船坞整备</button>
+    <button data-a="base" id="campButton"><i data-ico="yard"></i>港口建设<small id="built"></small></button>
+    <button data-a="dispatch"><i data-ico="sonar"></i>行动任务</button>
+   </nav>
+   <aside id="readiness">
+    <button data-a="fieldShop" id="weaponSlot"><img id="primaryIcon" src="assets/profile0.webp" width="1170" height="450" alt=""><strong id="fieldWeapon"></strong></button>
+    <section id="readyKit"></section>
+    <button data-a="dock 1" id="travel"><i data-ico="anchor"></i><b id="packTitle"></b><span>›</span></button>
+   </aside>
+   <section id="supply">
+     <button id="career" data-a="record" aria-label="等级和战绩"></button>
+     <button id="choosePlan"><div><small id="nextTrip"></small><strong id="targetPort"></strong></div><i data-ico="map"></i></button>
+     <button id="sailNow" class="launch" data-a="start"><span>开始行动</span><i data-ico="forward"></i></button>
+   </section>
+ </div>
+ <section id="preparation" hidden>
+   <button id="backHome"><i data-ico="back"></i>返回</button>
+   <div id="bayChart"></div>
+   <section id="destination">
+    <small id="risk"></small>
+    <h2 id="landmark"></h2>
+    <p id="shoreline"></p>
+    <div id="piers"></div>
+    <div id="selectBar"><button data-a="dock 0">切换地图</button></div>
+    <button id="setSail" class="launch"><span>确认航标</span><i data-ico="forward"></i></button>
+   </section>
+ </section>
+ <article class="portmenu">
+    <h1>驾驶支线</h1>
+    <div class="choose" role="group" aria-label="选择行动">
+     <button id="pickWest">西堤救援</button>
+     <button id="pickBridge">断桥截击</button>
+     <button id="pickIce">冰海突围</button>
+     <button id="pickSea">返回港口</button>
+    </div>
+    <section id="rescueInfo">
+     <p id="story">闸门即将关闭。<br>海上，还有人举着信号弹。</p>
+     <button id="castOff" class="launch"><span>开始救援</span><i data-ico="forward"></i></button>
+     <small id="recordWest"></small>
+    </section>
+ </article>
+</main>
+<section id="town" hidden aria-label="重建港口">
+ <div class="harbourSky"><div id="shine"></div><div id="sites"></div></div>
+ <button id="exitTown"><i data-ico="back"></i>返回</button>
+ <article class="shipyard">
+   <div class="portline">零号港　/　<span id="doneWorks"></span></div>
+   <h2 id="workName"></h2>
+   <p id="requires"></p><p id="gain"></p>
+   <button id="goWork"></button>
+ </article>
+</section>
+<main id="west"  hidden>
+ <canvas id="channel" aria-label="左右拖动掌舵，拖动开火键瞄准，点按目标射击"></canvas>
+ <div id="instruments" hidden>
+   <div class="upper">
+     <button id="holdCourse" aria-label="暂停航行"><i data-ico="pause"></i></button>
+     <div class="leg"><strong id="legName"></strong><span id="dist"></span><div class="scale"><b id="miles"></b></div></div>
+   </div>
+   <div class="timer"><small id="timeTitle"></small><b id="seconds"></b></div>
+   <div id="progression" hidden></div><div id="tutorial"></div>
+   <div class="integrity"><div><i data-ico="hull"></i><strong id="condition"></strong><small id="speed"></small></div><div class="scale"><b id="lifeWest"></b></div></div>
+   <div id="stick" aria-label="左右滑动掌舵"><u></u><span id="rudder"><i data-ico="wheel"></i></span><small>掌舵</small></div>
+   <button id="cannon" aria-label="拖动瞄准，按住开火"><i data-ico="target"></i><span id="trigger">开火</span><div id="thermo" class="scale" hidden><b id="temp"></b></div></button>
+   <button id="throttle"><i data-ico="rush"></i><span>加速</span><div class="scale"><b id="power"></b></div></button>
+   <div id="westNotice" role="status"></div>
+ </div>
+ <div id="subtitles" hidden></div>
+ <button id="cut" hidden>跳过<i data-ico="forward"></i></button>
+ <div id="radio" hidden><div class="broadcast">
+   <div class="call" id="call"></div><h2 id="mission"></h2><div id="msg"></div><div id="decide"></div>
+ </div></div>
+</main>
+<section id="turn"><i data-ico="wheel"></i><h2>请横屏游玩</h2><p>旋转设备进入港口</p></section>
+<main id="world" hidden>
+ <section id="rowDrill" hidden><output id="rowGoal"></output><button data-a="restartRow">重来</button><button data-a="leaveRange">离开</button></section>
+ <section id="drill" hidden>
+ <span><b>船厂靶场</b><output id="score"></output></span>
+ <div id="racks"></div><button data-a="checkGun">验枪</button><button data-a="leaveRange">离开</button>
+ </section>
+ <canvas id="waterline"  aria-label="左侧移动，右侧滑动瞄准。键盘 WASD 移动，移动鼠标观察，右键瞄准，左键开火。" tabindex="0"></canvas>
+ <div id="drifting" hidden><section><header><strong id="driftTime"></strong><button data-a="pause">暂停</button></header><p id="driftGoods"></p><button id="skipSink" data-a="skipSink">跳过沉船动画</button><div class="body" id="salvage"></div></section></div>
+<div id="hud"><div id="readout"><button data-a="cargo"><b id="draft"></b><small id="seaState"></small></button><button data-a="skill" id="skill"></button></div><output id="probe" hidden></output>
+   <div id="toprow">
+    <button id="vital" data-a="cargo"><span class="portrait" id="avatar"></span><span id="state"><span id="boat"></span><b id="health"><i></i></b><span id="hp"></span><span id="plates"></span></span></button>
+    <button id="load" data-a="cargo"><i data-ico="box"></i><span><b id="worth"></b><small id="space"></small></span></button>
+    <span id="clock"><b id="time"></b><small>封锁倒计时</small></span>
+    <button data-a="pause" id="pause" aria-label="暂停"><i data-ico="pause"></i></button>
+   </div>
+   <button data-a="map" id="radar" aria-label="打开战术海图"><canvas id="scope" width="222" height="222"></canvas><small>海图</small></button>
+   <button id="bearing" data-a="map"><span id="dest"></span><small id="route"></small></button>
+   <button data-a="search" id="search" hidden></button><div id="notice" role="status" hidden></div>
+   <div id="prompt" hidden></div>
+   <div id="telegraph"><i data-ico="forward"></i><strong id="way">0 节</strong><small>引擎</small></div>
+   <div id="helm"><i data-ico="rush"></i><small>拖动航行</small></div>
+   <button id="gunbar" data-a="reload" aria-label="更换弹匣"><img id="silhouette" alt="" src="assets/profile0.webp" width="1170" height="450" hidden><span id="ammo"><b id="gunName"></b> <strong id="magazine"></strong><small id="reserve"></small></span><span id="cross"></span><i id="rounds"></i></button>
+   <button id="focus" aria-pressed="false" aria-label="切换瞄准"><i data-ico="target"></i></button>
+   <button id="duck" data-a="crouch" aria-label="蹲下或起身" aria-pressed="false"><i data-ico="duck"></i></button>
+   <button id="swap" data-a="swap" aria-label="切换武器"><i data-ico="swap"></i></button>
+   <button id="reloadKey" data-a="reload" aria-label="换弹"><i data-ico="mag"></i></button>
+   <div id="direction"><canvas id="tape" width="840" height="126"></canvas></div><output id="impact" hidden></output>
+   <button id="tube" aria-label="发射鱼雷，按住拖动瞄准"><i data-ico="tube"></i><span>鱼雷</span></button>
+   <div id="use">
+    <button data-a="fix" id="fix"><i data-ico="fix"></i><span>修理</span></button>
+    <button data-a="smoke" id="smoke"><i data-ico="grenade"></i><span>烟幕</span></button>
+    <button data-a="boost" id="boost"><i data-ico="rush"></i><span>加速</span></button>
+   </div>
+   <button id="fire" aria-label="拖动瞄准，按住开火"><i data-ico="fire"></i><b>开火</b></button>
+ </div>
+</main>
+<dialog id="sheet" aria-labelledby="heading"></dialog>
+<div id="tip" role="status" hidden></div>
+<div id="textures" aria-hidden="true"><i class="sea"></i><i class="shore"></i><i class="ships"></i><i class="scene-art"></i><i class="portrait"></i><i class="equipment"></i><i class="freight"></i><i class="bay"></i><i class="docks"></i></div>
+<noscript>游戏需要浏览器启用 JavaScript。</noscript>
+<script src="sight.js"></script>
+<script src="coast.js"></script>
+<script src="frontier.js"></script>
+<script src="outfit.js"></script>
+<script src="refit.js"></script>
+<script src="loadout.js"></script>
+<script src="shore.js"></script>
+<script src="ocean.js"></script>
+<script src="rowing.js"></script>
+
+<script src="tide.js"></script>
+<script src="raid.js"></script>
+<script src="mooring.js"></script>
+<script src="transfer.js"></script>
+<script src="quay.js"></script>
+<script src="seascape.js"></script>
+<script src="voyage.js"></script>
+<script src="breaker.js"></script>
+<script src="haven.js"></script><script src="west.js"></script>
+<script src="vista/three.js"></script>
+<script src="vista/wharf.js"></script>
+<script src="vista/yard.js"></script>
+<script src="vista/parts.js"></script>
+<script src="vista/finish.js"></script>
+<script src="vista/rifles.js"></script>
+<script src="vista/arms.js"></script>
+<script src="vista/patrol.js"></script>
+<script src="vista/boatyard.js"></script>
+<script src="vista/ship.js"></script>
+<script src="vista/foundry.js"></script>
+<script src="vista/deck.js"></script>
+<script src="vista/wash.js"></script>
+<script src="vista/swell.js"></script>
+<script src="vista/scull.js"></script>
+<script src="vista/swimmer.js"></script>
+<script src="vista/actions.js"></script>
+<script src="vista/view.js"></script>
+<script src="instruments.js"></script>
+<script src="vista/salvage.js"></script>
+<script src="vista/counter.js"></script>
+<script src="screens.js"></script>
+<script src="cargo-ui.js"></script>
+<script src="depot.js"></script>
+<script src="expedition.js"></script>
+</body>
+</html>

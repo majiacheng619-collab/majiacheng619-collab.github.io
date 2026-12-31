@@ -1,0 +1,23 @@
+/* Only the visual is enlarged. The primary tile action includes the artwork. */
+.tile-ctas .button.primary{position:static;padding:0}
+.tile-ctas .button.primary::before{inset:0}
+.tile-ctas .button.secondary{position:relative}
+.tile-content{z-index:1}
+.tile-image-wrapper{mix-blend-mode:multiply}
+.dark-tile .tile-image-wrapper{mix-blend-mode:screen}
+.tile-image-wrapper,.hero-product-visual,.case-art{transform-origin:50% 54%}
+.tile-image-wrapper,.hero-product-visual,.detail-certificate,.case-media{transition:scale .72s cubic-bezier(.2,.65,.15,1)}
+.hero-product-visual,.case-study,.detail-certificate{overflow:clip}
+.tile-ctas .button.primary:active{background:#0068d1}
+.course-tile .tile-image-wrapper{transform-origin:50% 12%}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ .tile-wrapper:hover .tile-image-wrapper,.studio-product:hover .hero-product-visual,
+ .case-media:not(:has(.course-film)):hover,.detail-certificate:hover{scale:1.035}
+}
+@media(prefers-reduced-motion:no-preference){
+ .case-notes[open]>div{animation:case-open .34s cubic-bezier(.22,.68,.17,1) backwards}
+ @keyframes case-open{from{opacity:0;transform:translateY(-7px)}}
+}
+@media(prefers-reduced-motion:reduce){
+ .tile-image-wrapper,.hero-product-visual,.case-art{transform:none!important}
+}

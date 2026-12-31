@@ -1,0 +1,11 @@
+/* On Apple platforms the system alias selects SF at its native optical size
+   and PingFang for Simplified Chinese, without downloading a font. */
+:root {
+ --system-text:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",system-ui,"Helvetica Neue","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+ --system-display:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC",system-ui,"Helvetica Neue","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+ font-family:var(--system-text);
+ font-optical-sizing:auto;
+ -webkit-font-smoothing:antialiased;
+}
+body,button,input,textarea,select,dialog { font-family:var(--system-text) }
+h1,h2,h3 { font-family:var(--system-display) }

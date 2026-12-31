@@ -1,0 +1,130 @@
+/* Command deck. Left for actions, right for the deployed kit, footer for travel. */
+html,body {width:100%;height:100%;height:100dvh;overscroll-behavior:none}
+:root:fullscreen {background:#080e14}
+#landing.harbor.sailing:before{
+ background:linear-gradient(90deg,#030b13eb,#05101acc 11%,transparent 43%,transparent 62%,#071019b5 87%,#030a12e6),
+ linear-gradient(180deg,#06111eaa,transparent 27%,transparent 55%,#06121bd4 85%,#02090f)}
+#landing.sailing .scene {background-position:50% 18%;mask-image:none;-webkit-mask-image:none}
+#masthead{top:max(5vh,env(safe-area-inset-top))}
+#masthead>svg{width:clamp(32px,6.9vh,68px)}
+#masthead #harborTitle{font-size:clamp(19px,4.14vh,46px);letter-spacing:.12em}
+#masthead small{font-size:clamp(8px,1.37vh,15px);letter-spacing:.64em}
+#landing.sailing .dockbar{top:max(4.8vh,env(safe-area-inset-top))}
+#landing #tryGuns{gap:.5em;padding:0 .88em}
+#landing .toggles .icon{height:1.22em;width:1.22em}
+#landing .toggles button{min-width:clamp(36px,6.6vh,66px);height:clamp(35px,6vh,58px)}
+#harborNav{top:23vh;width:max(153px,20vw);gap:.3vh}
+#harborNav button{height:10vh;padding:0 .7vw;gap:1.15vw;letter-spacing:.13em;font-size:clamp(14px,2.74vh,30px);color:#e9eff2;text-shadow:0 2px 8px #06101b;background:none;border:0;position:relative;transition:color .14s,background .14s}
+#harborNav button:before {content:"";position:absolute;bottom:0;left:.7vw;width:88%;height:1px;background:linear-gradient(90deg,#aec1cf47,transparent)}
+#harborNav button:last-child:before{display:none}
+#harborNav button svg{width:1.19em;height:1.19em;color:#b6c9d2}
+#harborNav small {font:.69em var(--mono);color:#b5c9d1;letter-spacing:0}
+#harborNav button.mainNav{color:#ffca75}
+#harborNav button.mainNav svg{color:inherit}
+#harborNav button:is(:focus-visible,:hover),#readiness button:hover{color:#ffd68d;background:linear-gradient(90deg,#ffc07424,transparent)}
+#landing.sailing #readiness{position:absolute;top:22vh;right:calc(var(--rail) + var(--cap));width:clamp(127px,17vw,260px);display:grid;gap:1.1vh}
+#readiness button{justify-content:flex-start;min-height:0;border:none;background:none;text-align:left;gap:1.05vw;font-size:clamp(13px,2.18vh,24px);padding:0 .38vw}
+#readiness #travel,#readiness #weaponSlot{height:8vh;border-block:1px solid #cbeaff32;letter-spacing:.04em}
+#readiness #travel span{margin-left:auto;color:#eeba65;font:1.5em Arial}
+#readiness :is(#travel,#weaponSlot) svg{width:6.6vh;height:1.5em;color:#efbd70}
+#readiness #readyKit{position:static;width:100%;gap:0}
+#readiness #readyKit button{height:8.5vh;color:#f7fafb;padding:0 .38vw}
+#readiness #readyKit button i{width:6.6vh}
+#readyKit .vacant svg{width:58%;height:58%;color:#9fadb7}
+#readyKit button div{flex:1}
+#readiness #readyKit button small{display:flex;align-items:center;justify-content:space-between;font-size:.85em;line-height:1.15;color:#bdcbd2}
+#readiness #readyKit button strong{font-weight:500;line-height:1.4}
+#readiness #readyKit button:has(.vacant) strong{display:none}
+#readiness #readyKit button:has(.vacant) small{font-size:1em}
+#readyKit em {max-width:100%;height:1px!important}
+#supply{bottom:max(4.6vh,env(safe-area-inset-bottom));gap:1vw}
+#supply #sailNow,#supply #choosePlan{width:22.5vw;height:clamp(44px,11.4vh,106px);position:relative}
+#supply #sailNow{padding:0 1.7vw 0 2.1vw;letter-spacing:.09em;font-size:clamp(17px,3.44vh,40px);background:linear-gradient(115deg,#ffd684,#f2b347 70%,#e4a23c)}
+#supply #sailNow svg{width:1.2em;height:1.2em}
+#supply #choosePlan{width:26vw;border-color:#e2edf338;background:linear-gradient(90deg,#071017e8,#0c1c27ac),var(--photo) center/cover;padding:0 1.4vw}
+#supply #choosePlan svg{color:#ebc789;width:1.24em}
+#supply #choosePlan strong{font-size:clamp(15px,3.2vh,30px)}
+#supply #choosePlan small{font-size:clamp(10px,1.73vh,17px);color:#d4dfe2;white-space:nowrap;letter-spacing:.04em}
+[data-map="0"],.areaArt.a0{--photo:url(west/city0.webp)}
+[data-map="1"],.areaArt.a1{--photo:url(west/bridge.webp)}
+[data-map="2"],.areaArt.a2{--photo:url(west/ice.webp)}
+#supply #career{border:none;padding:0;gap:1vw;min-width:20vw;justify-content:flex-start;letter-spacing:0}
+#career>svg,.xpResult svg,.careerStats svg{color:#ffc064;width:clamp(32px,6.2vh,67px);height:auto}
+.rankBar{display:grid;gap:1vh;width:clamp(115px,14vw,204px)}
+.rankBar>span{display:flex;align-items:baseline;justify-content:space-between;gap:.6em}
+.rankBar strong{font:800 clamp(16px,2.88vh,33px) Arial,sans-serif;letter-spacing:.025em;color:#fff}
+.rankBar small,#supply .rankBar small{font:600 clamp(10px,1.59vh,16px) var(--mono);color:#c2cdd5;letter-spacing:0;white-space:nowrap;margin:0}
+.rankBar i{display:block;background:#afc0cf42;height:clamp(3px,.5vh,6px)}
+.rankBar b{display:block;height:100%;background:#efb453}
+#sheet.maps{width:min(1040px,94vw);max-height:95dvh;overflow:auto;background:linear-gradient(120deg,#15232e,#0b1116 80%);border-color:#34414b}
+#sheet.maps .panel-head>div{display:flex;flex-direction:row-reverse;align-items:center;gap:2vw}
+#sheet.maps .panel-head small{color:#ebbf79;font-family:var(--mono)}
+#sheet.maps .body{display:block;padding:2.4vh 2vw 0}
+.mapGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2vw}
+#sheet .body button.areaArt{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;white-space:normal;padding:2.8vh 1.42vw;height:clamp(155px,51vh,465px);min-width:0;background:#07111a;border:1px solid #485660;color:#fff;overflow:hidden;opacity:1}
+.areaArt:before,.areaArt:after{content:"";position:absolute;inset:0;z-index:-1}
+.areaArt:before{background:var(--photo) center center/cover;transition:transform .4s}
+.areaArt:after{background:linear-gradient(0deg,#02090ffc 0,#07121cc7 25%,transparent 64%,#0003)}
+.areaArt:disabled:before{filter:saturate(.4) brightness(.62)}
+.areaArt:not(:disabled):hover:before{transform:scale(1.055)}
+#sheet .body .areaArt.current,#sheet .body .areaArt:not(:disabled):hover{border-color:#ffc263}
+.areaState{display:flex;align-items:center;gap:.5em;background:#0a141ce3;padding:.42em .88em;font-size:clamp(11px,1.84vh,18px);line-height:1.3}
+.areaState svg{width:1.08em;height:1.08em}
+.current .areaState{background:#fac261;color:#0b161f}
+.mapCopy{display:grid;gap:.7vh;line-height:1.4}
+#sheet .mapCopy small{color:#f5c77f;font-size:clamp(11px,1.86vh,17px);margin:0;letter-spacing:.02em}
+.mapCopy strong{font-size:clamp(19px,4vh,46px);font-weight:700;letter-spacing:.075em}
+.mapCopy>span,.mapOptions>span{font-size:clamp(11px,1.91vh,19px);color:#ccdade}
+.mapOptions,.careerStats,.xpResult{display:flex;align-items:center;gap:1vw;padding:2.35vh 0}
+.mapOptions>span{margin-right:auto}
+#sheet .mapOptions button{background:transparent;padding:.3em .94em;min-height:clamp(30px,6.3vh,52px);font-size:clamp(12px,2vh,19px);color:#e5edf3}
+#sheet .mapOptions button:first-of-type{color:#ffd48e}
+#sheet .xpResult{gap:1em;padding:.6em 0 1em;flex-wrap:wrap;font-size:clamp(12px,2vh,18px)}
+.xpResult>strong{color:var(--amber);margin-left:auto}
+.bindings{border-block:1px solid #8aa6b32e;margin:1vh 0}
+.bindings summary{padding:.62em .26em;cursor:pointer;color:#f4bf71;font-size:clamp(14px,2.2vh,22px)}
+#sheet .body :is(.tabs,.pair,.bill) button{border-radius:0}
+#sheet .body .tabs button{border:0;border-bottom:2px solid transparent;background:none;color:#b6c4cb}
+#sheet .body .tabs button.chosen{color:#ffca76;border-color:#ffc262;background:#ecbc640a}
+#sheet .body .bill{border-top:1px solid #64788962}
+#sheet .body .ledger{background:#070e154f;border-color:#77879638}
+#world #hud #clock small{display:none}
+#world #hud #clock{justify-content:center;align-items:center;display:flex}
+#world #hud #gunbar #ammo{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+#world #hud #reloadKey.loading{border-color:#ffd386;background:conic-gradient(#efb75790 var(--filled),#10192296 0)}
+#world #hud #notice,#world #hud #prompt{border-radius:0;background:linear-gradient(90deg,transparent,#020912cc 12% 88%,transparent);padding-inline:1.7em}
+#world #hud #notice:not([hidden])~#prompt:not(.danger,.safe){display:none}
+#world #hud #helm{background:radial-gradient(circle,#e3ebef30 0 25%,#e3ebef40 25% 27%,transparent 28% 64%,#e3ebef1a 65%)}
+#world #hud #helm svg{top:-4%;width:20%;height:20%}
+#world #hud #gunbar #rounds{height:3px}
+#landing:not(.sailing) .choose button:disabled{color:#aebbc5;opacity:.8}
+@media(max-height:480px){
+ #supply #choosePlan{width:28vw}
+ #readiness :is(#weaponSlot,#travel){min-height:31px}
+ #readiness #readyKit button{height:max(30px,8.5vh)}
+ #landing.sailing #readiness{top:19vh}
+ #harborNav{top:21.7vh}
+ #harborNav button{height:max(31px,10vh)}
+ #sheet.maps .panel-head{padding:.75vh 1.8vw}
+ .mapOptions{padding:1.65vh 0}
+ #sheet.maps .body{padding-top:2vh}
+}
+@media(max-width:725px){
+ #harborNav{width:145px}
+ #supply #choosePlan{width:30vw}
+ #supply #choosePlan svg{display:none}
+ #supply #career>svg{width:27px}
+ #supply #career .rankBar{width:110px}
+ #supply #career strong{font-size:15px}
+ #harborNav small{font-size:10px}
+ #landing .choose{gap:1.4vw}
+ #landing .choose button{font-size:12px}
+ #landing.sailing #readiness{width:120px}
+ #sheet .body button.areaArt{padding:2.4vh 1.58vw}
+}
+@media(max-height:350px){
+ #landing.sailing #readiness{top:17vh;gap:.5vh}
+ #readiness #readyKit button{height:9vh}
+ #landing .toggles button{min-height:30px}
+ #supply{bottom:max(2.5vh,env(safe-area-inset-bottom))}
+}
